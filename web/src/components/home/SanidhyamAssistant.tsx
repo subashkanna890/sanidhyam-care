@@ -2,9 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Send, Siren, X } from 'lucide-react';
+import { Send, Siren, Sparkles, X } from 'lucide-react';
 import { brand } from '@sanidhyam/shared';
-import { Logo } from '@/components/ui/Logo';
 
 interface AssistantMsg {
   id: string;
@@ -49,7 +48,7 @@ export function SanidhyamAssistant() {
         >
           <div className="flex items-center justify-between bg-primary-700 px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
-              <Logo variant="icon" theme="dark" height={28} />
+              <Sparkles className="h-5 w-5 text-secondary-400" aria-hidden="true" />
               <span className="font-display text-body font-medium">Sanidhyam Assistant</span>
             </div>
             <button
@@ -125,9 +124,9 @@ export function SanidhyamAssistant() {
         onClick={() => setOpen((v) => !v)}
         aria-label="Open Sanidhyam Assistant"
         aria-expanded={open}
-        className="flex h-14 w-14 items-center justify-center rounded-full shadow-cn-lg hover:scale-105 transition-transform"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-[radial-gradient(circle_at_30%_25%,#F6B444_0%,#13463F_55%,#051715_100%)] text-white shadow-[0_0_24px_rgba(246,180,68,0.45),0_8px_24px_rgba(0,0,0,0.35)] ring-1 ring-white/20 hover:scale-105 transition-transform duration-200"
       >
-        <Logo variant="icon" theme="dark" height={56} />
+        <Sparkles className="h-6 w-6 text-white" strokeWidth={1.75} aria-hidden="true" />
       </button>
     </div>
   );

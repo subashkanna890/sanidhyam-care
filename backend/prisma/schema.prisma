@@ -153,12 +153,13 @@ model CareRequest {
 
 model Enquiry {
   id              String   @id @default(cuid())
+  type            String   @default("GENERAL")
   fullName        String
-  email           String
+  email           String   @default("")
   phone           String
-  city            String
+  city            String   @default("Not specified")
   serviceInterest String?
-  message         String
+  message         String   @default("")
   status          String   @default("NEW")
   createdAt       DateTime @default(now())
 }

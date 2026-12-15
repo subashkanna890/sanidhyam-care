@@ -76,6 +76,7 @@ interface VerificationAccount {
 
 interface EnquiryItem {
   id: string;
+  type?: string;
   fullName: string;
   email: string;
   phone: string;
@@ -578,16 +579,21 @@ export default function AdminDashboardPage() {
           <div className="border border-neutral-200 bg-white divide-y divide-neutral-200">
             {enquiries.map((enq) => (
               <div key={enq.id} className="p-6 space-y-2">
-                <div className="flex items-center justify-between gap-4">
-                  <p className="font-display text-h5 font-semibold">
-                    {enq.fullName} ({enq.city})
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="font-display text-h5 font-semibold">
+                      {enq.fullName} ({enq.city})
+                    </p>
+                    {enq.type === 'CALLBACK' && <Badge tone="warning">CALLBACK</Badge>}
+                  </div>
                   <Badge tone="info">{enq.status}</Badge>
                 </div>
                 <p className="text-caption text-neutral-500">
-                  {enq.email} · {enq.phone} · {enq.serviceInterest}
+                  {enq.email ? `${enq.email} · ` : ''}
+                  {enq.phone}
+                  {enq.serviceInterest ? ` · ${enq.serviceInterest}` : ''}
                 </p>
-                <p className="text-body text-neutral-700">{enq.message}</p>
+                {enq.message && <p className="text-body text-neutral-700">{enq.message}</p>}
               </div>
             ))}
           </div>

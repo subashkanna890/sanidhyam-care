@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, ArrowRight, CheckCircle2, ShieldCheck, Users } from 'lucide-react';
 import { brand } from '@sanidhyam/shared';
-import { Button, Footer, Input, Logo, Navbar, PhoneInput, cn, useToast } from '@/components/ui';
+import { Button, Footer, Input, Navbar, PhoneInput, cn, useToast } from '@/components/ui';
 import { ApiError, apiFetch } from '@/lib/api';
 
 const signupSchema = z.object({
@@ -66,10 +66,9 @@ export default function SignupPage() {
     <div className="min-h-screen flex flex-col bg-neutral-50 text-neutral-950">
       <Navbar />
       <main data-nav-theme="light" className="flex-1 flex items-center justify-center px-4 pt-28 pb-14">
-        <div className="w-full max-w-lg border border-neutral-200 bg-white p-8 space-y-6 rounded-none">
-          <div className="space-y-2 text-center flex flex-col items-center">
-            <Logo variant="full" theme="light" height={72} priority />
-            <h1 className="font-display text-h3 font-light text-neutral-950 pt-1">Join {brand.name}</h1>
+        <div className="w-full max-w-lg border border-neutral-200 bg-white px-8 pt-7 pb-8 space-y-6 rounded-none">
+          <div className="space-y-1.5 text-center">
+            <h1 className="font-display text-h3 font-light text-neutral-950">Join {brand.name}</h1>
             <p className="text-body font-light text-neutral-600">{brand.tagline}</p>
           </div>
 

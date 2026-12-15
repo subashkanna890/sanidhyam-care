@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, ArrowRight, CheckCircle2, Clock3, ShieldAlert } from 'lucide-react';
 import { brand } from '@sanidhyam/shared';
-import { Button, Footer, Input, Logo, Navbar, useToast } from '@/components/ui';
+import { Button, Footer, Input, Navbar, useToast } from '@/components/ui';
 import { ApiError, AuthUser, apiFetch, dashboardPathForRole } from '@/lib/api';
 
 const loginSchema = z.object({
@@ -89,10 +89,9 @@ export default function LoginPage() {
     <div className="min-h-screen flex flex-col bg-neutral-50 text-neutral-950">
       <Navbar />
       <main data-nav-theme="light" className="flex-1 flex items-center justify-center px-4 pt-28 pb-14">
-        <div className="w-full max-w-md border border-neutral-200 bg-white p-8 space-y-6 rounded-none">
-          <div className="space-y-3 text-center flex flex-col items-center">
-            <Logo variant="full" theme="light" height={72} priority />
-            <h1 className="font-display text-h3 font-light text-neutral-950 pt-1">Sign in to {brand.name}</h1>
+        <div className="w-full max-w-md border border-neutral-200 bg-white px-8 pt-7 pb-8 space-y-6 rounded-none">
+          <div className="space-y-2 text-center">
+            <h1 className="font-display text-h3 font-light text-neutral-950">Sign in to {brand.name}</h1>
             <p className="text-body font-light text-neutral-600">
               Care Requester, Care Partner, and Admin access.
             </p>

@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -16,12 +15,15 @@ import {
   Search,
   Twitter,
   User,
-  X,
   Youtube,
 } from 'lucide-react';
-import { blogPosts, brand, faqs, serviceCategories } from '@sanidhyam/shared';
+import { brand, serviceCategories } from '@sanidhyam/shared';
 import { Button, cn } from './Button';
 import { Logo } from './Logo';
+import { MenuOverlay } from './header/MenuOverlay';
+import { PhonePopover } from './header/PhonePopover';
+import { SearchOverlay } from './header/SearchOverlay';
+import { AccountDropdown } from './header/AccountDropdown';
 
 export interface TabItem {
   id: string;
@@ -218,16 +220,27 @@ const navLinks = [
   { label: 'Careers', href: '/careers' },
 ];
 
+type ActivePanel = 'none' | 'menu' | 'phone' | 'search' | 'account';
+
 export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' }) {
   const [navTheme, setNavTheme] = useState<'dark' | 'light'>(variant === 'overlay' ? 'dark' : 'light');
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [phoneOpen, setPhoneOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activePanel, setActivePanel] = useState<ActivePanel>('none');
 
-  const accountRef = useRef<HTMLDivElement>(null);
-  const phoneRef = useRef<HTMLDivElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const phoneBtnRef = useRef<HTMLButtonElement>(null);
+  const searchBtnRef = useRef<HTMLButtonElement>(null);
+  const accountBtnRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const prevPanelRef = useRef<ActivePanel>('none');
+
+  const menuOpen = activePanel === 'menu';
+  const phoneOpen = activePanel === 'phone';
+  const searchOpen = activePanel === 'search';
+  const accountOpen = activePanel === 'account';
+
+  const closePanel = useCallback(() => {
+    setActivePanel('none');
+  }, []);
 
   useEffect(() => {
     const resolveThemeAtTop = () => {
@@ -298,56 +311,62 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
     };
   }, [variant]);
 
+  // Body scroll lock + scrollbar compensation + Lenis pause when any panel/popover is open
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMenuOpen(false);
-        setSearchOpen(false);
-        setPhoneOpen(false);
-        setAccountOpen(false);
-      }
-    };
-    const onPointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (accountRef.current && !accountRef.current.contains(target)) {
-        setAccountOpen(false);
-      }
-      if (phoneRef.current && !phoneRef.current.contains(target)) {
-        setPhoneOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onPointerDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onPointerDown);
-    };
-  }, []);
+    const locked = activePanel !== 'none';
+    const headerEl = headerRef.current;
 
-  useEffect(() => {
-    if (menuOpen || searchOpen) {
+    if (locked) {
+      const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
       document.body.style.overflow = 'hidden';
+      document.body.style.paddingRight = scrollbarWidth > 0 ? `${scrollbarWidth}px` : '';
+      if (headerEl && scrollbarWidth > 0) {
+        headerEl.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      window.dispatchEvent(new CustomEvent('sanidhyam:scroll-lock', { detail: { locked: true } }));
     } else {
       document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
+      if (headerEl) headerEl.style.paddingRight = '';
+      window.dispatchEvent(new CustomEvent('sanidhyam:scroll-lock', { detail: { locked: false } }));
     }
+
     return () => {
       document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
+      if (headerEl) headerEl.style.paddingRight = '';
+      window.dispatchEvent(new CustomEvent('sanidhyam:scroll-lock', { detail: { locked: false } }));
     };
-  }, [menuOpen, searchOpen]);
+  }, [activePanel]);
 
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const matchedServices = serviceCategories
-      .filter((s) => !q || s.title.toLowerCase().includes(q) || s.shortDesc.toLowerCase().includes(q))
-      .slice(0, 6);
-    const matchedPosts = blogPosts
-      .filter((p) => !q || p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
-      .slice(0, 3);
-    const matchedFaqs = faqs
-      .filter((f) => !q || f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q))
-      .slice(0, 3);
-    return { matchedServices, matchedPosts, matchedFaqs };
-  }, [searchQuery]);
+  // Return focus to the trigger button when closing an overlay/popover
+  useEffect(() => {
+    const prev = prevPanelRef.current;
+    prevPanelRef.current = activePanel;
+    if (prev !== 'none' && activePanel === 'none') {
+      const target =
+        prev === 'menu'
+          ? menuBtnRef.current
+          : prev === 'phone'
+            ? phoneBtnRef.current
+            : prev === 'search'
+              ? searchBtnRef.current
+              : prev === 'account'
+                ? accountBtnRef.current
+                : null;
+      window.setTimeout(() => target?.focus(), 0);
+    }
+  }, [activePanel]);
+
+  // Close menu overlay on Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closePanel();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen, closePanel]);
 
   const isDark = navTheme === 'dark';
 
@@ -359,9 +378,18 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
       : 'text-black hover:text-black after:bg-black',
   );
 
+  const iconBtnClass = (isActive: boolean) =>
+    cn(
+      'inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200',
+      isDark
+        ? cn('text-white hover:bg-white/[0.12]', isActive && 'bg-white/[0.12]')
+        : cn('text-black hover:bg-[#F0F0F0]', isActive && 'bg-[#F0F0F0]'),
+    );
+
   return (
     <>
       <header
+        ref={headerRef}
         data-theme-mode={isDark ? 'dark' : 'light'}
         className={cn(
           'fixed inset-x-0 top-0 z-50 h-20 transition-[background-color,color,border-color] duration-250 ease-out',
@@ -370,11 +398,12 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
             : 'bg-white text-black border-b border-black/[0.08]',
         )}
       >
-        <div className="mx-auto flex h-full max-w-[1480px] items-center justify-between px-6 lg:px-20">
+        <div className="mx-auto flex h-full max-w-[1480px] items-center justify-between gap-4 px-6 xl:px-20">
           {/* Left Logo (single traced SVG lockup, flush with left content edge) */}
           <Link
             href="/"
             aria-label={`${brand.name} Home`}
+            onClick={closePanel}
             className="flex shrink-0 items-center m-0 p-0 focus-visible:outline-secondary-400"
           >
             <Logo
@@ -382,15 +411,19 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
               theme={isDark ? 'dark' : 'light'}
               height={0}
               priority
-              className="h-[44px] sm:h-[56px]"
+              className="h-[40px] sm:h-[42px] xl:h-[56px]"
             />
           </Link>
 
           {/* Desktop Navigation + Right Utility Icons */}
-          <div className="flex items-center">
-            <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-10">
+          <div className="flex items-center min-w-0">
+            <nav aria-label="Primary navigation" className="hidden lg:flex items-center lg:gap-5 xl:gap-10">
               {navLinks.map((item) => (
-                <Link key={item.href} href={item.href} className={linkUnderlineClass}>
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(linkUnderlineClass, 'lg:text-[14px] xl:text-[16px]')}
+                >
                   {item.label}
                 </Link>
               ))}
@@ -400,174 +433,80 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
                 className={cn(
                   'whitespace-nowrap transition-all duration-250',
                   isDark
-                    ? linkUnderlineClass
-                    : 'inline-flex items-center justify-center rounded-none bg-black px-7 py-3 text-[15px] font-normal tracking-[0.02em] text-white hover:bg-neutral-800',
+                    ? cn(linkUnderlineClass, 'lg:text-[14px] xl:text-[16px]')
+                    : 'inline-flex items-center justify-center rounded-none bg-black lg:px-4 xl:px-7 py-2.5 xl:py-3 text-[14px] xl:text-[15px] font-normal tracking-[0.02em] text-white hover:bg-neutral-800',
                 )}
               >
                 Contact
               </Link>
             </nav>
 
-            {/* Right icons: Phone, Search (desktop), Account dropdown (desktop), 2-line Hamburger */}
-            <div className="flex items-center gap-7 lg:ml-10">
-              <div ref={phoneRef} className="relative">
+            {/* Right icons: Phone, Search (desktop), Account (desktop), 2-line Hamburger */}
+            <div className="flex shrink-0 items-center gap-2 lg:gap-1.5 xl:gap-5 lg:ml-4 xl:ml-8">
+              <div className="relative">
                 <button
+                  ref={phoneBtnRef}
                   type="button"
-                  aria-label="Helpline numbers"
+                  aria-label="Talk to a care advisor"
                   aria-expanded={phoneOpen}
-                  onClick={() => {
-                    setPhoneOpen((v) => !v);
-                    setAccountOpen(false);
-                  }}
-                  className={cn(
-                    'inline-flex h-12 w-8 items-center justify-center transition-opacity hover:opacity-75',
-                    isDark ? 'text-white' : 'text-black',
-                  )}
+                  aria-haspopup="dialog"
+                  onClick={() => setActivePanel((p) => (p === 'phone' ? 'none' : 'phone'))}
+                  className={cn('relative z-[58]', iconBtnClass(phoneOpen))}
                 >
                   <Phone className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
                 </button>
 
-                {phoneOpen && (
-                  <div
-                    role="dialog"
-                    aria-label="Helpline numbers"
-                    className="absolute right-0 top-14 z-50 w-72 rounded-none border border-black/15 bg-white p-5 text-black shadow-2xl"
-                  >
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-700">
-                      Sanidhyam Helplines
-                    </p>
-                    <div className="mt-4 space-y-3 text-[14px]">
-                      <div>
-                        <p className="text-neutral-500">Family Support (7 AM – 10 PM)</p>
-                        <a
-                          href={`tel:${brand.supportPhone.replace(/\s+/g, '')}`}
-                          className="font-medium text-black hover:underline"
-                        >
-                          {brand.supportPhone}
-                        </a>
-                      </div>
-                      <div>
-                        <p className="text-neutral-500">24×7 Elder SOS Desk</p>
-                        <a
-                          href={`tel:${brand.sosPhone.replace(/\s+/g, '')}`}
-                          className="font-medium text-black hover:underline"
-                        >
-                          {brand.sosPhone}
-                        </a>
-                      </div>
-                      <div>
-                        <p className="text-neutral-500">Care Partner Desk</p>
-                        <a
-                          href={`tel:${brand.partnerDeskPhone.replace(/\s+/g, '')}`}
-                          className="font-medium text-black hover:underline"
-                        >
-                          {brand.partnerDeskPhone}
-                        </a>
-                      </div>
-                    </div>
-                    <div className="mt-4 border-t border-black/10 pt-3">
-                      <Link
-                        href="/contact"
-                        onClick={() => setPhoneOpen(false)}
-                        className="inline-flex items-center gap-2 text-[14px] font-medium text-primary-700 hover:underline"
-                      >
-                        Send a care enquiry <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
-                )}
+                <PhonePopover open={phoneOpen} onClose={closePanel} />
               </div>
 
               <button
+                ref={searchBtnRef}
                 type="button"
                 aria-label="Search site"
-                onClick={() => {
-                  setSearchOpen(true);
-                  setPhoneOpen(false);
-                  setAccountOpen(false);
-                }}
-                className={cn(
-                  'hidden lg:inline-flex h-12 w-8 items-center justify-center transition-opacity hover:opacity-75',
-                  isDark ? 'text-white' : 'text-black',
-                )}
+                aria-expanded={searchOpen}
+                aria-haspopup="dialog"
+                onClick={() => setActivePanel((p) => (p === 'search' ? 'none' : 'search'))}
+                className={cn('hidden lg:inline-flex', iconBtnClass(searchOpen))}
               >
                 <Search className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
               </button>
 
-              <div ref={accountRef} className="relative hidden lg:block">
+              <div className="relative hidden lg:block">
                 <button
+                  ref={accountBtnRef}
                   type="button"
                   aria-label="Account options"
                   aria-expanded={accountOpen}
                   aria-haspopup="menu"
-                  onClick={() => {
-                    setAccountOpen((v) => !v);
-                    setPhoneOpen(false);
-                  }}
-                  className={cn(
-                    'inline-flex h-12 w-8 items-center justify-center transition-opacity hover:opacity-75',
-                    isDark ? 'text-white' : 'text-black',
-                  )}
+                  onClick={() => setActivePanel((p) => (p === 'account' ? 'none' : 'account'))}
+                  className={cn('relative z-[58]', iconBtnClass(accountOpen))}
                 >
                   <User className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
                 </button>
 
-                {accountOpen && (
-                  <div
-                    role="menu"
-                    aria-label="Account menu"
-                    className="absolute right-0 top-14 z-50 w-56 rounded-none border border-black/15 bg-white py-2 text-black shadow-2xl"
-                  >
-                    <p className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
-                      Portal Access
-                    </p>
-                    <Link
-                      role="menuitem"
-                      href="/login"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex min-h-[44px] items-center justify-between px-4 text-[15px] font-medium text-black hover:bg-neutral-100"
-                    >
-                      <span>Login</span>
-                      <ArrowRight className="h-4 w-4 text-primary-700" aria-hidden="true" />
-                    </Link>
-                    <Link
-                      role="menuitem"
-                      href="/signup"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex min-h-[44px] items-center justify-between px-4 text-[15px] font-medium text-black hover:bg-neutral-100"
-                    >
-                      <span>Sign up</span>
-                      <ArrowRight className="h-4 w-4 text-primary-700" aria-hidden="true" />
-                    </Link>
-                  </div>
-                )}
+                <AccountDropdown open={accountOpen} onClose={closePanel} />
               </div>
 
               {/* Two thin horizontal lines hamburger (WAC style) */}
               <button
+                ref={menuBtnRef}
                 type="button"
-                aria-label="Open menu"
+                aria-label="Open navigation menu"
                 aria-expanded={menuOpen}
-                onClick={() => {
-                  setMenuOpen(true);
-                  setPhoneOpen(false);
-                  setAccountOpen(false);
-                }}
-                className={cn(
-                  'inline-flex h-12 w-9 items-center justify-center transition-opacity hover:opacity-75',
-                  isDark ? 'text-white' : 'text-black',
-                )}
+                aria-haspopup="dialog"
+                onClick={() => setActivePanel((p) => (p === 'menu' ? 'none' : 'menu'))}
+                className={iconBtnClass(menuOpen)}
               >
                 <svg
-                  width="26"
-                  height="14"
-                  viewBox="0 0 26 14"
+                  width="24"
+                  height="12"
+                  viewBox="0 0 24 12"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                   aria-hidden="true"
                 >
-                  <line x1="0" y1="2" x2="26" y2="2" stroke="currentColor" strokeWidth="1.5" />
-                  <line x1="0" y1="12" x2="26" y2="12" stroke="currentColor" strokeWidth="1.5" />
+                  <line x1="0" y1="1.5" x2="24" y2="1.5" stroke="currentColor" strokeWidth="1.5" />
+                  <line x1="0" y1="10.5" x2="24" y2="10.5" stroke="currentColor" strokeWidth="1.5" />
                 </svg>
               </button>
             </div>
@@ -575,230 +514,13 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
         </div>
       </header>
 
-      {/* Search Overlay */}
-      {searchOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Search Sanidhyam"
-          className="fixed inset-0 z-[70] bg-black/95 text-white overflow-y-auto"
-        >
-          <div className="mx-auto max-w-[1140px] px-6 py-8 lg:px-12">
-            <div className="flex items-center justify-between border-b border-white/15 pb-6">
-              <Logo variant="full" theme="dark" height={48} />
-              <button
-                type="button"
-                aria-label="Close search"
-                onClick={() => setSearchOpen(false)}
-                className="inline-flex h-12 w-12 items-center justify-center border border-white/25 text-white hover:border-secondary-400 hover:text-secondary-400"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
+      <SearchOverlay open={searchOpen} onClose={closePanel} />
 
-            <div className="mt-10">
-              <label htmlFor="wac-site-search" className="sr-only">
-                Search old-age care services, articles, and answers
-              </label>
-              <div className="relative flex items-center border-b border-white/40 pb-4">
-                <Search className="h-6 w-6 text-secondary-400 shrink-0" aria-hidden="true" />
-                <input
-                  id="wac-site-search"
-                  autoFocus
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search elder care services, dementia care, pricing, FAQs..."
-                  className="ml-4 w-full bg-transparent font-display text-2xl font-light text-white placeholder:text-neutral-500 focus:outline-none sm:text-3xl"
-                />
-              </div>
-            </div>
-
-            <div className="mt-12 grid gap-10 lg:grid-cols-3">
-              <div>
-                <p className="text-caption uppercase tracking-[0.2em] text-secondary-400">
-                  Elder Care Services ({searchResults.matchedServices.length})
-                </p>
-                <div className="mt-4 space-y-3">
-                  {searchResults.matchedServices.map((s) => (
-                    <Link
-                      key={s.slug}
-                      href={`/services/${s.slug}`}
-                      onClick={() => setSearchOpen(false)}
-                      className="flex items-center justify-between border-b border-white/10 pb-3 text-[16px] text-neutral-200 hover:text-secondary-400"
-                    >
-                      <span>{s.title}</span>
-                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="text-caption uppercase tracking-[0.2em] text-secondary-400">
-                  Care Insights ({searchResults.matchedPosts.length})
-                </p>
-                <div className="mt-4 space-y-3">
-                  {searchResults.matchedPosts.map((p) => (
-                    <Link
-                      key={p.slug}
-                      href={`/blog/${p.slug}`}
-                      onClick={() => setSearchOpen(false)}
-                      className="block border-b border-white/10 pb-3 text-[16px] text-neutral-200 hover:text-secondary-400"
-                    >
-                      <span className="block text-[12px] text-neutral-400">{p.category}</span>
-                      <span>{p.title}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="text-caption uppercase tracking-[0.2em] text-secondary-400">
-                  Quick Answers ({searchResults.matchedFaqs.length})
-                </p>
-                <div className="mt-4 space-y-4">
-                  {searchResults.matchedFaqs.map((f) => (
-                    <Link
-                      key={f.id}
-                      href="/faq"
-                      onClick={() => setSearchOpen(false)}
-                      className="block border-b border-white/10 pb-3 text-[15px] text-neutral-300 hover:text-secondary-400"
-                    >
-                      {f.question}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Full-Screen Hamburger Menu Overlay */}
-      {menuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Full navigation menu"
-          className="fixed inset-0 z-[70] bg-black text-white overflow-y-auto"
-        >
-          <div className="mx-auto flex min-h-full max-w-[1480px] flex-col justify-between px-6 py-6 lg:px-20 lg:py-8">
-            <div className="flex items-center justify-between">
-              <Link href="/" onClick={() => setMenuOpen(false)}>
-                <Logo variant="full" theme="dark" height={56} />
-              </Link>
-              <button
-                type="button"
-                aria-label="Close menu"
-                onClick={() => setMenuOpen(false)}
-                className="inline-flex h-12 w-12 items-center justify-center border border-white/25 text-white hover:border-secondary-400 hover:text-secondary-400"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-
-            <div className="my-10 grid gap-12 lg:grid-cols-12">
-              <nav aria-label="Full menu links" className="lg:col-span-7 flex flex-col gap-3">
-                {[
-                  { label: 'Services', href: '/services' },
-                  { label: 'How it Works', href: '/how-it-works' },
-                  { label: 'About', href: '/about' },
-                  { label: 'Blog & Insights', href: '/blog' },
-                  { label: 'Careers', href: '/careers' },
-                  { label: 'FAQ', href: '/faq' },
-                  { label: 'Contact', href: '/contact' },
-                ].map((item, idx) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    className="group inline-flex items-baseline gap-5 border-b border-white/10 py-3 font-display text-3xl font-extralight text-white transition-colors hover:text-secondary-400 sm:text-5xl"
-                  >
-                    <span className="text-[13px] font-sans text-neutral-500">0{idx + 1}</span>
-                    <span>{item.label}</span>
-                  </Link>
-                ))}
-              </nav>
-
-              <div className="lg:col-span-5 flex flex-col justify-between gap-8 border-t border-white/15 pt-8 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
-                <div className="space-y-4">
-                  <p className="text-[12px] uppercase tracking-[0.2em] text-secondary-400">
-                    Portals &amp; Account
-                  </p>
-                  <p className="text-[15px] text-neutral-300">
-                    Admin-verified access for Families (Care Requesters), Care Partners, and Care Coordinators.
-                  </p>
-                  <div className="flex flex-wrap gap-3 pt-2">
-                    <Link
-                      href="/login"
-                      onClick={() => setMenuOpen(false)}
-                      className="inline-flex min-h-[48px] items-center gap-2 border border-white px-7 py-3 text-[15px] font-medium text-white hover:bg-white hover:text-black transition-colors"
-                    >
-                      Login <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                    <Link
-                      href="/signup"
-                      onClick={() => setMenuOpen(false)}
-                      className="inline-flex min-h-[48px] items-center gap-2 bg-secondary-400 px-7 py-3 text-[15px] font-semibold text-black hover:bg-secondary-300 transition-colors"
-                    >
-                      Sign up <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="space-y-3 text-[15px] text-neutral-300">
-                  <p className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">Connect</p>
-                  <p>
-                    Family Desk:{' '}
-                    <a href={`tel:${brand.supportPhone.replace(/\s+/g, '')}`} className="text-white hover:underline">
-                      {brand.supportPhone}
-                    </a>
-                  </p>
-                  <p>
-                    24×7 Elder SOS:{' '}
-                    <a href={`tel:${brand.sosPhone.replace(/\s+/g, '')}`} className="text-secondary-400 hover:underline">
-                      {brand.sosPhone}
-                    </a>
-                  </p>
-                  <p>
-                    Email:{' '}
-                    <a href={`mailto:${brand.supportEmail}`} className="text-white hover:underline">
-                      {brand.supportEmail}
-                    </a>
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-4 text-neutral-400">
-                  {[
-                    { label: 'LinkedIn', href: 'https://linkedin.com', Icon: Linkedin },
-                    { label: 'YouTube', href: 'https://youtube.com', Icon: Youtube },
-                    { label: 'Instagram', href: 'https://instagram.com', Icon: Instagram },
-                    { label: 'Facebook', href: 'https://facebook.com', Icon: Facebook },
-                    { label: 'X', href: 'https://x.com', Icon: Twitter },
-                  ].map(({ label, href, Icon }) => (
-                    <a
-                      key={label}
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={label}
-                      className="inline-flex h-11 w-11 items-center justify-center border border-white/15 hover:border-secondary-400 hover:text-secondary-400"
-                    >
-                      <Icon className="h-4 w-4" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-neutral-500">
-              <span>{brand.legalName}</span>
-              <span>© 2026 {brand.name}. All rights reserved.</span>
-            </div>
-          </div>
-        </div>
-      )}
+      <MenuOverlay
+        open={menuOpen}
+        onClose={closePanel}
+        onOpenSearch={() => setActivePanel('search')}
+      />
     </>
   );
 }

@@ -27,7 +27,15 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     gsap.ticker.add(tickerFn);
     gsap.ticker.lagSmoothing(0);
 
+    const onScrollLock = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ locked: boolean }>).detail;
+      if (detail?.locked) lenis.stop();
+      else lenis.start();
+    };
+    window.addEventListener('sanidhyam:scroll-lock', onScrollLock);
+
     return () => {
+      window.removeEventListener('sanidhyam:scroll-lock', onScrollLock);
       gsap.ticker.remove(tickerFn);
       lenis.off('scroll', onLenisScroll);
       lenis.destroy();

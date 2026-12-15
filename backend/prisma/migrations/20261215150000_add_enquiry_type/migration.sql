@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Enquiry" ADD COLUMN "type" TEXT NOT NULL DEFAULT 'GENERAL';
+ALTER TABLE "Enquiry" ALTER COLUMN "email" SET DEFAULT '';
+ALTER TABLE "Enquiry" ALTER COLUMN "city" SET DEFAULT 'Not specified';
+ALTER TABLE "Enquiry" ALTER COLUMN "message" SET DEFAULT '';

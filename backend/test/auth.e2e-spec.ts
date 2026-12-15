@@ -174,4 +174,41 @@ describe('Sanidhyam Auth, Verification & Role Guards (e2e)', () => {
       .expect(429);
     expect(sixth.body.code).toBe('RATE_LIMITED');
   });
+
+  it('creates a CALLBACK enquiry with phone validation and exposes it in admin enquiries', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/enquiries')
+      .send({
+        type: 'CALLBACK',
+        fullName: 'Callback Too Short',
+        phone: '1234567',
+      })
+      .expect(400);
+
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/enquiries')
+      .send({
+        type: 'CALLBACK',
+        fullName: 'E2E Callback Family',
+        phone: '+91 98470 54321',
+      })
+      .expect(201);
+
+    expect(created.body.enquiry.type).toBe('CALLBACK');
+    const createdId = created.body.enquiry.id as string;
+
+    const adminAgent = request.agent(app.getHttpServer());
+    await adminAgent
+      .post('/api/v1/auth/login')
+      .send({
+        email: process.env.ADMIN_EMAIL || 'admin@gmail.com',
+        password: process.env.ADMIN_PASSWORD || 'admin123',
+      })
+      .expect(200);
+
+    const listRes = await adminAgent.get('/api/v1/admin/enquiries').expect(200);
+    expect(listRes.body.some((e: { id: string; type: string }) => e.id === createdId && e.type === 'CALLBACK')).toBe(true);
+
+    await prisma.enquiry.delete({ where: { id: createdId } });
+  });
 });
