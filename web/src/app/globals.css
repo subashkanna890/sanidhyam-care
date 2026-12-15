@@ -1,0 +1,125 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cn-bg: #FFFFFF;
+  --cn-bg-subtle: #F8FAFC;
+  --cn-bg-editorial-dark: #000000;
+  --cn-surface: #FFFFFF;
+  --cn-surface-elevated: #F1F5F9;
+  --cn-text-primary: #0F172A;
+  --cn-text-secondary: #475569;
+  --cn-text-muted: #64748B;
+  --cn-border: #E2E8F0;
+  --cn-border-strong: #CBD5E1;
+  --cn-focus-ring: #13463F;
+  --cn-text-scale: 1;
+}
+
+[data-theme='dark'] {
+  --cn-bg: #050C0B;
+  --cn-bg-subtle: #0A1715;
+  --cn-bg-editorial-dark: #000000;
+  --cn-surface: #0C1E1B;
+  --cn-surface-elevated: #132C28;
+  --cn-text-primary: #F8FAFC;
+  --cn-text-secondary: #CBD5E1;
+  --cn-text-muted: #94A3B8;
+  --cn-border: #1A3A35;
+  --cn-border-strong: #28524C;
+  --cn-focus-ring: #F6B444;
+}
+
+[data-contrast='high'] {
+  --cn-bg: #FFFFFF;
+  --cn-bg-subtle: #F1F5F9;
+  --cn-bg-editorial-dark: #000000;
+  --cn-surface: #FFFFFF;
+  --cn-surface-elevated: #FFFFFF;
+  --cn-text-primary: #000000;
+  --cn-text-secondary: #111827;
+  --cn-text-muted: #1E293B;
+  --cn-border: #0F172A;
+  --cn-border-strong: #000000;
+  --cn-focus-ring: #000000;
+}
+
+[data-large-text='true'] {
+  --cn-text-scale: 1.25;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  background-color: var(--cn-bg);
+  color: var(--cn-text-primary);
+  font-family: var(--font-body), var(--font-malayalam), system-ui, -apple-system, sans-serif;
+  font-size: calc(1rem * var(--cn-text-scale, 1));
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Visible accessible focus ring for keyboard & senior users */
+*:focus-visible {
+  outline: 3px solid var(--cn-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* WAC-style animated underline on editorial arrow links */
+.wac-link-underline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.wac-link-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wac-link-underline:hover::after,
+.wac-link-underline:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}

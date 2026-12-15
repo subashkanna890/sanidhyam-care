@@ -1,0 +1,271 @@
+import fs from 'fs';
+import path from 'path';
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import { blogPosts, serviceCategories, testimonials } from '@sanidhyam/shared';
+import { Footer, Navbar } from '@/components/ui';
+import { HeroSlider, type HeroSlideItem } from '@/components/home/HeroSlider';
+import { ScrollRevealStatement } from '@/components/home/ScrollRevealStatement';
+import { PinnedPillarsSection } from '@/components/home/PinnedPillarsSection';
+import { StatCounterRow } from '@/components/home/StatCounterRow';
+import { GradientOrbSection } from '@/components/home/GradientOrbSection';
+import { HowItWorksSection } from '@/components/home/HowItWorksSection';
+import { SanidhyamAssistant } from '@/components/home/SanidhyamAssistant';
+
+const rawSlides = [
+  {
+    id: 'walking-care',
+    eyebrow: 'Mobility & Senior Support',
+    headline: 'Trusted care for your parents, right at home.',
+    subtext:
+      'Verified Care Partners assisting seniors with safe walking, daily companionship, and respectful independence.',
+    posterUrl: '/images/hero-1.webp',
+    videoFile: 'hero-1.mp4',
+  },
+  {
+    id: 'bp-check',
+    eyebrow: 'Home Nursing Support',
+    headline: 'Attentive health monitoring at their bedside.',
+    subtext:
+      'Qualified home nurses checking blood pressure, blood sugar, and post-surgery recovery without hospital stress.',
+    posterUrl: '/images/hero-2.webp',
+    videoFile: 'hero-2.mp4',
+  },
+  {
+    id: 'tea-companionship',
+    eyebrow: 'Elderly Companionship',
+    headline: 'Warm tea, calm conversation, real presence.',
+    subtext:
+      'Patient companions sharing meals, reading, and evening strolls so your parents never feel alone.',
+    posterUrl: '/images/hero-3.webp',
+    videoFile: 'hero-3.mp4',
+  },
+  {
+    id: 'medication-help',
+    eyebrow: 'Medication & Daily Logs',
+    headline: 'Every medicine on time, logged for your family.',
+    subtext:
+      'Geofenced shift check-ins, timely medication reminders, and live care reports backed by 24/7 SOS readiness.',
+    posterUrl: '/images/hero-4.webp',
+    videoFile: 'hero-4.mp4',
+  },
+  {
+    id: 'dementia-comfort',
+    eyebrow: 'Dementia & Daily Comfort',
+    headline: 'Patience, warmth, and familiar routines.',
+    subtext:
+      'Consistent Care Partners trained in senior memory care, gentle assistance, and dignified daily living.',
+    posterUrl: '/images/hero-5.webp',
+    videoFile: 'hero-5.mp4',
+  },
+];
+
+export default function HomePage() {
+  const videosDir = path.join(process.cwd(), 'public', 'videos');
+  const heroSlides: HeroSlideItem[] = rawSlides.map((slide) => ({
+    id: slide.id,
+    eyebrow: slide.eyebrow,
+    headline: slide.headline,
+    subtext: slide.subtext,
+    posterUrl: slide.posterUrl,
+    videoUrl: `/videos/${slide.videoFile}`,
+    hasVideo: fs.existsSync(path.join(videosDir, slide.videoFile)),
+  }));
+
+  const featuredServices = serviceCategories.slice(0, 6);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-black text-neutral-950">
+      <Navbar variant="overlay" />
+
+      <main className="flex-1">
+        {/* 1. Full-screen Video Hero Slider */}
+        <HeroSlider slides={heroSlides} />
+
+        {/* 2. Scroll-Reveal Statement Section */}
+        <ScrollRevealStatement />
+
+        {/* 3. Pinned Full-Screen Scroll Sections (Care, Trust, Comfort, Safety) */}
+        <PinnedPillarsSection />
+
+        {/* 4. Our Services (Old-Age Care Only) */}
+        <section data-header-theme="light" data-nav-theme="light" className="bg-white text-neutral-950">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-24 space-y-14">
+            <div className="space-y-2">
+              <h2 className="font-display text-[38px] sm:text-[54px] font-extralight tracking-[-0.025em] text-neutral-950">
+                Our Senior Care Services
+              </h2>
+              <p className="text-body-lg font-light text-neutral-600 max-w-2xl">
+                11 dedicated old-age home care services—personally matched and assigned by our care coordinators.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {featuredServices.map((svc) => (
+                <Link key={svc.id} href={`/services/${svc.slug}`} className="group block space-y-4">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100 rounded-none">
+                    <Image
+                      src={svc.imageUrl}
+                      alt={svc.title}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover rounded-none transition-transform duration-slow group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <span className="block text-caption uppercase tracking-wider text-primary-700 font-medium">
+                      {svc.title}
+                    </span>
+                    <h3 className="font-display text-h4 font-normal text-neutral-950 group-hover:text-primary-700 transition-colors">
+                      {svc.shortDesc}
+                    </h3>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            <div className="pt-4 flex justify-center">
+              <Link
+                href="/services"
+                className="group inline-flex min-h-[52px] items-center gap-3 rounded-none border border-neutral-950 px-8 py-3 text-body font-normal text-neutral-950 hover:bg-neutral-950 hover:text-white transition-colors"
+              >
+                <span>View all 11 services</span>
+                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Stats Row */}
+        <StatCounterRow />
+
+        {/* 6. Gradient Orb Section */}
+        <GradientOrbSection />
+
+        {/* 7. How It Works */}
+        <HowItWorksSection />
+
+        {/* 8. Featured Stories + Insights */}
+        <section data-header-theme="light" data-nav-theme="light" className="bg-neutral-50 text-neutral-950 border-t border-neutral-200">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-24 space-y-24">
+            <div className="space-y-12">
+              <div className="space-y-2">
+                <h2 className="font-display text-[36px] sm:text-[50px] font-extralight tracking-[-0.025em] text-neutral-950">
+                  Featured Stories
+                </h2>
+                <p className="text-body-lg font-light text-neutral-600">
+                  Real experiences from sons, daughters, and Care Partners caring for aging parents across India.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-7">
+                {testimonials.map((t) => (
+                  <article
+                    key={t.id}
+                    className="flex flex-col justify-between border border-neutral-200 bg-white p-7 rounded-none space-y-6"
+                  >
+                    <div className="space-y-4">
+                      <span className="inline-block text-caption uppercase tracking-widest text-primary-700 font-medium">
+                        {t.category}
+                      </span>
+                      <p className="text-body-lg font-light text-neutral-800 leading-relaxed">
+                        &ldquo;{t.quote}&rdquo;
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4 border-t border-neutral-200 pt-5">
+                      <Image
+                        src={t.avatarUrl}
+                        alt={t.personName}
+                        width={48}
+                        height={48}
+                        className="h-12 w-12 object-cover rounded-none shrink-0"
+                      />
+                      <div>
+                        <p className="text-body font-medium text-neutral-950">{t.personName}</p>
+                        <p className="text-caption text-neutral-500">
+                          {t.roleLabel} · {t.city}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-12 border-t border-neutral-200 pt-20">
+              <div className="space-y-2">
+                <h2 className="font-display text-[36px] sm:text-[50px] font-extralight tracking-[-0.025em] text-neutral-950">
+                  Insights
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {blogPosts.map((post) => (
+                  <Link key={post.id} href={`/blog/${post.slug}`} className="group block space-y-4">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-200 rounded-none">
+                      <Image
+                        src={post.coverImageUrl}
+                        alt={post.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover rounded-none transition-transform duration-slow group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3 text-caption text-neutral-500">
+                        <span className="text-primary-700 font-medium">{post.category}</span>
+                        <span>· {post.readTimeMin} mins read</span>
+                        <span>{post.publishedAt}</span>
+                      </div>
+                      <h3 className="font-display text-h4 font-normal text-neutral-950 group-hover:text-primary-700 transition-colors">
+                        {post.title}
+                      </h3>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+
+              <div className="pt-2 flex justify-center">
+                <Link
+                  href="/blog"
+                  className="group inline-flex min-h-[52px] items-center gap-3 rounded-none border border-neutral-950 px-8 py-3 text-body font-normal text-neutral-950 hover:bg-neutral-950 hover:text-white transition-colors"
+                >
+                  <span>Explore all insights</span>
+                  <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 9. "Get started in less than a minute" Band */}
+        <section data-header-theme="dark" data-nav-theme="dark" className="bg-black text-white border-t border-white/10">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-24 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div className="space-y-2 max-w-2xl">
+              <h2 className="font-display text-[36px] sm:text-[54px] font-extralight tracking-[-0.025em] text-white">
+                Get started in less than a minute
+              </h2>
+              <p className="text-body-lg font-light text-neutral-400">
+                Trusted old-age care across Thiruvananthapuram, Kochi, Bengaluru, and Chennai.
+              </p>
+            </div>
+            <Link
+              href="/signup?role=requester"
+              className="group inline-flex min-h-[56px] shrink-0 items-center gap-4 rounded-none border border-secondary-400/70 px-8 py-4 text-body-lg font-normal text-secondary-400 hover:bg-secondary-400 hover:text-black transition-colors"
+            >
+              <span>Request Care</span>
+              <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      {/* 10. Black 4-Column Footer */}
+      <Footer />
+
+      {/* 11. Floating Round Assistant Button */}
+      <SanidhyamAssistant />
+    </div>
+  );
+}
