@@ -370,27 +370,20 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
             : 'bg-white text-black border-b border-black/[0.08]',
         )}
       >
-        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-6 lg:px-20">
-          {/* Left Logo (zero background/circle/ring) */}
+        <div className="mx-auto flex h-full max-w-[1480px] items-center justify-between px-6 lg:px-20">
+          {/* Left Logo (single traced SVG lockup, flush with left content edge) */}
           <Link
             href="/"
             aria-label={`${brand.name} Home`}
-            className="inline-flex shrink-0 items-center py-1 focus-visible:outline-secondary-400"
+            className="flex shrink-0 items-center m-0 p-0 focus-visible:outline-secondary-400"
           >
-            <span className="hidden sm:inline-flex items-center">
-              <Logo variant="full" theme={isDark ? 'dark' : 'light'} height={56} priority />
-            </span>
-            <span className="inline-flex sm:hidden items-center gap-2.5">
-              <Logo variant="icon" theme={isDark ? 'dark' : 'light'} height={44} priority />
-              <span
-                className={cn(
-                  'font-display text-[20px] font-medium tracking-tight',
-                  isDark ? 'text-white' : 'text-primary-700',
-                )}
-              >
-                {brand.name}
-              </span>
-            </span>
+            <Logo
+              variant="full"
+              theme={isDark ? 'dark' : 'light'}
+              height={0}
+              priority
+              className="h-[44px] sm:h-[56px]"
+            />
           </Link>
 
           {/* Desktop Navigation + Right Utility Icons */}
@@ -690,10 +683,10 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
           aria-label="Full navigation menu"
           className="fixed inset-0 z-[70] bg-black text-white overflow-y-auto"
         >
-          <div className="mx-auto flex min-h-full max-w-[1440px] flex-col justify-between px-6 py-6 lg:px-20 lg:py-8">
+          <div className="mx-auto flex min-h-full max-w-[1480px] flex-col justify-between px-6 py-6 lg:px-20 lg:py-8">
             <div className="flex items-center justify-between">
               <Link href="/" onClick={() => setMenuOpen(false)}>
-                <Logo variant="full" theme="dark" height={52} />
+                <Logo variant="full" theme="dark" height={56} />
               </Link>
               <button
                 type="button"
@@ -800,7 +793,7 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-neutral-500">
-              <span>{brand.logoTagline}</span>
+              <span>{brand.legalName}</span>
               <span>© 2026 {brand.name}. All rights reserved.</span>
             </div>
           </div>
@@ -813,13 +806,12 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
 export function Footer() {
   return (
     <footer data-header-theme="dark" data-nav-theme="dark" className="bg-black text-white border-t border-white/10">
-      <div className="mx-auto max-w-[1440px] px-6 py-20 lg:px-20">
+      <div className="mx-auto max-w-[1480px] px-6 py-20 lg:px-20">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4 space-y-5">
-            <Link href="/" aria-label={brand.name} className="inline-flex items-center">
-              <Logo variant="full" theme="dark" height={56} />
+            <Link href="/" aria-label={brand.name} className="inline-flex items-center m-0 p-0">
+              <Logo variant="full" theme="dark" height={64} />
             </Link>
-            <p className="text-[15px] text-secondary-400">{brand.logoTagline}</p>
             <p className="max-w-sm text-[15px] leading-relaxed text-neutral-400">
               {brand.tagline} Dedicated old-age companionship, home nursing, dementia care, and geofenced caregiver
               accountability across Kerala, Bengaluru, and Chennai.

@@ -48,6 +48,7 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
   icons: {
     icon: [
+      { url: '/brand/sanidhyam-icon.svg', type: 'image/svg+xml' },
       { url: '/favicon.ico', sizes: 'any' },
       { url: '/brand/favicon-32.png', sizes: '32x32', type: 'image/png' },
     ],

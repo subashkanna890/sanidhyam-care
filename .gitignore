@@ -1,10 +1,12 @@
 # Dependencies
 node_modules/
 
-# Next.js build outputs
+# Build outputs
 .next/
 web/.next/
 web/out/
+dist/
+backend/dist/
 
 # Expo / React Native
 mobile/.expo/

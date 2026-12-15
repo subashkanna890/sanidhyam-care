@@ -32,7 +32,7 @@ export default function CareersPage() {
       <Navbar variant="overlay" />
       <main className="flex-1">
         <section data-nav-theme="dark" className="bg-black text-white pt-24 pb-20">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 space-y-5">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 space-y-5">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Careers' }]} />
             <h1 className="font-display text-[40px] sm:text-[60px] font-extralight tracking-[-0.03em] text-white max-w-3xl">
               Build a respected career caring for seniors at home.
@@ -45,7 +45,7 @@ export default function CareersPage() {
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 space-y-10">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {openings.map((job) => (
                 <article key={job.title} className="border border-neutral-200 p-6 space-y-4 rounded-none">

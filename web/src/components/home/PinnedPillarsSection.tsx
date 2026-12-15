@@ -2,7 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface Pillar {
   word: string;
@@ -87,105 +91,178 @@ function PillarGraphic({ type }: { type: Pillar['visualType'] }) {
 }
 
 export function PinnedPillarsSection() {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
+    const mm = gsap.matchMedia();
 
-    const onScroll = () => {
-      const el = containerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const totalScrollable = el.offsetHeight - window.innerHeight;
-      if (totalScrollable <= 0) return;
-      const progress = Math.max(0, Math.min(0.999, -rect.top / totalScrollable));
-      const idx = Math.min(pillars.length - 1, Math.floor(progress * pillars.length));
-      setActiveIndex(idx);
-    };
+    mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+      const stage = stageRef.current;
+      if (!stage) return;
 
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: stage,
+          start: 'top top',
+          end: () => `+=${Math.round(window.innerHeight * 1.2 * pillars.length)}`,
+          pin: true,
+          scrub: 0.6,
+          onUpdate: (self) => {
+            const idx = Math.min(pillars.length - 1, Math.floor(self.progress * pillars.length));
+            setActiveIndex(idx);
+          },
+        },
+      });
+
+      slideRefs.current.forEach((slideEl, idx) => {
+        if (!slideEl) return;
+        const wordEl = slideEl.querySelector<HTMLElement>('[data-pillar-word]');
+        const copyEl = slideEl.querySelector<HTMLElement>('[data-pillar-copy]');
+        const graphicEl = slideEl.querySelector<HTMLElement>('[data-pillar-graphic]');
+
+        if (idx === 0) {
+          gsap.set(slideEl, { autoAlpha: 1 });
+          if (wordEl) gsap.set(wordEl, { opacity: 1, filter: 'blur(0px)' });
+          if (copyEl) gsap.set(copyEl, { opacity: 1, y: 0 });
+        } else {
+          gsap.set(slideEl, { autoAlpha: 0 });
+          if (wordEl) gsap.set(wordEl, { opacity: 0, filter: 'blur(20px)' });
+          if (copyEl) gsap.set(copyEl, { opacity: 0, y: 28 });
+        }
+
+        const startAt = idx * 1.2;
+        if (idx > 0) {
+          tl.set(slideEl, { autoAlpha: 1 }, startAt);
+          if (wordEl) {
+            tl.fromTo(
+              wordEl,
+              { opacity: 0, filter: 'blur(20px)' },
+              { opacity: 1, filter: 'blur(0px)', duration: 0.35, ease: 'power2.out' },
+              startAt,
+            );
+          }
+          if (copyEl) {
+            tl.fromTo(
+              copyEl,
+              { opacity: 0, y: 28 },
+              { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' },
+              startAt + 0.08,
+            );
+          }
+        }
+
+        if (graphicEl) {
+          tl.fromTo(
+            graphicEl,
+            { y: 28 },
+            { y: -28, duration: 1.0, ease: 'none' },
+            startAt,
+          );
+        }
+
+        if (idx < pillars.length - 1) {
+          const outAt = startAt + 0.85;
+          if (wordEl) {
+            tl.to(
+              wordEl,
+              { opacity: 0, filter: 'blur(20px)', duration: 0.32, ease: 'power2.in' },
+              outAt,
+            );
+          }
+          if (copyEl) {
+            tl.to(
+              copyEl,
+              { opacity: 0, y: -20, duration: 0.28, ease: 'power2.in' },
+              outAt,
+            );
+          }
+          tl.set(slideEl, { autoAlpha: 0 }, outAt + 0.33);
+        }
+      });
+    });
+
+    return () => mm.revert();
   }, []);
 
   return (
     <section data-header-theme="dark" data-nav-theme="dark" className="bg-black text-white">
-      <div ref={containerRef} className="hidden lg:block relative h-[320vh]">
-        <div className="sticky top-0 h-screen w-full overflow-hidden flex items-center">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_68%_48%,rgba(19,70,63,0.34),transparent_50%)]"
-          />
+      {/* Desktop pinned GSAP sequence (~120vh per pillar) */}
+      <div ref={stageRef} className="hidden lg:flex relative h-screen w-full overflow-hidden items-center">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_68%_48%,rgba(19,70,63,0.34),transparent_50%)]"
+        />
 
-          <div className="relative mx-auto w-full max-w-[1440px] px-8">
-            {pillars.map((pillar, idx) => {
-              const isActive = idx === activeIndex;
-              return (
-                <div
-                  key={pillar.word}
-                  aria-hidden={!isActive}
-                  className={`absolute inset-x-8 top-1/2 -translate-y-1/2 grid grid-cols-12 items-center gap-8 transition-all duration-700 ease-standard ${
-                    isActive
-                      ? 'opacity-100 blur-0 translate-y-[-50%] pointer-events-auto'
-                      : 'opacity-0 blur-sm translate-y-[-44%] pointer-events-none'
-                  }`}
+        <div className="relative mx-auto w-full max-w-[1480px] px-6 lg:px-20">
+          {pillars.map((pillar, idx) => (
+            <div
+              key={pillar.word}
+              ref={(el) => {
+                slideRefs.current[idx] = el;
+              }}
+              aria-hidden={idx !== activeIndex}
+              className="absolute inset-x-6 lg:inset-x-20 top-1/2 -translate-y-1/2 grid grid-cols-12 items-center gap-8"
+            >
+              <div className="col-span-7 space-y-6">
+                <h2
+                  data-pillar-word=""
+                  className="font-display text-[clamp(56px,9vw,136px)] font-extralight leading-none tracking-[-0.03em] text-white will-change-transform"
                 >
-                  <div className="col-span-7 space-y-6">
-                    <h2 className="font-display text-[116px] xl:text-[148px] font-extralight leading-none tracking-[-0.04em] text-white">
-                      {pillar.word}
-                    </h2>
-                    <p className="max-w-lg text-body-lg font-light text-neutral-300">
-                      {pillar.description}
-                    </p>
-                    <Link
-                      href={pillar.href}
-                      className="group wac-link-underline min-h-[48px] text-body font-normal text-secondary-400 hover:text-white"
-                    >
-                      <span>Learn more</span>
-                      <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1.5" />
-                    </Link>
-                  </div>
-                  <div className="col-span-5 flex justify-center">
-                    <PillarGraphic type={pillar.visualType} />
-                  </div>
+                  {pillar.word}
+                </h2>
+                <div data-pillar-copy="" className="space-y-6">
+                  <p className="max-w-lg text-[16px] sm:text-body-lg font-normal text-[#BDBDBD] leading-[1.6]">
+                    {pillar.description}
+                  </p>
+                  <Link
+                    href={pillar.href}
+                    className="group wac-link-underline min-h-[48px] text-body font-normal text-secondary-400 hover:text-white transition-colors"
+                  >
+                    <span>Learn more</span>
+                    <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" />
+                  </Link>
                 </div>
-              );
-            })}
-
-            <div className="absolute right-8 top-1/2 -translate-y-1/2 flex flex-col gap-2.5">
-              {pillars.map((p, idx) => (
-                <span
-                  key={p.word}
-                  className={`block w-[2px] transition-all duration-300 ${
-                    idx === activeIndex ? 'h-8 bg-secondary-400' : 'h-4 bg-white/20'
-                  }`}
-                />
-              ))}
+              </div>
+              <div data-pillar-graphic="" className="col-span-5 flex justify-center will-change-transform">
+                <PillarGraphic type={pillar.visualType} />
+              </div>
             </div>
+          ))}
+
+          <div className="absolute right-6 lg:right-20 top-1/2 -translate-y-1/2 flex flex-col gap-2.5">
+            {pillars.map((p, idx) => (
+              <span
+                key={p.word}
+                className={`block w-[2px] transition-all duration-300 ${
+                  idx === activeIndex ? 'h-8 bg-secondary-400' : 'h-4 bg-white/20'
+                }`}
+              />
+            ))}
           </div>
         </div>
       </div>
 
+      {/* Mobile stacked pillars (unpinned, no heavy blur) */}
       <div className="lg:hidden divide-y divide-white/10 overflow-x-hidden">
         {pillars.map((pillar) => (
-          <div key={pillar.word} className="px-4 sm:px-8 py-14 space-y-6">
+          <div key={pillar.word} className="px-6 py-[72px] space-y-6">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="font-display text-[48px] sm:text-[72px] font-extralight leading-none tracking-[-0.03em] text-white min-w-0">
+              <h2 className="font-display text-[48px] sm:text-[72px] font-extralight leading-none tracking-[-0.02em] text-white min-w-0">
                 {pillar.word}
               </h2>
               <div className="h-24 w-24 sm:h-36 sm:w-36 shrink-0 [&>svg]:h-full [&>svg]:w-full">
                 <PillarGraphic type={pillar.visualType} />
               </div>
             </div>
-            <p className="text-body-lg font-light text-neutral-300">{pillar.description}</p>
+            <p className="text-[16px] font-normal text-[#BDBDBD] leading-[1.6]">{pillar.description}</p>
             <Link
               href={pillar.href}
-              className="group wac-link-underline min-h-[48px] text-body font-normal text-secondary-400 hover:text-white"
+              className="group wac-link-underline min-h-[48px] text-body font-normal text-secondary-400 hover:text-white transition-colors"
             >
               <span>Learn more</span>
-              <ArrowRight className="h-5 w-5" />
+              <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" />
             </Link>
           </div>
         ))}

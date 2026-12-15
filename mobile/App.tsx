@@ -27,13 +27,7 @@ export default function App() {
         <StatusBar style="light" />
         <View style={[styles.header, { backgroundColor: '#000000' }]}>
           <View style={styles.brandRow}>
-            <Logo variant="icon" theme="dark" height={40} />
-            <View>
-              <Text style={[styles.brand, { fontSize: theme.typeScale.h2 }]}>{brand.name}</Text>
-              <Text style={[styles.tagline, { fontSize: theme.typeScale.caption, color: theme.colors.secondary[400] }]}>
-                {brand.logoTagline}
-              </Text>
-            </View>
+            <Logo variant="full" theme="dark" height={44} />
           </View>
           <MobileButton
             label={largeText ? '125% Text' : 'A+ Text'}

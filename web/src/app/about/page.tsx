@@ -9,7 +9,7 @@ export default function AboutPage() {
       <Navbar variant="overlay" />
       <main className="flex-1">
         <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 sm:py-24 space-y-5">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 sm:py-24 space-y-5">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'About' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white max-w-4xl">
               Bringing trust, clinical discipline, and warmth to elder care across India.
@@ -22,7 +22,7 @@ export default function AboutPage() {
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 space-y-5">
               <span className="text-caption uppercase tracking-widest font-semibold text-primary-700">Our Mission</span>
               <h2 className="font-display text-h2 font-light text-neutral-950">
@@ -67,7 +67,7 @@ export default function AboutPage() {
           </div>
 
           <div className="bg-neutral-50 border-t border-neutral-200">
-            <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="border border-neutral-200 bg-white p-6 space-y-3">
                 <ShieldCheck className="h-7 w-7 text-primary-700" />
                 <h3 className="font-display text-h4 font-normal">Admin-Verified Assignment</h3>

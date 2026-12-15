@@ -7,7 +7,7 @@ export default function BlogPage() {
       <Navbar variant="overlay" />
       <main className="flex-1">
         <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 space-y-4">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Blog & Insights' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white">
               Senior Care Insights & Family Guides
@@ -19,7 +19,7 @@ export default function BlogPage() {
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 grid grid-cols-1 md:grid-cols-3 gap-7">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 grid grid-cols-1 md:grid-cols-3 gap-7">
             {blogPosts.map((post) => (
               <BlogCard key={post.id} post={post} href={`/blog/${post.slug}`} />
             ))}

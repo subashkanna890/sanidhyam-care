@@ -1,33 +1,44 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const statementWords =
   'At Sanidhyam, we believe in a world where every family feels safe leaving their aging parents at home.'.split(' ');
 
 export function ScrollRevealStatement() {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const [revealRatio, setRevealRatio] = useState(1);
 
   useEffect(() => {
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setRevealRatio(1);
-      return;
-    }
+    const mm = gsap.matchMedia();
 
-    const onScroll = () => {
-      const el = sectionRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      const raw = (vh * 0.85 - rect.top) / (vh * 0.65);
-      setRevealRatio(Math.max(0.12, Math.min(1, raw)));
-    };
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const container = sectionRef.current;
+      if (!container) return;
+      const words = container.querySelectorAll<HTMLElement>('[data-reveal-word]');
+      if (words.length === 0) return;
 
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+      gsap.fromTo(
+        words,
+        { color: '#444444' },
+        {
+          color: '#FFFFFF',
+          stagger: 0.08,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: container,
+            start: 'top 78%',
+            end: 'bottom 45%',
+            scrub: 0.4,
+          },
+        },
+      );
+    });
+
+    return () => mm.revert();
   }, []);
 
   return (
@@ -37,23 +48,17 @@ export function ScrollRevealStatement() {
       data-nav-theme="dark"
       className="bg-black text-white border-t border-white/10"
     >
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-28 sm:py-36 lg:py-44">
-        <p className="max-w-5xl font-display text-[32px] sm:text-[46px] lg:text-[58px] font-extralight leading-[1.2] tracking-[-0.025em]">
-          {statementWords.map((word, idx) => {
-            const threshold = (idx + 1) / statementWords.length;
-            const isLit = revealRatio >= threshold * 0.95;
-            return (
-              <span
-                key={`${word}-${idx}`}
-                className="inline-block mr-[0.28em] transition-colors duration-300"
-                style={{
-                  color: isLit ? '#FFFFFF' : 'rgba(255, 255, 255, 0.24)',
-                }}
-              >
-                {word}
-              </span>
-            );
-          })}
+      <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-[72px] lg:py-[140px]">
+        <p className="max-w-5xl font-display text-[clamp(32px,4.2vw,60px)] font-extralight leading-[1.18] tracking-[-0.02em] text-white">
+          {statementWords.map((word, idx) => (
+            <span
+              key={`${word}-${idx}`}
+              data-reveal-word=""
+              className="inline-block mr-[0.28em]"
+            >
+              {word}
+            </span>
+          ))}
         </p>
       </div>
     </section>

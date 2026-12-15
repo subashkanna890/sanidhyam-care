@@ -10,7 +10,7 @@ export default function ServicesPage() {
       <Navbar variant="overlay" />
       <main className="flex-1">
         <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 sm:py-20 space-y-4">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 sm:py-20 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Services' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white max-w-4xl">
               11 specialized old-age care services, right at home.
@@ -23,7 +23,7 @@ export default function ServicesPage() {
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {serviceCategories.map((svc) => (
               <article
                 key={svc.id}

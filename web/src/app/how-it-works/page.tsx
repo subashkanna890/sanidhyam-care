@@ -28,7 +28,7 @@ export default function HowItWorksPage() {
       <Navbar variant="overlay" />
       <main className="flex-1">
         <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 sm:py-20 space-y-4">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 sm:py-20 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'How it Works' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white max-w-4xl">
               From Care Request to daily GPS-verified peace of mind.
@@ -43,7 +43,7 @@ export default function HowItWorksPage() {
         <HowItWorksSection />
 
         <section data-nav-theme="light" className="bg-neutral-50 text-neutral-950 border-t border-neutral-200">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-20 space-y-10">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-20 space-y-10">
             <div className="space-y-2 max-w-2xl">
               <span className="text-caption uppercase tracking-widest font-semibold text-primary-700">
                 Verification & Geofence Standard

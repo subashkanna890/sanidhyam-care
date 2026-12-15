@@ -19,6 +19,8 @@ import {
   useToast,
 } from '@/components/ui';
 
+import { apiFetch } from '@/lib/api';
+
 const contactSchema = z.object({
   name: z.string().min(2, 'Please enter your full name.'),
   email: z.string().email('Please enter a valid email address.'),
@@ -47,15 +49,33 @@ export default function ContactPage() {
     },
   });
 
-  const onSubmit = async () => {
-    await new Promise((r) => setTimeout(r, 350));
-    setSubmitted(true);
-    showToast({
-      title: 'Enquiry received',
-      description: 'A Sanidhyam coordinator will contact your family within 2 hours.',
-      tone: 'success',
-    });
-    reset();
+  const onSubmit = async (values: ContactFormValues) => {
+    try {
+      await apiFetch('/enquiries', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName: values.name,
+          email: values.email,
+          phone: values.phone,
+          city: values.city,
+          serviceInterest: values.topic,
+          message: values.message,
+        }),
+      });
+      setSubmitted(true);
+      showToast({
+        title: 'Enquiry received',
+        description: 'A Sanidhyam coordinator will contact your family within 2 hours.',
+        tone: 'success',
+      });
+      reset();
+    } catch (err) {
+      showToast({
+        title: 'Could not send enquiry',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        tone: 'danger',
+      });
+    }
   };
 
   return (
@@ -63,7 +83,7 @@ export default function ContactPage() {
       <Navbar variant="overlay" />
       <main className="flex-1">
         <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 space-y-4">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Contact' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white">
               Talk to a Sanidhyam Coordinator
@@ -76,7 +96,7 @@ export default function ContactPage() {
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-5 space-y-6">
               <div className="border border-neutral-200 bg-neutral-50 p-6 space-y-5">
                 <h2 className="font-display text-h3 font-light text-neutral-950">Care Coordination Desk</h2>

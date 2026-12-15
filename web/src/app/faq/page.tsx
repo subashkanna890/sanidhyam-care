@@ -22,7 +22,7 @@ export default function FaqPage() {
       <Navbar variant="overlay" />
       <main className="flex-1">
         <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 space-y-4">
+          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'FAQ' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white">
               Frequently Asked Questions

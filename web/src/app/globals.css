@@ -66,8 +66,21 @@ body {
 
 /* Visible accessible focus ring for keyboard & senior users */
 *:focus-visible {
-  outline: 3px solid var(--cn-focus-ring);
+  outline: 2px solid #F6B444;
   outline-offset: 2px;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+main {
+  animation: pageFadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Respect reduced motion */
@@ -97,7 +110,7 @@ body {
   animation: fadeSlideUp 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* WAC-style animated underline on editorial arrow links */
+/* WAC-style animated underline growing smoothly from left */
 .wac-link-underline {
   position: relative;
   display: inline-flex;
@@ -114,12 +127,11 @@ body {
   height: 1px;
   background-color: currentColor;
   transform: scaleX(0);
-  transform-origin: right;
+  transform-origin: left;
   transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .wac-link-underline:hover::after,
 .wac-link-underline:focus-visible::after {
   transform: scaleX(1);
-  transform-origin: left;
 }

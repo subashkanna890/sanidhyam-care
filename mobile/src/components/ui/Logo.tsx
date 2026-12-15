@@ -28,7 +28,7 @@ export function Logo({
     );
   }
 
-  const width = Math.round(height * (3840 / 1068));
+  const width = Math.round(height * (3415 / 807));
   return (
     <Image
       source={theme === 'dark' ? fullDarkImg : fullLightImg}
