@@ -16,21 +16,33 @@ export default function TermsPage() {
             <h2 className="font-display text-h4 font-normal text-neutral-950">1. Admin-Assigned Old-Age Care</h2>
             <p>
               {brand.name} exclusively serves senior citizens requiring in-home care. Care Requesters submit a Care
-              Request, and Sanidhyam coordinators review and assign an approved Care Partner.
+              Request, and Sanidhyam coordinators review and assign an approved Sanidhyam Companion.
             </p>
           </section>
           <section className="space-y-2">
             <h2 className="font-display text-h4 font-normal text-neutral-950">2. Verification & Geofenced Attendance</h2>
             <p>
-              Care Partner accounts remain pending until admin approval of ID, police clearance, and training documents.
-              Assigned Care Partners record shift attendance via high-accuracy GPS at the service home location.
+              Sanidhyam Companion accounts remain pending until admin approval of ID, police clearance, training, supervised visits, and Supervising Nurse sign-off.
+              Assigned Sanidhyam Companions record shift attendance via high-accuracy GPS at the service home location, and never handle medicines (reminded/observed only except Plan 3 nurse shifts), cash, ATM cards, OTPs, or PINs.
             </p>
           </section>
           <section className="space-y-2">
             <h2 className="font-display text-h4 font-normal text-neutral-950">3. Safety & SOS Escalation</h2>
             <p>
-              Care Requesters and Care Partners agree to log accurate daily care notes and reserve the SOS emergency
+              Care Requesters and Sanidhyam Companions agree to log accurate daily care notes and reserve the SOS emergency
               feature for urgent medical or safety incidents.
+            </p>
+          </section>
+          <section className="space-y-3">
+            <h2 className="font-display text-h4 font-normal text-neutral-950">4. Medicine, Money & Legal Review Notice</h2>
+            <p>
+              Under Sanidhyam safety rules, Sanidhyam Companions provide companionship and remind/observe daily routines
+              only—never administering medication (reserved solely for registered Plan 3 Home Nurses) and never
+              handling family cash, ATM cards, OTPs, or PINs.
+            </p>
+            <p className="border border-amber-300 bg-amber-50 p-4 text-body-sm text-amber-950">
+              <strong>Legal Notice:</strong> These draft Terms &amp; Family Agreement terms are <em>to be reviewed by
+              our lawyer</em> prior to commercial scale-up beyond the Thiruvananthapuram pilot.
             </p>
           </section>
         </div>

@@ -21,6 +21,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { NotificationsService } from '../notifications/notifications.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { SettingsService } from '../settings/settings.service';
 
 export class CreateConversationDto {
   @IsString()
@@ -84,16 +85,41 @@ export class CommunicationController {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly realtime: RealtimeGateway,
+    private readonly settings: SettingsService,
   ) {}
 
   @Get('public/content')
   async publicContent() {
-    const [services, faqs, blogs] = await Promise.all([
+    const [
+      services,
+      faqs,
+      blogs,
+      cfg,
+      verifiedCompanions,
+      activeFamilies,
+      completedShifts,
+    ] = await Promise.all([
       this.prisma.serviceCategory.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } }),
       this.prisma.faq.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } }),
       this.prisma.blogPost.findMany({ where: { published: true }, orderBy: { publishedAt: 'desc' } }),
+      this.settings.getAll(),
+      this.prisma.user.count({ where: { role: Role.CARE_PARTNER, status: 'VERIFIED' } }),
+      this.prisma.user.count({ where: { role: Role.CARE_REQUESTER, status: 'VERIFIED' } }),
+      this.prisma.shift.count({ where: { status: 'COMPLETED' } }),
     ]);
-    return { services, faqs, blogs };
+    return {
+      services,
+      faqs,
+      blogs,
+      companyProfile: cfg.companyProfile,
+      cities: cfg.cities,
+      stats: {
+        verifiedCompanions,
+        activeFamilies,
+        activeCities: cfg.cities.length,
+        completedShifts,
+      },
+    };
   }
 
   @Get('notifications')
@@ -181,7 +207,7 @@ export class CommunicationController {
       });
       if (!link) {
         throw new ForbiddenException(
-          'Care Partner and Care Requester messaging unlocks only after an assignment is accepted.',
+          'Sanidhyam Companion and Care Requester messaging unlocks only after an assignment is accepted.',
         );
       }
     }
@@ -438,7 +464,7 @@ export class CommunicationController {
       return {
         results: [
           ...users.map((u) => ({
-            type: u.role === 'CARE_PARTNER' ? 'Care Partner' : 'User',
+            type: u.role === 'CARE_PARTNER' ? 'Sanidhyam Companion' : 'User',
             id: u.id,
             title: u.fullName,
             subtitle: `${u.email} · ${u.role}`,

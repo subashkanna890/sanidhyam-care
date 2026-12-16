@@ -27,8 +27,19 @@ interface ShiftForLog {
     activities?: string;
     vitals?: { bpSystolic?: number; bpDiastolic?: number; sugarMgDl?: number; tempC?: number; pulseBpm?: number; spo2Pct?: number };
     notes?: string;
+    oneThingSaid?: string | null;
+    voiceSummaryUrl?: string | null;
     isDraft?: boolean;
   } | null;
+}
+
+interface ChecklistTask {
+  id: string;
+  title: string;
+  category: string;
+  status: string;
+  carryOverCount: number;
+  partnerNote?: string | null;
 }
 
 function PartnerCareLogContent() {
@@ -57,7 +68,10 @@ function PartnerCareLogContent() {
   const [pulseBpm, setPulseBpm] = useState('76');
   const [spo2Pct, setSpo2Pct] = useState('98');
   const [notes, setNotes] = useState('');
-  const [medStatuses, setMedStatuses] = useState<Record<string, 'GIVEN' | 'SKIPPED' | 'REFUSED'>>({});
+  const [oneThingSaid, setOneThingSaid] = useState('');
+  const [voiceSummaryUrl, setVoiceSummaryUrl] = useState('');
+  const [checklist, setChecklist] = useState<ChecklistTask[]>([]);
+  const [medStatuses, setMedStatuses] = useState<Record<string, 'REMINDED' | 'OBSERVED' | 'ADMINISTERED_AS_PRESCRIBED' | 'REFUSED'>>({});
 
   useEffect(() => {
     apiFetch<{ id: string; date: string; careRequest: { title: string } }[]>('/partner/schedule')
@@ -72,8 +86,12 @@ function PartnerCareLogContent() {
 
   const loadShiftLog = useCallback(async (id: string) => {
     if (!id) return;
-    const d = await apiFetch<ShiftForLog | null>(`/partner/shifts/${id}/care-log`);
+    const [d, cl] = await Promise.all([
+      apiFetch<ShiftForLog | null>(`/partner/shifts/${id}/care-log`),
+      apiFetch<ChecklistTask[]>(`/partner/shifts/${id}/checklist`).catch(() => []),
+    ]);
     setShiftDetail(d);
+    setChecklist(cl);
     if (d?.careLog) {
       setBreakfast(d.careLog.meals?.breakfast || '');
       setLunch(d.careLog.meals?.lunch || '');
@@ -83,6 +101,8 @@ function PartnerCareLogContent() {
       setHygieneCompleted(Boolean(d.careLog.hygieneCompleted ?? true));
       setActivities(d.careLog.activities || '');
       setNotes(d.careLog.notes || '');
+      setOneThingSaid(d.careLog.oneThingSaid || '');
+      setVoiceSummaryUrl(d.careLog.voiceSummaryUrl || '');
       if (d.careLog.vitals) {
         if (d.careLog.vitals.bpSystolic) setBpSystolic(String(d.careLog.vitals.bpSystolic));
         if (d.careLog.vitals.bpDiastolic) setBpDiastolic(String(d.careLog.vitals.bpDiastolic));
@@ -92,9 +112,9 @@ function PartnerCareLogContent() {
         if (d.careLog.vitals.spo2Pct) setSpo2Pct(String(d.careLog.vitals.spo2Pct));
       }
     }
-    const initMeds: Record<string, 'GIVEN' | 'SKIPPED' | 'REFUSED'> = {};
+    const initMeds: Record<string, 'REMINDED' | 'OBSERVED' | 'ADMINISTERED_AS_PRESCRIBED' | 'REFUSED'> = {};
     for (const m of d?.careRequest.elderProfile?.medicineSchedules || []) {
-      initMeds[m.id] = 'GIVEN';
+      initMeds[m.id] = 'REMINDED';
     }
     setMedStatuses(initMeds);
   }, []);
@@ -121,10 +141,22 @@ function PartnerCareLogContent() {
     medicines: (shiftDetail?.careRequest.elderProfile?.medicineSchedules || []).map((m) => ({
       scheduleId: m.id,
       name: m.name,
-      status: medStatuses[m.id] || 'GIVEN',
+      status: medStatuses[m.id] || 'REMINDED',
     })),
     notes,
+    oneThingSaid: oneThingSaid.trim() || undefined,
+    voiceSummaryUrl: voiceSummaryUrl.trim() || undefined,
+    checklistSnapshot: checklist.filter((c) => c.status === 'DONE').map((c) => ({ id: c.id, title: c.title })),
   });
+
+  const completeChecklistTask = async (itemId: string) => {
+    await apiFetch(`/partner/checklist/${itemId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify({ shiftId }),
+    });
+    showToast({ title: 'Family Checklist Item Completed', tone: 'success' });
+    loadShiftLog(shiftId);
+  };
 
   const handleSave = async (submit: boolean) => {
     if (!shiftId) return;
@@ -201,14 +233,18 @@ function PartnerCareLogContent() {
                   </span>
                   <select
                     aria-label={`Medicine status ${m.name}`}
-                    value={medStatuses[m.id] || 'GIVEN'}
+                    value={medStatuses[m.id] || 'REMINDED'}
                     onChange={(e) =>
-                      setMedStatuses((prev) => ({ ...prev, [m.id]: e.target.value as 'GIVEN' | 'SKIPPED' | 'REFUSED' }))
+                      setMedStatuses((prev) => ({
+                        ...prev,
+                        [m.id]: e.target.value as 'REMINDED' | 'OBSERVED' | 'ADMINISTERED_AS_PRESCRIBED' | 'REFUSED',
+                      }))
                     }
                     className="min-h-[40px] border border-neutral-300 bg-white px-3 text-caption font-semibold"
                   >
-                    <option value="GIVEN">Given</option>
-                    <option value="SKIPPED">Skipped</option>
+                    <option value="REMINDED">Reminded</option>
+                    <option value="OBSERVED">Observed Taken</option>
+                    <option value="ADMINISTERED_AS_PRESCRIBED">Administered as Prescribed (Plan 3 Nurse Only)</option>
                     <option value="REFUSED">Refused</option>
                   </select>
                 </div>
@@ -238,6 +274,28 @@ function PartnerCareLogContent() {
             <input type="checkbox" checked={hygieneCompleted} onChange={(e) => setHygieneCompleted(e.target.checked)} className="h-4 w-4 accent-primary-700" />
             <span>Bathing & Personal Hygiene Completed</span>
           </label>
+          {checklist.length > 0 && (
+            <div className="border border-neutral-200 bg-neutral-50 p-4 space-y-2.5">
+              <p className="font-semibold text-neutral-950">Family Checklist Requests ({checklist.length})</p>
+              {checklist.map((c) => (
+                <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-2 text-body-sm">
+                  <span>
+                    <strong>{c.title}</strong> ({c.category}) {c.carryOverCount > 0 ? `· Carried over ${c.carryOverCount}x` : ''}
+                  </span>
+                  {c.status === 'DONE' ? (
+                    <span className="text-caption font-semibold text-emerald-700">✓ Done</span>
+                  ) : (
+                    <Button type="button" size="md" variant="secondary" onClick={() => completeChecklistTask(c.id)}>
+                      Mark Done
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <Input label="One Thing Elder Shared Today (Warm Story for Family)" value={oneThingSaid} onChange={(e) => setOneThingSaid(e.target.value)} placeholder="e.g. Enjoyed listening to old classical songs over evening tea" />
+          <Input label="Optional Voice Summary Reference (if consented by Elder)" value={voiceSummaryUrl} onChange={(e) => setVoiceSummaryUrl(e.target.value)} />
           <Textarea label="Clinical & Shift Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
 
           <div className="flex flex-wrap gap-3">

@@ -33,6 +33,7 @@ interface OfflineCareLogDraft {
   mood: string;
   hydrationMl: number;
   notes: string;
+  oneThingSaid?: string;
   createdAt: string;
 }
 
@@ -61,6 +62,7 @@ export function PartnerPortal({
   const [sugar, setSugar] = useState('110');
   const [spo2, setSpo2] = useState('98');
   const [notes, setNotes] = useState('');
+  const [oneThingSaid, setOneThingSaid] = useState('');
 
   const loadOfflineCount = useCallback(async () => {
     const raw = await AsyncStorage.getItem(OFFLINE_LOG_QUEUE_KEY);
@@ -143,6 +145,7 @@ export function PartnerPortal({
       mood: 'Calm',
       hydrationMl: 900,
       notes: notes.trim() || 'Daily routine, meals, and medicines completed comfortably.',
+      oneThingSaid: oneThingSaid.trim() || undefined,
       createdAt: new Date().toISOString(),
     };
 
@@ -154,10 +157,12 @@ export function PartnerPortal({
           mood: payload.mood,
           hydrationMl: payload.hydrationMl,
           notes: payload.notes,
+          oneThingSaid: payload.oneThingSaid,
         }),
       });
       setStatusBanner('Daily Care Log & vitals synced to Sanidhyam.');
       setNotes('');
+      setOneThingSaid('');
       await load();
     } catch {
       const raw = await AsyncStorage.getItem(OFFLINE_LOG_QUEUE_KEY);
@@ -215,7 +220,7 @@ export function PartnerPortal({
           {tab === 'home' && dash && (
             <>
               <MobileCard>
-                <MobileBadge label="Care Partner Shift Desk" tone="success" />
+                <MobileBadge label="Sanidhyam Companion Shift Desk" tone="success" />
                 <Text style={[styles.heading, { fontSize: theme.typeScale.h2 }]}>Today&apos;s Shifts ({dash.todayShifts.length})</Text>
                 {dash.todayShifts.length === 0 ? (
                   <Text style={{ fontSize: theme.typeScale.body, color: theme.colors.textSecondary, marginTop: 6 }}>
@@ -246,6 +251,21 @@ export function PartnerPortal({
                           onPress={() => handleShiftGeoAction(s.id, 'check-out')}
                         />
                       )}
+                      <View style={{ marginTop: 8 }}>
+                        <MobileButton
+                          label="Leave This Visit (Zero-Penalty Safety Exit)"
+                          variant="danger"
+                          largeText={largeText}
+                          onPress={async () => {
+                            await mobileApiFetch(`/partner/shifts/${s.id}/leave-visit-safety`, {
+                              method: 'POST',
+                              body: JSON.stringify({ reason: 'Companion felt unsafe during visit (mobile app)' }),
+                            });
+                            setStatusBanner('Zero-penalty safety exit logged. Operations Manager alerted.');
+                            await load();
+                          }}
+                        />
+                      </View>
                     </View>
                   ))
                 )}
@@ -330,12 +350,19 @@ export function PartnerPortal({
                   <TextInput value={spo2} onChangeText={setSpo2} keyboardType="numeric" style={styles.input} />
                 </View>
               </View>
+              <Text style={[styles.lbl, { marginTop: 8 }]}>One Thing Elder Shared Today</Text>
+              <TextInput
+                value={oneThingSaid}
+                onChangeText={setOneThingSaid}
+                placeholder="One memorable story or quote..."
+                style={styles.input}
+              />
               <Text style={[styles.lbl, { marginTop: 8 }]}>Daily Notes</Text>
               <TextInput
                 value={notes}
                 onChangeText={setNotes}
                 multiline
-                placeholder="Meals, hydration, walk, medicines..."
+                placeholder="Meals, hydration, walk, medicine reminder..."
                 style={[styles.input, { minHeight: 80, textAlignVertical: 'top', paddingTop: 10, marginBottom: 12 }]}
               />
               <MobileButton label="Submit Care Log" largeText={largeText} onPress={submitCareLog} />

@@ -62,7 +62,7 @@ export class SignupDto {
   @IsEnum(PublicSignupRole)
   role!: PublicSignupRole;
 
-  @ApiPropertyOptional({ example: 'Kochi' })
+  @ApiPropertyOptional({ example: 'Thiruvananthapuram' })
   @IsOptional()
   @IsString()
   city?: string;

@@ -77,53 +77,65 @@ async function main() {
     leaveTypes.push(row);
   }
 
-  // Base Service Categories, FAQs, Blog Posts if empty
-  if ((await prisma.serviceCategory.count()) === 0) {
-    const services = [
-      ['elderly-companionship', 'Elderly Companionship', 18000, 220],
-      ['personal-care-hygiene', 'Personal Care & Hygiene', 20000, 250],
-      ['mobility-fall-prevention', 'Mobility & Fall Prevention', 22000, 280],
-      ['medication-reminders', 'Medication Reminders', 19000, 240],
-      ['home-nursing-support', 'Home Nursing Support', 28000, 350],
-      ['dementia-alzheimers-care', "Dementia & Alzheimer's Care", 26000, 320],
-      ['post-surgery-recovery-care', 'Post-Surgery Recovery Care', 27000, 340],
-      ['night-attendant', 'Night Attendant', 24000, 300],
-      ['physiotherapy-assistance', 'Physiotherapy Assistance', 25000, 320],
-      ['meal-preparation-feeding', 'Meal Preparation & Feeding Help', 18000, 230],
-      ['palliative-comfort-care', 'Palliative & Comfort Care', 30000, 380],
-    ] as const;
-    await prisma.serviceCategory.createMany({
-      data: services.map(([slug, title, monthly, hourly], idx) => ({
-        slug,
+  // Base Service Categories aligned with Sanidhyam Project Report v1.2
+  const officialServices = [
+    ['companion-visits', 'Companion Visits (Plan 1)', 6500, 750],
+    ['customisable-care', 'Customisable Care (Plan 2)', 9000, 600],
+    ['home-nurse-assistance', 'Home Nurse Assistance (Plan 3)', 28000, 1200],
+    ['emergency-hospital-escort', 'Emergency Hospital Escort', 1200, 1200],
+    ['doctor-appointment-escort', 'Doctor Appointment Escort', 600, 600],
+    ['festival-birthday-visit', 'Festival or Birthday Visit', 750, 750],
+    ['sanidhyam-circle', 'Sanidhyam Circle', 0, 0],
+    ['yearly-memory-book', 'Yearly Memory Book', 0, 0],
+    ['hospital-to-home-pack', 'Hospital-to-Home Pack', 10000, 700],
+  ] as const;
+
+  for (let idx = 0; idx < officialServices.length; idx++) {
+    const [slug, title, monthly, hourly] = officialServices[idx];
+    await prisma.serviceCategory.upsert({
+      where: { slug },
+      update: {
         title,
-        shortDesc: `Verified ${title.toLowerCase()} tailored for seniors at home.`,
-        fullDesc: `Admin-matched Care Partners delivering compassionate ${title.toLowerCase()} with geofenced shift attendance and daily reports.`,
         startingMonthlyInr: monthly,
         startingHourlyInr: hourly,
-        includedDuties: ['Daily care log', 'Vitals check', 'Family update'],
+        active: true,
         sortOrder: idx + 1,
-      })),
+      },
+      create: {
+        slug,
+        title,
+        shortDesc: `${title} supervised for senior citizens in ${DEFAULT_PLATFORM_SETTINGS.cities[0]}.`,
+        fullDesc: `${title} delivered under Sanidhyam's supervised pilot standards with GPS check-ins, written visit notes, and weekly nurse updates.`,
+        startingMonthlyInr: monthly,
+        startingHourlyInr: hourly,
+        includedDuties: ['GPS check-in & check-out', 'Written visit note', 'Weekly family update'],
+        sortOrder: idx + 1,
+      },
     });
   }
+  await prisma.serviceCategory.updateMany({
+    where: { slug: { notIn: officialServices.map(([slug]) => slug) } },
+    data: { active: false },
+  });
 
   if ((await prisma.faq.count()) === 0) {
     await prisma.faq.createMany({
       data: [
         {
-          question: 'How are Care Partners verified?',
-          answer: 'Every Care Partner undergoes Aadhaar/ID verification, police clearance validation, and coordinate interview before admin approval.',
+          question: 'How are Sanidhyam Companions verified?',
+          answer: 'Every Sanidhyam Companion undergoes Aadhaar/ID verification, police clearance validation, and Supervising Nurse training and sign-off before solo visits.',
           category: 'Trust & Safety',
           sortOrder: 1,
         },
         {
           question: 'How does geofenced check-in work?',
-          answer: 'Care Partners must be within 100 metres of the pinned family home GPS coordinates and within the check-in window.',
+          answer: 'Companions must be within 100 metres of the pinned family home GPS coordinates and within the check-in window.',
           category: 'Attendance',
           sortOrder: 2,
         },
         {
-          question: 'What happens if my Care Partner requests leave?',
-          answer: 'Affected shifts automatically appear in the Admin replacement queue and nearby verified partners are suggested immediately.',
+          question: 'What happens if my Sanidhyam Companion requests leave?',
+          answer: 'Every family has a backup companion assigned from day one, and affected shifts automatically appear in the replacement queue.',
           category: 'Scheduling',
           sortOrder: 3,
         },
@@ -138,21 +150,216 @@ async function main() {
           slug: 'preparing-your-home-for-senior-safety',
           title: 'Preparing Your Home for Senior Fall Safety',
           category: 'Elder Safety',
-          excerpt: 'Simple grab-bar, lighting, and non-slip rug changes that prevent 70% of home falls.',
-          content: 'Practical checklist for families welcoming an in-home caregiver in India.',
+          excerpt: 'Simple grab-bar, lighting, and non-slip rug changes that help prevent home falls.',
+          content: 'Practical checklist for families welcoming an in-home Sanidhyam Companion in Thiruvananthapuram.',
           readTime: '4 min read',
         },
         {
-          slug: 'supporting-parents-with-early-dementia',
-          title: 'Supporting Parents Living with Early Dementia',
-          category: 'Dementia Care',
-          excerpt: 'How calm daily routines, familiar music, and structured cues reduce sundowning.',
-          content: 'Routine-led companionship tips practised by Sanidhyam Care Partners.',
+          slug: 'how-weekly-nurse-updates-keep-nri-families-informed',
+          title: 'How Weekly Nurse Updates Keep Families Connected',
+          category: 'Family Care',
+          excerpt: 'How calm routines, consent-governed summaries, and weekly nurse notes bridge distances for families.',
+          content: 'Routine-led companionship and clinical oversight tips practised by Sanidhyam Companions.',
           readTime: '5 min read',
         },
       ],
     });
   }
+
+  // Upsert default report-aligned Plans, Clinical Add-Ons & Pilot Discount (needed in production)
+  const reportPlans = [
+    {
+      code: 'BASIC_COMPANION',
+      name: 'Plan 1: Basic Companion Visits',
+      tagline: 'Warm scheduled companionship visits (2x/week, ~3 hours each)',
+      monthlyPriceInr: 6500,
+      perVisitPriceInr: 750,
+      visitsPerWeek: 2,
+      directCostInr: 3900,
+      hoursLabel: '2 visits/week (~3 hrs/visit)',
+      includes: [
+        'Police-verified & nurse-trained Sanidhyam Companion',
+        'Backup companion assigned from day one',
+        'Nurse-written weekly care report + optional photo/voice summary',
+        'Monthly Supervising Nurse check-in & Monthly Sanidhyam Circle',
+        'Yearly Memory Book + Request-different-companion after 2 visits',
+      ],
+      sortOrder: 1,
+    },
+    {
+      code: 'CUSTOMISABLE_CARE',
+      name: 'Plan 2: Customisable Care',
+      tagline: 'Companion visits plus scheduled Doctor, Nurse, Nutrition or Yoga/Physio visits',
+      monthlyPriceInr: 6500,
+      perVisitPriceInr: 750,
+      visitsPerWeek: 2,
+      directCostInr: 5775,
+      hoursLabel: 'Plan 1 base + selected clinical add-ons',
+      includes: [
+        'All Plan 1 Companion benefits & weekly nurse report',
+        'Flexible Doctor, Home Nurse, Dietitian & Yoga/Physio add-on visits',
+        'Unified family checklist synced across visits',
+      ],
+      sortOrder: 2,
+    },
+    {
+      code: 'HOME_NURSE_DAY',
+      name: 'Plan 3A: Home Nurse Assistance (Day Shift)',
+      tagline: 'Dedicated daytime nursing support (8–12 hrs/day) for post-illness & frail elders',
+      monthlyPriceInr: 28000,
+      perVisitPriceInr: null,
+      visitsPerWeek: 6,
+      directCostInr: 21500,
+      hoursLabel: '8–12 hours/day (Day Shift)',
+      includes: [
+        'Registered nursing support with vital charting',
+        'Authorised medicine administration as prescribed',
+        'Weekly Supervising Nurse review & backup nurse cover',
+      ],
+      sortOrder: 3,
+    },
+    {
+      code: 'HOME_NURSE_LIVE_IN',
+      name: 'Plan 3B: Home Nurse Assistance (24-Hour Live-In)',
+      tagline: 'Round-the-clock live-in nursing support with supervised clinical escalation',
+      monthlyPriceInr: 38000,
+      perVisitPriceInr: null,
+      visitsPerWeek: 7,
+      directCostInr: 29000,
+      hoursLabel: '24-hour Live-In Care',
+      includes: [
+        '24/7 clinical observation & prescribed medication administration',
+        'Escalation protocol & Supervising Nurse oversight',
+        'Monthly wellness summary & Yearly Memory Book',
+      ],
+      sortOrder: 4,
+    },
+    {
+      code: 'HOSPITAL_TO_HOME',
+      name: 'Hospital-to-Home Transition Pack (14 Days)',
+      tagline: 'Fixed 14-day transition pack combining companion check-ins and Supervising Nurse review',
+      monthlyPriceInr: 10000,
+      perVisitPriceInr: null,
+      visitsPerWeek: 4,
+      directCostInr: 6500,
+      hoursLabel: '14-day recovery transition package',
+      includes: [
+        'Post-discharge home safety re-check',
+        'Companion support visits + Supervising Nurse clinical review',
+        'Doctor appointment escort credit (1 visit)',
+      ],
+      sortOrder: 5,
+    },
+  ];
+
+  for (const plan of reportPlans) {
+    await prisma.plan.upsert({
+      where: { code: plan.code },
+      update: {},
+      create: plan,
+    });
+  }
+
+  const reportAddons = [
+    {
+      code: 'DOCTOR_VISIT',
+      name: 'Home Doctor Visit',
+      category: 'CLINICAL_ADDON',
+      minPriceInr: 1000,
+      maxPriceInr: 1500,
+      defaultPriceInr: 1250,
+      unitLabel: 'per home visit (provisional)',
+      description: 'In-home geriatric physician consultation. Final fees editable in Admin Settings.',
+      sortOrder: 1,
+    },
+    {
+      code: 'NURSE_VISIT',
+      name: 'Home Nurse Visit',
+      category: 'CLINICAL_ADDON',
+      minPriceInr: 600,
+      maxPriceInr: 800,
+      defaultPriceInr: 700,
+      unitLabel: 'per visit (provisional)',
+      description: 'Focused vitals, dressing, or clinical check by a registered nurse.',
+      sortOrder: 2,
+    },
+    {
+      code: 'NUTRITION_VISIT',
+      name: 'Nutrition Consultation',
+      category: 'CLINICAL_ADDON',
+      minPriceInr: 500,
+      maxPriceInr: 500,
+      defaultPriceInr: 500,
+      unitLabel: 'per session',
+      description: 'Senior dietary plan for diabetes, renal health, or post-illness recovery.',
+      sortOrder: 3,
+    },
+    {
+      code: 'YOGA_PHYSIO_VISIT',
+      name: 'Yoga / Physiotherapy Visit',
+      category: 'CLINICAL_ADDON',
+      minPriceInr: 600,
+      maxPriceInr: 800,
+      defaultPriceInr: 700,
+      unitLabel: 'per session',
+      description: 'Gentle mobility exercises, balance training, and fall-prevention routines.',
+      sortOrder: 4,
+    },
+    {
+      code: 'EMERGENCY_ESCORT',
+      name: 'Emergency Hospital Escort',
+      category: 'ESCORT_SPECIAL',
+      minPriceInr: 1200,
+      maxPriceInr: 1200,
+      defaultPriceInr: 1200,
+      unitLabel: 'per day',
+      description: 'On-call trained companion accompanying senior during hospital emergency admissions.',
+      sortOrder: 5,
+    },
+    {
+      code: 'DOCTOR_ESCORT',
+      name: 'Doctor Appointment Escort',
+      category: 'ESCORT_SPECIAL',
+      minPriceInr: 600,
+      maxPriceInr: 600,
+      defaultPriceInr: 600,
+      unitLabel: 'per visit (up to 3 hrs)',
+      description: 'Door-to-clinic companion escort for scheduled doctor visits.',
+      sortOrder: 6,
+    },
+    {
+      code: 'FESTIVAL_VISIT',
+      name: 'Festival or Birthday Companion Visit',
+      category: 'ESCORT_SPECIAL',
+      minPriceInr: 750,
+      maxPriceInr: 750,
+      defaultPriceInr: 750,
+      unitLabel: 'per celebration visit',
+      description: 'Warm festive visit with video-call setup for overseas family & Memory Book photo.',
+      sortOrder: 7,
+    },
+  ];
+
+  for (const addon of reportAddons) {
+    await prisma.planAddon.upsert({
+      where: { code: addon.code },
+      update: {},
+      create: addon,
+    });
+  }
+
+  await prisma.discountCode.upsert({
+    where: { code: 'TVM-RWA-10' },
+    update: {},
+    create: {
+      code: 'TVM-RWA-10',
+      label: 'Thiruvananthapuram Residents Association 10% Pilot Discount',
+      partnerOrg: 'Kowdiar & Vazhuthacaud Residents Association',
+      discountType: 'PERCENT',
+      discountValue: 10,
+      active: true,
+    },
+  });
 
   const seedDemoData =
     process.env.SEED_DEMO_DATA === 'true' ||
@@ -480,6 +687,17 @@ async function main() {
         },
       });
     }
+    await prisma.partnerProfile.updateMany({
+      where: { userId: partner.id, nurseSignOffAt: null },
+      data: {
+        trainingCompletedAt: new Date(),
+        supervisedVisitsCount: 2,
+        nurseSignOffById: admin.id,
+        nurseSignOffAt: new Date(),
+        codeOfConductAcceptedAt: new Date(),
+        codeOfConductSignedName: partner.fullName,
+      },
+    });
   }
 
   // Medicine schedules for seeded elders
@@ -799,6 +1017,45 @@ async function main() {
 
   console.log('Seed completed cleanly. Admin ID:', admin.id, '| Partner Priya:', priyaPartner.id, '| Requester Kumar:', kumarRequester.id);
 
+  if ((await prisma.provider.count()) === 0) {
+    await prisma.provider.createMany({
+      data: [
+        {
+          fullName: 'Dr. Aravind Kurup (MD Geriatrics)',
+          specialty: 'DOCTOR',
+          phone: '[provider phone]',
+          city: 'Thiruvananthapuram',
+          registrationNo: 'TCMC-41892',
+          rateInr: 1250,
+        },
+        {
+          fullName: 'Sr. Bindu Mathew (RN)',
+          specialty: 'NURSE',
+          phone: '[provider phone]',
+          city: 'Thiruvananthapuram',
+          registrationNo: 'KNMC-88412',
+          rateInr: 700,
+        },
+        {
+          fullName: 'Meenakshi Pillai (Clinical Dietitian)',
+          specialty: 'NUTRITIONIST',
+          phone: '[provider phone]',
+          city: 'Thiruvananthapuram',
+          registrationNo: 'IDA-KL-2091',
+          rateInr: 500,
+        },
+        {
+          fullName: 'Harikrishnan V (Senior Physio)',
+          specialty: 'YOGA_PHYSIO',
+          phone: '[provider phone]',
+          city: 'Thiruvananthapuram',
+          registrationNo: 'KAPC-11402',
+          rateInr: 700,
+        },
+      ],
+    });
+  }
+
   const existingEnquiries = await prisma.enquiry.count();
   if (existingEnquiries === 0) {
     await prisma.enquiry.createMany({
@@ -807,17 +1064,17 @@ async function main() {
           fullName: 'Deepak Nambiar',
           email: 'deepak.nambiar@example.in',
           phone: '+91 98471 12345',
-          city: 'Kochi',
-          serviceInterest: 'Dementia & Alzheimer Care',
-          message: 'Looking for a Malayalam-speaking day companion for my 81-year-old mother in Panampilly Nagar.',
+          city: 'Thiruvananthapuram',
+          serviceInterest: 'Companion Visits (Plan 1)',
+          message: 'Looking for a Malayalam-speaking Sanidhyam Companion for my 81-year-old mother in Kowdiar.',
         },
         {
-          fullName: 'Ananya Rao',
-          email: 'ananya.rao@example.in',
-          phone: '+91 99001 66778',
-          city: 'Bengaluru',
-          serviceInterest: 'Post-Surgery Recovery Care',
-          message: 'Need a trained nurse after my father is discharged following hip replacement next week.',
+          fullName: 'Ananya Nair',
+          email: 'ananya.nair@example.in',
+          phone: '+91 98472 66778',
+          city: 'Thiruvananthapuram',
+          serviceInterest: 'Home Nurse Assistance (Plan 3)',
+          message: 'Need day-shift home nurse assistance for my father in Vazhuthacaud.',
         },
       ],
     });

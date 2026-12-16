@@ -133,7 +133,7 @@ export default function AdminVerificationsPage() {
         <div>
           <h1 className="font-display text-h3 font-light">Verification Queue</h1>
           <p className="text-body text-neutral-600">
-            Review Care Partner & Care Requester identity proofs, police clearance, and portal approvals.
+            Review Sanidhyam Companion & Care Requester identity proofs, police clearance, and portal approvals.
           </p>
         </div>
         {selectedIds.length > 0 && (
@@ -154,7 +154,7 @@ export default function AdminVerificationsPage() {
                 roleFilter === r ? 'bg-primary-700 text-white' : 'border border-neutral-300 bg-white hover:bg-neutral-50'
               }`}
             >
-              {r === 'CARE_PARTNER' ? 'Care Partners' : 'Care Requesters'}
+              {r === 'CARE_PARTNER' ? 'Sanidhyam Companions' : 'Care Requesters'}
             </button>
           ))}
         </div>

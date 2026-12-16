@@ -4,46 +4,46 @@ import { ArrowRight } from 'lucide-react';
 const requesterSteps = [
   {
     step: '01',
-    title: 'Submit Care Request',
-    desc: 'Share elder health summary, medicines, services needed, schedule, and pinned home location.',
+    title: 'First Contact & Video Call',
+    desc: 'Children abroad reach us; our Operations Manager learns about the parent’s health, habits, faith & budget.',
   },
   {
     step: '02',
-    title: 'Admin Reviews & Assigns',
-    desc: 'Our Sanidhyam coordinator matches skills, language, and proximity to assign a verified Care Partner.',
+    title: 'Home Safety Check & First Visit',
+    desc: 'We inspect home hazards, introduce the proposed companion, agree the plan, and capture DPDP photo/voice consent.',
   },
   {
     step: '03',
-    title: 'Partner Accepts & Starts',
-    desc: 'Your assigned Care Partner confirms the visit schedule and reviews elder care instructions.',
+    title: 'Agreement & Nearby Matching',
+    desc: 'Family signs the Service Agreement & Money Rule, pays the first month in advance, and receives primary + backup matches.',
   },
   {
     step: '04',
-    title: 'Track Care & Attendance',
-    desc: 'Monitor geofenced check-ins, daily meal & medicine logs, vitals, and raise requests anytime.',
+    title: 'Visits, Weekly Report & 90-Day Review',
+    desc: 'Fixed-day visits with GPS check-in, weekly nurse summary with permission-approved photo/voice, and 90-day review.',
   },
 ];
 
 const partnerSteps = [
   {
     step: '01',
-    title: 'Register & Upload Docs',
-    desc: 'Apply as a Care Partner with ID proof, police verification, certifications, and city.',
+    title: 'Apply as Sanidhyam Companion',
+    desc: 'Nursing students or caregivers upload ID, police clearance certificate, and college exam dates.',
   },
   {
     step: '02',
-    title: 'Admin Approval',
-    desc: 'Our Sanidhyam verification team reviews your documents and activates your Care Partner profile.',
+    title: 'Training & 2 Supervised Visits',
+    desc: 'Complete 3-day SOP training, boundaries & Code of Conduct, plus two trial visits with our Supervising Nurse.',
   },
   {
     step: '03',
-    title: 'Accept Assignment',
-    desc: 'Receive matched elder care assignments with complete care instructions and schedule.',
+    title: 'Nurse Sign-Off & Family Match',
+    desc: 'Receive nurse sign-off before visiting alone and get matched within your neighborhood in Thiruvananthapuram.',
   },
   {
     step: '04',
-    title: 'Check In & Log Care',
-    desc: 'Mark GPS-verified attendance at the elder’s home and record daily meals, medicines, and vitals.',
+    title: 'GPS Check-In & Visit Notes',
+    desc: 'Tick off the family checklist, note reminders and "one thing she said"—never handling cash, OTPs, or medicines.',
   },
 ];
 
@@ -84,7 +84,7 @@ export function HowItWorksSection() {
 
         <div className="space-y-5">
           <h3 className="text-caption uppercase tracking-[0.18em] font-semibold text-[#6B6B6B]">
-            For Care Partners (Caregivers &amp; Home Nurses)
+            For Sanidhyam Companions (Nursing Students &amp; Caregivers)
           </h3>
           <div data-anim="card-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-black/15 divide-y sm:divide-y-0 sm:divide-x divide-black/15">
             {partnerSteps.map((item) => (

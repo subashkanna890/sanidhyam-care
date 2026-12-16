@@ -68,7 +68,7 @@ export default function AdminCareRequestsPage() {
       <div>
         <h1 className="font-display text-h3 font-light">Care Requests</h1>
         <p className="text-body text-neutral-600">
-          Review family care plans, check partner eligibility, assign Care Partners, and manage lifecycle transitions.
+          Review family care plans, check companion eligibility, assign Sanidhyam Companions, and manage lifecycle transitions.
         </p>
       </div>
 

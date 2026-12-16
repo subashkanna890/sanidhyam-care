@@ -97,7 +97,7 @@ export default function AdminAssignmentsPage() {
       <div>
         <h1 className="font-display text-h3 font-light">Assignments & Replacements</h1>
         <p className="text-body text-neutral-600">
-          Track active assignments, expiring offers, and assign replacement Care Partners for approved leave shifts.
+          Track active assignments, expiring offers, and assign replacement Sanidhyam Companions for approved leave shifts.
         </p>
       </div>
 
@@ -157,7 +157,7 @@ export default function AdminAssignmentsPage() {
         </div>
       )}
 
-      <Modal open={Boolean(replaceShift)} onClose={() => setReplaceShift(null)} title="Select Replacement Care Partner">
+      <Modal open={Boolean(replaceShift)} onClose={() => setReplaceShift(null)} title="Select Replacement Sanidhyam Companion">
         <div className="divide-y divide-neutral-200">
           {candidates.filter((c) => c.eligible).map((c) => (
             <div key={c.partnerId} className="py-3 flex items-center justify-between gap-3">

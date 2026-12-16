@@ -20,6 +20,8 @@ export default function PartnerIncidentsPage() {
   const [type, setType] = useState('FALL');
   const [severity, setSeverity] = useState('MEDIUM');
   const [description, setDescription] = useState('');
+  const [concernSubject, setConcernSubject] = useState('');
+  const [concernDetails, setConcernDetails] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -40,6 +42,31 @@ export default function PartnerIncidentsPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const submitConcern = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await apiFetch('/concerns', {
+        method: 'POST',
+        body: JSON.stringify({
+          careRequestId: careRequestId || undefined,
+          category: 'SAFETY',
+          subject: concernSubject,
+          details: concernDetails,
+        }),
+      });
+      setConcernSubject('');
+      setConcernDetails('');
+      showToast({
+        title: 'Confidential Concern Sent',
+        description: 'Only the Operations Manager can read this report.',
+        tone: 'success',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submitIncident = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,7 +156,7 @@ export default function PartnerIncidentsPage() {
               {data?.reviews.map((r) => (
                 <div key={r.id} className="p-4 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-secondary-700">{r.rating} ★ — {r.requester.fullName}</span>
+                    <span className="font-semibold text-secondary-700">{r.rating}/10 — {r.requester.fullName}</span>
                     <span className="text-caption text-neutral-500">{r.reviewMonth}</span>
                   </div>
                   <p className="text-body text-neutral-700">{r.comment || 'Positive rating.'}</p>
@@ -137,6 +164,16 @@ export default function PartnerIncidentsPage() {
               ))}
             </div>
           </section>
+
+          <form onSubmit={submitConcern} className="border border-neutral-900 bg-neutral-50 p-6 space-y-4">
+            <h2 className="font-display text-h5 font-semibold">Private &amp; Confidential Concern (Operations Manager Only)</h2>
+            <p className="text-body-sm text-neutral-600">
+              Report boundary violations, pressure to handle medicines or cash, or unsafe conditions directly and confidentially to the Operations Manager.
+            </p>
+            <Input label="Confidential Subject" value={concernSubject} onChange={(e) => setConcernSubject(e.target.value)} required />
+            <Textarea label="Confidential Details" value={concernDetails} onChange={(e) => setConcernDetails(e.target.value)} required />
+            <Button type="submit" loading={busy}>Send Confidentially to Manager</Button>
+          </form>
         </div>
       )}
     </PartnerShell>

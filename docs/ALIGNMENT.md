@@ -1,0 +1,18 @@
+# Sanidhyam Business Plan Alignment Log
+
+**Reference Document:** [`Sanidhyam-Detailed-Project-Report-v1_2.docx`](Sanidhyam-Detailed-Project-Report-v1_2.docx)  
+**Policy:** Non-destructive PostgreSQL schema migrations only (never reset DB); retain existing three portals (`/admin`, `/partner`, `/requester`) and roles (`ADMIN`, `CARE_PARTNER`, `CARE_REQUESTER`).
+
+---
+
+## Key Architecture & Product Decisions
+
+1. **Terminology Constant**: Added `COMPANION_LABEL = 'Sanidhyam Companion'` in `shared/src/tokens.ts` for all public website, web portal, and mobile UI strings, while preserving `CARE_PARTNER` in PostgreSQL/Prisma enums and JWT guards to avoid breaking existing accounts.
+2. **Services & Pilot Truthfulness**: Public pages (`/`, `/services`, `/about`, `/careers`, `/how-it-works`, `/contact`, `/search`, `/signup`) and `ServiceCategory` catalog display strictly the report's core offerings: Companion Visits (Plan 1), Customisable Care with Doctor/Nurse/Nutrition/Yoga-Physio visits (Plan 2), Complete Home Nurse Assistance Day & 24-Hour Live-In (Plan 3), Emergency Hospital Escort, Doctor Appointment Escort, Festival or Birthday Visit, Sanidhyam Circle, Yearly Memory Book, and the upcoming Hospital-to-Home Pack. Replaced fabricated metrics (`500+`, `2,000+`, `25+ Cities`, Kochi/Bengaluru/Chennai hubs, and AI chatbot) with real database counts, Thiruvananthapuram pilot scope (15 families from mid-January 2027), and a real "Request a call back" enquiry widget.
+3. **Contact Details & Settings-Driven Brand Info**: All public contact phone numbers, emails, domain (`sanidhyamcare.com` / `sanidhyamcare.in`), and service city defaults read from Admin `Settings` with safe `[company phone]` / `[company email]` placeholders until configured by founders.
+4. **Strict No-Medicine / No-Money Companion Rule**: Replaced `GIVEN / SKIPPED / REFUSED` with `REMINDED / OBSERVED` for Plan 1 & Plan 2 Companion visits; only Plan 3 Home Nurse shifts may record `ADMINISTERED_AS_PRESCRIBED`. Care logs never contain payment or OTP/PIN inputs for companions.
+5. **1–10 Family Satisfaction Rating**: Migrated `Review.rating` and pilot analytics KPIs to `1–10` (target `>= 8/10`) while remaining backwards-compatible with any historical `<= 5` review rows.
+6. **Admin Sub-Roles Inside Existing Portal**: Implemented `AdminSubRole` (`SUPER_ADMIN`, `OPERATIONS_MANAGER`, `SUPERVISING_NURSE`) inside `ADMIN` accounts rather than creating new portals, enforcing permissions via `@AdminSubRoles(...)` guard and sidebar/UI gating.
+7. **DPDP Act & Lawyer Review**: Privacy, Consent, and Agreement templates clearly include `"Draft template — to be reviewed by our lawyer prior to launch"`. Per-elder consent flags govern photo, voice note summaries, and named abroad family sharing; no raw visit audio recording is stored in Phase 1.
+8. **Additive Migration (`20261216180000_align_project_report`)**: Extended PostgreSQL cleanly via non-destructive DDL adding `AdminSubRole`, `Plan`, `PlanAddon`, `DiscountCode`, `ReferralReward`, `Subscription`, `BillingSplit`, `PaymentRecord`, `Provider`, `AddonBooking`, `FamilyOnboarding`, `HomeSafetyCheck`, `Agreement`, `FamilyMemberInvite`, `FamilyChecklistItem`, `WeeklyReport`, `EscalationRecord`, `SanidhyamCircle`, `CircleParticipant`, `MemoryBookEntry`, `ConsentRecord`, `SpotVisit`, and `PrivateConcern`.
+9. **Provisional Add-On Fees**: Plan 2 clinical rates (`Doctor ₹1,000–1,500`, `Nurse ₹600–800`, `Nutrition ₹500`, `Yoga/Physio ₹600–800`) are stored as editable `PlanAddon` records manageable from `/admin/plans-billing` once finalised with local providers in Thiruvananthapuram.

@@ -6,7 +6,7 @@ import { KeyRound, ShieldAlert, Sliders, Ticket } from 'lucide-react';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useAccessibility } from '@/components/providers/ThemeAccessibilityProvider';
 import { Badge, Button, Input, PasswordInput, Textarea, useToast } from '@/components/ui';
-import { apiFetch } from '@/lib/api';
+import { API_BASE_URL, apiFetch } from '@/lib/api';
 
 interface SessionRow {
   id: string;
@@ -46,6 +46,8 @@ export function AccountSettingsView({ showSupportTickets = true }: { showSupport
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
   const [ticketBusy, setTicketBusy] = useState(false);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
     apiFetch<SessionRow[]>('/auth/sessions').then(setSessions).catch(() => {});
@@ -214,7 +216,7 @@ export function AccountSettingsView({ showSupportTickets = true }: { showSupport
             Log Out Everywhere
           </Button>
         </div>
-        <div className="divide-y divide-neutral-200">
+          <div className="divide-y divide-neutral-200">
           {sessions.map((s) => (
             <div key={s.id} className="py-3 flex flex-wrap justify-between gap-2 text-caption text-neutral-600">
               <span>Session started: {new Date(s.createdAt).toLocaleString()}</span>
@@ -222,6 +224,51 @@ export function AccountSettingsView({ showSupportTickets = true }: { showSupport
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="border border-neutral-200 bg-white p-6 space-y-4">
+        <h2 className="font-display text-h4 font-normal">Personal Data Export &amp; Deletion (India DPDP Act)</h2>
+        <p className="text-body-sm text-neutral-600">
+          Download a complete JSON archive of your account and care history, or submit a formal data erasure request.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href={`${API_BASE_URL}/privacy/export`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-[44px] items-center border border-primary-700 px-4 text-body-sm font-semibold text-primary-700 hover:bg-primary-50"
+          >
+            Download My Data (JSON)
+          </a>
+        </div>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (deleteReason.trim().length < 5) return;
+            setDeleteBusy(true);
+            try {
+              await apiFetch('/privacy/delete-request', {
+                method: 'POST',
+                body: JSON.stringify({ reason: deleteReason }),
+              });
+              setDeleteReason('');
+              showToast({ title: 'Data Deletion Request Logged', description: 'Operations Manager will verify & process your DPDP erasure request.', tone: 'warning' });
+            } finally {
+              setDeleteBusy(false);
+            }
+          }}
+          className="space-y-3 max-w-xl pt-2 border-t border-neutral-200"
+        >
+          <Textarea
+            label="Request Personal Data Deletion"
+            value={deleteReason}
+            onChange={(e) => setDeleteReason(e.target.value)}
+            placeholder="Reason for data erasure request..."
+          />
+          <Button type="submit" variant="danger" loading={deleteBusy} disabled={deleteReason.trim().length < 5}>
+            Submit DPDP Deletion Request
+          </Button>
+        </form>
       </section>
 
       {showSupportTickets && (

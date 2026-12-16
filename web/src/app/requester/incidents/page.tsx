@@ -42,7 +42,7 @@ export default function RequesterIncidentsReviewsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [selectedRequestId, setSelectedRequestId] = useState('');
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(8);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -145,16 +145,16 @@ export default function RequesterIncidentsReviewsPage() {
           <div className="space-y-6">
             <form onSubmit={handleReviewSubmit} className="border border-neutral-200 bg-white p-5 space-y-4">
               <h2 className="font-semibold text-neutral-900 flex items-center gap-2">
-                <Star className="h-4 w-4 text-amber-500" /> Rate Your Care Partner (Monthly)
+                <Star className="h-4 w-4 text-amber-500" /> Score Your Sanidhyam Companion (Monthly, 1–10)
               </h2>
               {requests.length === 0 ? (
                 <p className="text-body-sm text-neutral-500">
-                  Reviews unlock after a Care Partner is assigned and completes at least one shift.
+                  Monthly scores unlock after a Sanidhyam Companion is assigned and completes at least one shift.
                 </p>
               ) : (
                 <>
                   <div>
-                    <label className="block text-caption font-semibold text-neutral-700 mb-1">Care Request & Partner</label>
+                    <label className="block text-caption font-semibold text-neutral-700 mb-1">Care Request & Companion</label>
                     <select
                       value={selectedRequestId}
                       onChange={(e) => setSelectedRequestId(e.target.value)}
@@ -168,20 +168,24 @@ export default function RequesterIncidentsReviewsPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-caption font-semibold text-neutral-700 mb-1">Rating</label>
-                    <div className="flex gap-2">
-                      {[1, 2, 3, 4, 5].map((star) => (
+                    <label className="block text-caption font-semibold text-neutral-700 mb-1">
+                      Family Satisfaction Score (1–10 scale · Pilot goal 8+/10)
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) => (
                         <button
-                          key={star}
+                          key={score}
                           type="button"
-                          onClick={() => setRating(star)}
-                          className={`flex h-10 w-10 items-center justify-center border ${
-                            rating >= star
-                              ? 'border-amber-500 bg-amber-50 text-amber-600'
-                              : 'border-neutral-200 bg-white text-neutral-400'
+                          onClick={() => setRating(score)}
+                          className={`flex h-10 w-10 items-center justify-center border text-caption font-semibold ${
+                            rating === score
+                              ? 'border-primary-700 bg-primary-700 text-white'
+                              : rating > score
+                                ? 'border-amber-500 bg-amber-50 text-amber-800'
+                                : 'border-neutral-200 bg-white text-neutral-600'
                           }`}
                         >
-                          <Star className="h-4 w-4 fill-current" />
+                          {score}
                         </button>
                       ))}
                     </div>
@@ -212,8 +216,8 @@ export default function RequesterIncidentsReviewsPage() {
                   <div key={rev.id} className="border border-neutral-200 bg-white p-4 space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-neutral-900">{rev.partner.fullName}</span>
-                      <Badge tone={rev.rating >= 4 ? 'success' : rev.rating <= 2 ? 'danger' : 'warning'}>
-                        {rev.rating} ★ · {rev.reviewMonth}
+                      <Badge tone={rev.rating >= 8 ? 'success' : rev.rating <= 6 ? 'danger' : 'warning'}>
+                        {rev.rating}/10 · {rev.reviewMonth}
                       </Badge>
                     </div>
                     <p className="text-caption text-neutral-500">{rev.careRequest.title}</p>

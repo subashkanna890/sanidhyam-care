@@ -18,6 +18,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { brand, serviceCategories } from '@sanidhyam/shared';
+import { usePublicContent } from '@/hooks/usePublicContent';
 import { Button, cn } from './Button';
 import { Logo } from './Logo';
 import { MenuOverlay } from './header/MenuOverlay';
@@ -526,6 +527,11 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
 }
 
 export function Footer() {
+  const { companyProfile, cities } = usePublicContent();
+  const validPhone = companyProfile.phone && !companyProfile.phone.startsWith('[');
+  const validSos = companyProfile.emergencyPhone && !companyProfile.emergencyPhone.startsWith('[');
+  const validEmail = companyProfile.email && !companyProfile.email.startsWith('[');
+
   return (
     <footer data-header-theme="dark" data-nav-theme="dark" className="bg-black text-white border-t border-white/10">
       <div className="site-container py-16 lg:py-24">
@@ -535,8 +541,11 @@ export function Footer() {
               {brand.logoTagline}
             </p>
             <p className="max-w-sm text-[15px] leading-relaxed text-neutral-400">
-              {brand.tagline} Dedicated old-age companionship, home nursing, dementia care, and geofenced caregiver
-              accountability across Kerala, Bengaluru, and Chennai.
+              {brand.tagline} Twice-weekly {brand.companionLabel} visits, supervised home nurse plans, GPS check-ins, and
+              weekly nurse reports in {cities.join(', ')}.
+            </p>
+            <p className="text-[13px] text-neutral-500">
+              {companyProfile.domainCom} · {companyProfile.domainIn}
             </p>
           </div>
 
@@ -620,31 +629,52 @@ export function Footer() {
               <h3 className="text-[12px] font-semibold uppercase tracking-[0.2em] leading-none text-neutral-500">Connect</h3>
               <ul className="space-y-3 text-[15px] leading-snug text-neutral-300">
                 <li>
-                  <a
-                    href={`tel:${brand.supportPhone.replace(/\s+/g, '')}`}
-                    className="inline-flex items-center gap-2 hover:text-secondary-400 transition-colors"
-                  >
-                    <Phone className="h-4 w-4 text-secondary-400" aria-hidden="true" />
-                    <span>{brand.supportPhone}</span>
-                  </a>
+                  {validPhone ? (
+                    <a
+                      href={`tel:${companyProfile.phone.replace(/\s+/g, '')}`}
+                      className="inline-flex items-center gap-2 hover:text-secondary-400 transition-colors"
+                    >
+                      <Phone className="h-4 w-4 text-secondary-400" aria-hidden="true" />
+                      <span>{companyProfile.phone}</span>
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-neutral-400">
+                      <Phone className="h-4 w-4 text-secondary-400" aria-hidden="true" />
+                      <span>{companyProfile.phone}</span>
+                    </span>
+                  )}
                 </li>
                 <li>
-                  <a
-                    href={`tel:${brand.sosPhone.replace(/\s+/g, '')}`}
-                    className="inline-flex items-center gap-2 hover:text-secondary-400 transition-colors"
-                  >
-                    <Phone className="h-4 w-4 text-secondary-400" aria-hidden="true" />
-                    <span>{brand.sosPhone}</span>
-                  </a>
+                  {validSos ? (
+                    <a
+                      href={`tel:${companyProfile.emergencyPhone.replace(/\s+/g, '')}`}
+                      className="inline-flex items-center gap-2 hover:text-secondary-400 transition-colors"
+                    >
+                      <Phone className="h-4 w-4 text-secondary-400" aria-hidden="true" />
+                      <span>{companyProfile.emergencyPhone}</span>
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-neutral-400">
+                      <Phone className="h-4 w-4 text-secondary-400" aria-hidden="true" />
+                      <span>SOS: {companyProfile.emergencyPhone}</span>
+                    </span>
+                  )}
                 </li>
                 <li>
-                  <a
-                    href={`mailto:${brand.supportEmail}`}
-                    className="inline-flex items-center gap-2 hover:text-secondary-400 transition-colors"
-                  >
-                    <Mail className="h-4 w-4 text-secondary-400" aria-hidden="true" />
-                    <span>{brand.supportEmail}</span>
-                  </a>
+                  {validEmail ? (
+                    <a
+                      href={`mailto:${companyProfile.email}`}
+                      className="inline-flex items-center gap-2 hover:text-secondary-400 transition-colors"
+                    >
+                      <Mail className="h-4 w-4 text-secondary-400" aria-hidden="true" />
+                      <span>{companyProfile.email}</span>
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-neutral-400">
+                      <Mail className="h-4 w-4 text-secondary-400" aria-hidden="true" />
+                      <span>{companyProfile.email}</span>
+                    </span>
+                  )}
                 </li>
               </ul>
             </div>

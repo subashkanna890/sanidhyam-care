@@ -268,7 +268,7 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
                     tabIndex={isVisible ? undefined : -1}
                     className="group wac-link-underline min-h-[48px] items-center text-body-lg font-normal text-white/95 hover:text-secondary-400 transition-colors"
                   >
-                    <span>Become a Care Partner</span>
+                    <span>Become a Sanidhyam Companion</span>
                     <ArrowRight
                       className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5"
                       aria-hidden="true"

@@ -87,7 +87,7 @@ function SearchResultsContent() {
               <p className="font-display text-h3 font-light text-black">No results found</p>
               <p className="text-[16px] text-[#6B6B6B]">
                 We could not find matches for &ldquo;{initialQuery.trim()}&rdquo;. Try searching for elderly
-                companionship, dementia care, home nursing, or verification.
+                elderly companionship, nurse support, or verification in Thiruvananthapuram.
               </p>
             </div>
           ) : (

@@ -100,7 +100,7 @@ export default function App() {
                 Sign in to your portal
               </Text>
               <Text style={{ fontSize: theme.typeScale.body, color: theme.colors.textSecondary, marginTop: 4, marginBottom: 14 }}>
-                Session persists securely in Expo SecureStore for Care Requesters, Care Partners, and Admins.
+                Session persists securely in Expo SecureStore for Care Requesters, Sanidhyam Companions, and Admins.
               </Text>
 
               {authError && (

@@ -58,16 +58,58 @@ export class JobsService {
       await this.notifications.notifyAdmins({
         type: 'MISSED_SHIFT',
         title: `Missed shift: ${shift.careRequest.title}`,
-        body: `${shift.partner?.fullName || 'Assigned partner'} did not check in within grace window.`,
+        body: `${shift.partner?.fullName || 'Assigned companion'} did not check in within grace window.`,
         link: '/admin/attendance',
       });
       await this.notifications.notify({
         userIds: [shift.careRequest.requesterUserId],
         type: 'MISSED_SHIFT',
         title: `Shift missed alert`,
-        body: `Care Partner missed scheduled check-in for ${shift.careRequest.title}. Coordinators have been alerted.`,
+        body: `Sanidhyam Companion missed scheduled check-in for ${shift.careRequest.title}. Coordinators have been alerted.`,
         link: '/requester/attendance',
       });
+    }
+
+    // Alert Manager when IN_PROGRESS shift exceeds 30 minutes past scheduled endTime
+    const now = new Date();
+    const lateCheckoutThreshold = new Date(now.getTime() - 30 * 60_000);
+    const overdueCheckouts = await this.prisma.shift.findMany({
+      where: {
+        status: ShiftStatus.IN_PROGRESS,
+        endTime: { lt: lateCheckoutThreshold },
+        lateCheckoutAlerted: false,
+      },
+      include: {
+        careRequest: { select: { id: true, title: true, requesterUserId: true } },
+        partner: { select: { id: true, fullName: true } },
+      },
+    });
+
+    for (const shift of overdueCheckouts) {
+      await this.prisma.shift.update({
+        where: { id: shift.id },
+        data: { lateCheckoutAlerted: true },
+      });
+      await this.notifications.notifyAdmins({
+        type: 'LATE_CHECKOUT',
+        title: `Late Checkout Alert: ${shift.careRequest.title}`,
+        body: `${shift.partner?.fullName || 'Companion'} has not checked out 30+ min after shift end.`,
+        link: '/admin/escalations',
+      });
+      if (shift.partnerId) {
+        await this.prisma.escalationRecord.create({
+          data: {
+            careRequestId: shift.careRequestId,
+            sourceType: 'LATE_CHECKOUT',
+            sourceId: shift.id,
+            severity: 'MEDIUM',
+            title: `Overdue shift checkout: ${shift.careRequest.title}`,
+            description: `${shift.partner?.fullName || 'Companion'} still checked in 30+ min past scheduled end time.`,
+            raisedById: shift.partnerId,
+            whoWasTold: [{ role: 'OPERATIONS_MANAGER', channel: 'IN_APP', toldAt: now.toISOString() }],
+          },
+        });
+      }
     }
   }
 
@@ -175,7 +217,37 @@ export class JobsService {
         link: '/admin',
       });
     }
-    this.logger.log(`Daily summary check completed (${expiring.length} expiring docs).`);
+    const ninetyDue = await this.prisma.familyOnboarding.findMany({
+      where: {
+        stage: 'ACTIVE',
+        ninetyDayDueAt: { lte: new Date() },
+      },
+      include: { requesterUser: { select: { fullName: true } } },
+    });
+
+    for (const ob of ninetyDue) {
+      const history = Array.isArray(ob.stageHistory) ? ob.stageHistory : [];
+      await this.prisma.familyOnboarding.update({
+        where: { id: ob.id },
+        data: {
+          stage: 'NINETY_DAY_REVIEW_DUE',
+          stageHistory: [
+            ...history,
+            { stage: 'NINETY_DAY_REVIEW_DUE', at: new Date().toISOString(), note: 'Auto-flagged at 90 days' },
+          ],
+        },
+      });
+      await this.notifications.notifyAdmins({
+        type: 'NINETY_DAY_REVIEW_DUE',
+        title: `90-Day Care Review Due: ${ob.requesterUser.fullName}`,
+        body: `Scheduled 90-day pilot renewal & care review is due for ${ob.elderName || ob.requesterUser.fullName}.`,
+        link: '/admin/pipeline',
+      });
+    }
+
+    this.logger.log(
+      `Daily summary check completed (${expiring.length} expiring docs, ${ninetyDue.length} 90-day reviews flagged).`,
+    );
   }
 }
 

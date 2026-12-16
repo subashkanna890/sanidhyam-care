@@ -20,6 +20,7 @@ import {
 } from '@/components/ui';
 
 import { apiFetch } from '@/lib/api';
+import { usePublicContent } from '@/hooks/usePublicContent';
 
 const contactSchema = z.object({
   name: z.string().min(2, 'Please enter your full name.'),
@@ -35,6 +36,7 @@ type ContactFormValues = z.infer<typeof contactSchema>;
 export default function ContactPage() {
   const { showToast } = useToast();
   const [submitted, setSubmitted] = useState(false);
+  const { companyProfile, cities } = usePublicContent();
 
   const {
     register,
@@ -89,7 +91,7 @@ export default function ContactPage() {
               Talk to a Sanidhyam Coordinator
             </h1>
             <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
-              Need help arranging elderly companionship, dementia care, or home nursing for your parents? Send an
+              Need help arranging companion visits, customisable multi-specialty visits, or Plan 3 home nursing in Thiruvananthapuram? Send an
               enquiry and our coordinator will guide you.
             </p>
           </div>
@@ -105,28 +107,28 @@ export default function ContactPage() {
                     <Phone className="h-5 w-5 text-primary-700 shrink-0 mt-1" />
                     <span>
                       <strong className="block text-neutral-950">Family Helpline (8 AM – 9 PM IST)</strong>
-                      {brand.supportPhone}
+                      {companyProfile?.phone || brand.supportPhone}
                     </span>
                   </p>
                   <p className="flex items-start gap-3">
                     <Phone className="h-5 w-5 text-primary-700 shrink-0 mt-1" />
                     <span>
                       <strong className="block text-neutral-950">24/7 Senior SOS Desk</strong>
-                      {brand.sosPhone}
+                      {companyProfile?.emergencyPhone || brand.sosPhone}
                     </span>
                   </p>
                   <p className="flex items-start gap-3">
                     <Mail className="h-5 w-5 text-primary-700 shrink-0 mt-1" />
                     <span>
                       <strong className="block text-neutral-950">Email Support</strong>
-                      {brand.supportEmail}
+                      {companyProfile?.email || brand.supportEmail}
                     </span>
                   </p>
                   <p className="flex items-start gap-3">
                     <MapPin className="h-5 w-5 text-primary-700 shrink-0 mt-1" />
                     <span>
-                      <strong className="block text-neutral-950">Service Hubs</strong>
-                      Thiruvananthapuram · Kochi · Bengaluru · Chennai
+                      <strong className="block text-neutral-950">Pilot Service District</strong>
+                      {companyProfile?.address || cities.join(' · ') || 'Thiruvananthapuram Pilot District (Kerala)'}
                     </span>
                   </p>
                 </div>
@@ -170,12 +172,7 @@ export default function ContactPage() {
                     <Select
                       label="City"
                       error={errors.city?.message}
-                      options={[
-                        { label: 'Thiruvananthapuram', value: 'Thiruvananthapuram' },
-                        { label: 'Kochi', value: 'Kochi' },
-                        { label: 'Bengaluru', value: 'Bengaluru' },
-                        { label: 'Chennai', value: 'Chennai' },
-                      ]}
+                      options={(cities.length > 0 ? cities : ['Thiruvananthapuram']).map((c) => ({ label: c, value: c }))}
                       {...register('city')}
                     />
                   </div>
@@ -185,8 +182,8 @@ export default function ContactPage() {
                     error={errors.topic?.message}
                     options={[
                       { label: 'Request Care for a Parent', value: 'Request Care for a Parent' },
-                      { label: 'Join as a Care Partner', value: 'Join as a Care Partner' },
-                      { label: 'Post-Surgery or Nursing Support', value: 'Post-Surgery or Nursing Support' },
+                      { label: 'Join as a Sanidhyam Companion', value: 'Join as a Sanidhyam Companion' },
+                      { label: 'Home Nurse Assistance (Plan 3)', value: 'Home Nurse Assistance (Plan 3)' },
                       { label: 'General Feedback', value: 'General Feedback' },
                     ]}
                     {...register('topic')}

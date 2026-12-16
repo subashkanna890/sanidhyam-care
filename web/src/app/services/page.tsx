@@ -13,11 +13,11 @@ export default function ServicesPage() {
           <div className="site-container pb-16 sm:pb-20 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Services' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white max-w-4xl">
-              11 specialized old-age care services, right at home.
+              Sanidhyam plans &amp; senior care offerings.
             </h1>
             <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
-              Every service is delivered by an admin-verified Care Partner matched to your parent’s health needs,
-              schedule, and spoken language.
+              Structured companion plans, optional doctor/nurse/physio add-ons, home nurse shifts, escorts, and
+              community circles in Thiruvananthapuram.
             </p>
           </div>
         </section>
@@ -41,9 +41,11 @@ export default function ServicesPage() {
                 <div className="flex flex-1 flex-col p-6 space-y-4">
                   <div className="flex items-center justify-between text-caption">
                     <span className="font-semibold uppercase tracking-wider text-primary-700">
-                      {svc.partnerCount} Care Partners
+                      Thiruvananthapuram Pilot
                     </span>
-                    <span className="font-semibold text-neutral-950">From {formatInr(svc.startingMonthlyInr)}/mo</span>
+                    <span className="font-semibold text-neutral-950">
+                      {svc.startingMonthlyInr === 0 ? 'Included Free' : `From ${formatInr(svc.startingMonthlyInr)}`}
+                    </span>
                   </div>
                   <h2 className="font-display text-h4 font-normal text-neutral-950">{svc.title}</h2>
                   <p className="text-body font-light text-neutral-600">{svc.shortDesc}</p>

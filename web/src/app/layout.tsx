@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   title: 'Sanidhyam — Trusted Care for Your Parents, Right at Home',
   description:
-    'സാന്നിധ്യം · the presence — Old-age home care service with admin-verified Care Partners, geofenced daily check-ins, and compassionate care logs across India.',
+    'സാന്നിധ്യം · the presence — Senior home care in Thiruvananthapuram with police-verified, trained Sanidhyam Companions, geofenced visits, and nurse-supervised weekly care reports.',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Sanidhyam — Trusted Care for Your Parents, Right at Home',
-    description: 'സാന്നിധ്യം · the presence — Verified senior home care across India.',
+    description: 'സാന്നിധ്യം · the presence — Verified senior companionship and home nursing in Thiruvananthapuram.',
     siteName: 'Sanidhyam',
     images: [{ url: '/brand/og-image.png', width: 1200, height: 630, alt: 'Sanidhyam logo' }],
     type: 'website',

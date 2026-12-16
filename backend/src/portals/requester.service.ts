@@ -239,6 +239,7 @@ export class RequesterService {
       genderPref?: string;
       notes?: string;
       isDraft?: boolean;
+      planCode?: string;
     },
   ) {
     const start = dto.startDate ? new Date(dto.startDate) : new Date();
@@ -247,6 +248,7 @@ export class RequesterService {
       data: {
         requesterUserId: requesterId,
         elderProfileId: dto.elderProfileId || null,
+        planCode: dto.planCode || null,
         title: dto.title.trim(),
         serviceTypes: dto.serviceTypes,
         city: dto.city.trim(),
@@ -272,6 +274,16 @@ export class RequesterService {
     });
 
     if (!req.isDraft) {
+      await this.prisma.familyOnboarding.upsert({
+        where: { careRequestId: req.id },
+        update: {},
+        create: {
+          requesterUserId: requesterId,
+          careRequestId: req.id,
+          stage: 'LEAD',
+          stageHistory: [{ stage: 'LEAD', at: new Date().toISOString(), note: 'Submitted Care Request' }],
+        },
+      });
       await this.notifications.notifyAdmins({
         type: 'NEW_CARE_REQUEST',
         title: `New Care Request: ${req.title}`,
@@ -498,7 +510,9 @@ export class RequesterService {
       }),
     ]);
 
-    const givenCount = medicineLogs.filter((m) => m.status === 'GIVEN').length;
+    const givenCount = medicineLogs.filter((m) =>
+      ['GIVEN', 'REMINDED', 'OBSERVED', 'ADMINISTERED_AS_PRESCRIBED'].includes(m.status),
+    ).length;
     const adherencePct =
       medicineLogs.length > 0 ? Math.round((givenCount / medicineLogs.length) * 100) : 100;
 
@@ -545,8 +559,8 @@ export class RequesterService {
     requesterId: string,
     dto: { careRequestId: string; rating: number; comment?: string },
   ) {
-    if (dto.rating < 1 || dto.rating > 5) {
-      throw new BadRequestException('Rating must be between 1 and 5.');
+    if (dto.rating < 1 || dto.rating > 10) {
+      throw new BadRequestException('Satisfaction score must be between 1 and 10.');
     }
     const req = await this.prisma.careRequest.findUnique({
       where: { id: dto.careRequestId },
@@ -557,7 +571,7 @@ export class RequesterService {
     });
     if (!req || req.requesterUserId !== requesterId) throw new NotFoundException('Care request not found.');
     if (req.shifts.length === 0) {
-      throw new BadRequestException('You can review the Care Partner only after at least one completed shift.');
+      throw new BadRequestException('You can review the Sanidhyam Companion only after at least one completed shift.');
     }
     const assignment = req.assignments[0];
     if (!assignment) throw new BadRequestException('No active assignment found to review.');
@@ -594,16 +608,16 @@ export class RequesterService {
     await this.notifications.notify({
       userIds: [assignment.partnerId],
       type: 'NEW_REVIEW',
-      title: `New ${dto.rating}-Star Review Received`,
-      body: dto.comment?.trim() || 'A family rated your care service.',
+      title: `New ${dto.rating}/10 Family Satisfaction Score`,
+      body: dto.comment?.trim() || 'A family shared a satisfaction rating for your visits.',
       link: '/partner/incidents',
     });
 
-    if (dto.rating <= 2) {
+    if (dto.rating <= 6) {
       await this.notifications.notifyAdmins({
         type: 'LOW_RATING_ALERT',
-        title: `Low Rating Alert (${dto.rating} ★)`,
-        body: `Care Request "${req.title}" received a ${dto.rating}-star rating. Review recommended.`,
+        title: `Below-Target Satisfaction Score (${dto.rating}/10)`,
+        body: `Care Request "${req.title}" received ${dto.rating}/10 (pilot target >= 8/10). Follow-up recommended.`,
         link: '/admin/complaints',
         sendEmail: true,
       });

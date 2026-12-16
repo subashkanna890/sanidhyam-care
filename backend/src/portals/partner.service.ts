@@ -24,6 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { SettingsService } from '../settings/settings.service';
 import { createSignedUrlPath } from '../uploads/uploads.module';
+import { CareLogPayloadDto } from './portals.dto';
 
 @Injectable()
 export class PartnerService {
@@ -247,7 +248,7 @@ export class PartnerService {
       this.notifications.notify({
         userIds: [offer.careRequest.requesterUserId],
         type: 'PARTNER_ACCEPTED',
-        title: 'Care Partner Confirmed!',
+        title: 'Sanidhyam Companion Confirmed!',
         body: `${offer.partner.fullName} accepted your Care Request. View schedule and contact details now.`,
         link: `/requester/requests/${offer.careRequestId}`,
         sendEmail: true,
@@ -380,8 +381,8 @@ export class PartnerService {
     await this.notifications.notify({
       userIds: [shift.careRequest.requesterUserId],
       type: 'SHIFT_CHECKIN',
-      title: `Care Partner Checked In (${win.status.replace('_', ' ')})`,
-      body: `${shift.partner?.fullName || 'Care Partner'} checked in for ${shift.careRequest.title} (${distanceM} m from home).`,
+      title: `Sanidhyam Companion Checked In (${win.status.replace('_', ' ')})`,
+      body: `${shift.partner?.fullName || 'Sanidhyam Companion'} checked in for ${shift.careRequest.title} (${distanceM} m from home).`,
       link: '/requester/attendance',
       sendPush: true,
     });
@@ -528,6 +529,18 @@ export class PartnerService {
         },
       });
       await tx.shift.update({ where: { id: shiftId }, data: { status: ShiftStatus.COMPLETED } });
+      if (shift.careRequest.elderProfileId) {
+        await tx.familyChecklistItem.updateMany({
+          where: {
+            elderProfileId: shift.careRequest.elderProfileId,
+            status: 'PENDING',
+          },
+          data: {
+            status: 'CARRIED_OVER',
+            carryOverCount: { increment: 1 },
+          },
+        });
+      }
       return a;
     });
 
@@ -536,7 +549,7 @@ export class PartnerService {
       userIds: [shift.careRequest.requesterUserId],
       type: 'SHIFT_CHECKOUT',
       title: 'Shift Completed & Checked Out',
-      body: `${shift.partner?.fullName || 'Care Partner'} checked out after ${(workedMinutes / 60).toFixed(1)} hrs.`,
+      body: `${shift.partner?.fullName || 'Sanidhyam Companion'} checked out after ${(workedMinutes / 60).toFixed(1)} hrs.`,
       link: '/requester/reports',
       sendPush: true,
     });
@@ -547,24 +560,31 @@ export class PartnerService {
     shiftId: string,
     partnerId: string,
     submit: boolean,
-    dto: {
-      meals?: Record<string, string>;
-      hydrationMl?: number;
-      mood?: string;
-      mobilityNotes?: string;
-      hygieneCompleted?: boolean;
-      activities?: string;
-      vitals?: { bpSystolic?: number; bpDiastolic?: number; sugarMgDl?: number; tempC?: number; pulseBpm?: number; spo2Pct?: number };
-      medicines?: { scheduleId: string; name: string; status: 'GIVEN' | 'SKIPPED' | 'REFUSED'; note?: string }[];
-      notes?: string;
-      photoUrls?: string[];
-    },
+    dto: CareLogPayloadDto,
   ) {
     const shift = await this.prisma.shift.findUnique({
       where: { id: shiftId },
       include: { careRequest: true, careLog: true, partner: { select: { fullName: true } } },
     });
     if (!shift || shift.partnerId !== partnerId) throw new NotFoundException('Shift not found.');
+
+    const isPlan3NurseShift =
+      shift.careRequest.planCode === 'HOME_NURSE_DAY' ||
+      shift.careRequest.planCode === 'HOME_NURSE_LIVE_IN' ||
+      shift.careRequest.serviceTypes.some(
+        (s) => s.toLowerCase().includes('nurse assistance') || s.toLowerCase().includes('plan 3'),
+      );
+    if (Array.isArray(dto.medicines)) {
+      for (const m of dto.medicines) {
+        if (m.status === 'ADMINISTERED_AS_PRESCRIBED' && !isPlan3NurseShift) {
+          throw new BadRequestException({
+            code: 'COMPANION_NO_MEDICINE_HANDLING',
+            message:
+              'Sanidhyam Companions never handle medicines, cash, OTPs, or PINs. Select REMINDED or OBSERVED; only Plan 3 Home Nurse shifts record administered medicines.',
+          });
+        }
+      }
+    }
 
     if (shift.careLog && !shift.careLog.isDraft) {
       if (!shift.careLog.editableUntil || new Date() > shift.careLog.editableUntil) {
@@ -591,6 +611,9 @@ export class PartnerService {
           vitals: dto.vitals as Prisma.InputJsonValue | undefined,
           medicines: dto.medicines as Prisma.InputJsonValue | undefined,
           notes: dto.notes,
+          oneThingSaid: dto.oneThingSaid?.trim() || null,
+          voiceSummaryUrl: dto.voiceSummaryUrl || null,
+          checklistSnapshot: dto.checklistSnapshot as Prisma.InputJsonValue | undefined,
           photoUrls: dto.photoUrls ?? [],
           isDraft: !submit,
           ...(submit
@@ -614,6 +637,9 @@ export class PartnerService {
           vitals: dto.vitals as Prisma.InputJsonValue | undefined,
           medicines: dto.medicines as Prisma.InputJsonValue | undefined,
           notes: dto.notes,
+          oneThingSaid: dto.oneThingSaid?.trim() || null,
+          voiceSummaryUrl: dto.voiceSummaryUrl || null,
+          checklistSnapshot: dto.checklistSnapshot as Prisma.InputJsonValue | undefined,
           photoUrls: dto.photoUrls ?? [],
           isDraft: !submit,
           submittedAt: submit ? new Date() : null,
@@ -678,7 +704,7 @@ export class PartnerService {
         title: `Daily Care Log Submitted${vitalCheck.isAbnormal ? ' (Abnormal Vitals Alert)' : ''}`,
         body: vitalCheck.isAbnormal
           ? `Attention: ${vitalCheck.abnormalFlags.join(', ')}`
-          : `${shift.partner?.fullName || 'Care Partner'} submitted today's care log.`,
+          : `${shift.partner?.fullName || 'Sanidhyam Companion'} submitted today's care log.`,
         link: '/requester/reports',
         sendEmail: vitalCheck.isAbnormal,
         sendPush: true,
@@ -807,7 +833,7 @@ export class PartnerService {
 
     await this.notifications.notifyAdmins({
       type: 'LEAVE_REQUESTED',
-      title: 'New Care Partner Leave Request',
+      title: 'New Sanidhyam Companion Leave Request',
       body: `${daysCount} day(s) of ${leaveType.name} requested from ${start.toISOString().slice(0, 10)}.`,
       link: '/admin/leave',
     });
@@ -871,8 +897,8 @@ export class PartnerService {
       });
       await this.notifications.notifyAdmins({
         type: 'DOCUMENT_REUPLOADED',
-        title: 'Partner Document Re-uploaded — Verification Needed',
-        body: `Care Partner replaced ${upper}. Account returned to verification queue.`,
+        title: 'Companion Document Re-uploaded — Verification Needed',
+        body: `Sanidhyam Companion replaced ${upper}. Account returned to verification queue.`,
         link: '/admin/verifications',
         sendEmail: true,
       });

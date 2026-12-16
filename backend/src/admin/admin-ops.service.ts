@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import {
   AccountStatus,
+  AdminSubRole,
   AssignmentStatus,
   CareRequestStatus,
   ComplaintStatus,
@@ -378,7 +379,10 @@ export class AdminOpsService {
         const warnings: string[] = [];
 
         if (!prof || prof.availabilityStatus === 'UNAVAILABLE' || prof.pauseNewOffers) {
-          conflicts.push('Partner marked unavailable or paused new offers');
+          conflicts.push('Companion marked unavailable or paused new offers');
+        }
+        if (!prof?.nurseSignOffAt || !prof?.codeOfConductAcceptedAt) {
+          conflicts.push('Pending Supervising Nurse sign-off and/or signed Code of Conduct');
         }
 
         const missingSkills = req.serviceTypes.filter(
@@ -472,7 +476,7 @@ export class AdminOpsService {
     const candidates = await this.getCandidatePartners(careRequestId);
     const chosen = candidates.find((c) => c.partnerId === dto.partnerId);
     if (!chosen) {
-      throw new BadRequestException('Selected partner must be a VERIFIED, active Care Partner.');
+      throw new BadRequestException('Selected companion must be a VERIFIED, active Sanidhyam Companion.');
     }
     if (!chosen.eligible) {
       throw new BadRequestException({
@@ -559,7 +563,7 @@ export class AdminOpsService {
       this.notifications.notify({
         userIds: [req.requesterUserId],
         type: 'REQUEST_ASSIGNED',
-        title: 'Care Partner Assigned (Awaiting Confirmation)',
+        title: 'Sanidhyam Companion Assigned (Awaiting Confirmation)',
         body: `${chosen.fullName} has been offered your request "${req.title}".`,
         link: `/requester/requests/${careRequestId}`,
       }),
@@ -633,7 +637,7 @@ export class AdminOpsService {
       this.notifications.notify({
         userIds: [shift.careRequest.requesterUserId],
         type: 'SHIFT_REPLACEMENT',
-        title: 'Replacement Care Partner Confirmed',
+        title: 'Replacement Sanidhyam Companion Confirmed',
         body: `${partner.fullName} will cover your shift on ${shift.date.toISOString().slice(0, 10)}.`,
         link: '/requester/attendance',
       }),
@@ -706,14 +710,25 @@ export class AdminOpsService {
         data: {
           requesterUserId: requester!.id,
           enquiryId: enq.id,
-          title: `${enq.serviceInterest || 'Elderly Care'} — ${enq.fullName}`,
-          serviceTypes: [enq.serviceInterest || 'Elderly Companionship'],
+          title: `${enq.serviceInterest || 'Companion Visits (Plan 1)'} — ${enq.fullName}`,
+          serviceTypes: [enq.serviceInterest || 'Companion Visits (Plan 1)'],
           city: enq.city || 'Thiruvananthapuram',
-          scheduleType: 'Full-Time Day Shift (8 AM – 6 PM)',
-          serviceAddress: `${enq.city} (From enquiry by ${enq.fullName})`,
+          scheduleType: 'Companion Visits (2x/week · 3 hrs)',
+          serviceAddress: `${enq.city || 'Thiruvananthapuram'} (From enquiry by ${enq.fullName})`,
           notes: enq.message,
           isDraft: true,
           status: CareRequestStatus.SUBMITTED,
+        },
+      });
+      await tx.familyOnboarding.create({
+        data: {
+          requesterUserId: requester!.id,
+          careRequestId: created.id,
+          enquiryId: enq.id,
+          elderName: enq.fullName,
+          stage: 'LEAD',
+          assignedManagerId: adminId,
+          stageHistory: [{ stage: 'LEAD', at: new Date().toISOString(), by: adminId, note: 'Converted from Enquiry' }],
         },
       });
       await tx.enquiry.update({ where: { id }, data: { status: 'CONVERTED' } });
@@ -773,7 +788,7 @@ export class AdminOpsService {
         reviewsReceived: { orderBy: { createdAt: 'desc' } },
       },
     });
-    if (!user) throw new NotFoundException('Care Partner not found.');
+    if (!user) throw new NotFoundException('Sanidhyam Companion not found.');
 
     await this.prisma.auditLog.create({
       data: { actorUserId: adminId, action: 'VIEW_PARTNER_PROFILE', targetType: 'User', targetId: partnerId },
@@ -1035,7 +1050,7 @@ export class AdminOpsService {
       await this.notifications.notify({
         userIds: requesterIds,
         type: 'PARTNER_LEAVE',
-        title: 'Care Partner Leave & Replacement Scheduled',
+        title: 'Sanidhyam Companion Leave & Replacement Scheduled',
         body: `${leave.partner.fullName} has approved leave; Sanidhyam is arranging a verified replacement for affected shift(s).`,
         link: '/requester/attendance',
       });
@@ -1337,10 +1352,10 @@ export class AdminOpsService {
           ],
         },
         {
-          heading: 'Verified Care Partner Performance',
+          heading: 'Verified Sanidhyam Companion Performance',
           lines: data.partnerPerformance.map(
             (p) =>
-              `• ${p.fullName} (${p.partnerProfile?.city || 'India'}): Rating ${p.partnerProfile?.ratingAvg || 0}/5 · ${p._count.shiftsAsPartner} shift(s) · ${p._count.reviewsReceived} review(s)`,
+              `• ${p.fullName} (${p.partnerProfile?.city || 'Thiruvananthapuram'}): Score ${p.partnerProfile?.ratingAvg || 0}/10 · ${p._count.shiftsAsPartner} shift(s) · ${p._count.reviewsReceived} review(s)`,
           ),
         },
       ],
@@ -1361,6 +1376,7 @@ export class AdminOpsService {
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) throw new BadRequestException('Email already registered.');
     const passwordHash = await argon2.hash(dto.password);
+    const subRole = dto.adminSubRole ?? AdminSubRole.OPERATIONS_MANAGER;
     const created = await this.prisma.user.create({
       data: {
         fullName: dto.fullName.trim(),
@@ -1368,15 +1384,50 @@ export class AdminOpsService {
         phone: dto.phone?.trim() || null,
         passwordHash,
         role: Role.ADMIN,
+        adminSubRole: subRole,
         status: AccountStatus.VERIFIED,
         verifiedAt: new Date(),
         verifiedById: creatorId,
       },
-      select: { id: true, fullName: true, email: true, role: true, status: true },
+      select: { id: true, fullName: true, email: true, role: true, adminSubRole: true, status: true },
     });
     await this.prisma.auditLog.create({
-      data: { actorUserId: creatorId, action: 'ADMIN_USER_CREATED', targetType: 'User', targetId: created.id },
+      data: {
+        actorUserId: creatorId,
+        action: 'ADMIN_USER_CREATED',
+        targetType: 'User',
+        targetId: created.id,
+        details: { adminSubRole: subRole },
+      },
     });
     return created;
+  }
+
+  async listAdminAccounts() {
+    return this.prisma.user.findMany({
+      where: { role: Role.ADMIN, deletedAt: null },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, fullName: true, email: true, phone: true, adminSubRole: true, status: true, createdAt: true },
+    });
+  }
+
+  async updateAdminSubRole(targetUserId: string, adminSubRole: AdminSubRole, actorId: string) {
+    const user = await this.prisma.user.findFirst({ where: { id: targetUserId, role: Role.ADMIN } });
+    if (!user) throw new NotFoundException('Admin user not found.');
+    const updated = await this.prisma.user.update({
+      where: { id: targetUserId },
+      data: { adminSubRole },
+      select: { id: true, fullName: true, email: true, adminSubRole: true, status: true },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        actorUserId: actorId,
+        action: 'ADMIN_SUBROLE_UPDATED',
+        targetType: 'User',
+        targetId: targetUserId,
+        details: { adminSubRole },
+      },
+    });
+    return updated;
   }
 }

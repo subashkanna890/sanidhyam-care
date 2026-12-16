@@ -10,6 +10,7 @@ export interface AuthUser {
   email: string;
   phone?: string | null;
   role: UserRole;
+  adminSubRole?: 'SUPER_ADMIN' | 'OPERATIONS_MANAGER' | 'SUPERVISING_NURSE' | null;
   status: AccountStatus;
 }
 

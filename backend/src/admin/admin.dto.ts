@@ -9,9 +9,11 @@ import {
   IsString,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { CareRequestStatus, ComplaintStatus } from '@prisma/client';
+import { AdminSubRole, CareRequestStatus, ComplaintStatus } from '@prisma/client';
 
 export class RejectAccountDto {
   @ApiProperty({ example: 'Police clearance certificate image is illegible.' })
@@ -213,6 +215,15 @@ export class CreateAdminUserDto {
   @IsOptional()
   @IsString()
   phone?: string;
+
+  @IsOptional()
+  @IsEnum(AdminSubRole)
+  adminSubRole?: AdminSubRole;
+}
+
+export class UpdateAdminSubRoleDto {
+  @IsEnum(AdminSubRole)
+  adminSubRole!: AdminSubRole;
 }
 
 export class UpsertBlogDto {
@@ -300,6 +311,36 @@ export class UpsertLeaveTypeDto {
   isPaid?: boolean;
 }
 
+export class CompanyProfileDto {
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  emergencyPhone?: string;
+
+  @IsOptional()
+  @IsString()
+  domainCom?: string;
+
+  @IsOptional()
+  @IsString()
+  domainIn?: string;
+
+  @IsOptional()
+  @IsString()
+  address?: string;
+}
+
 export class UpdatePlatformSettingsDto {
   @IsOptional()
   @IsInt()
@@ -328,4 +369,33 @@ export class UpdatePlatformSettingsDto {
   @IsOptional()
   @IsBoolean()
   billingEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  gstEnabled?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  gstRatePct?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(30)
+  retentionDays?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  breakEvenFamilies?: number;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  cities?: string[];
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CompanyProfileDto)
+  companyProfile?: CompanyProfileDto;
 }

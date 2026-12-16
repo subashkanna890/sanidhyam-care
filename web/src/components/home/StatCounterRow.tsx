@@ -3,13 +3,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { platformStats } from '@sanidhyam/shared';
+import { usePublicContent } from '@/hooks/usePublicContent';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export function StatCounterRow() {
+  const { stats } = usePublicContent();
   const rowRef = useRef<HTMLElement | null>(null);
   const [progress, setProgress] = useState(1);
+
+  const items = [
+    { label: 'Verified Sanidhyam Companions (DB)', value: stats.verifiedCompanions, suffix: '' },
+    { label: 'Verified Families Enrolled (DB)', value: stats.activeFamilies, suffix: '' },
+    { label: 'Active Cities (Thiruvananthapuram Pilot)', value: stats.activeCities, suffix: '' },
+    { label: 'Completed Verified Visits (DB)', value: stats.completedShifts, suffix: '' },
+  ];
 
   useEffect(() => {
     const mm = gsap.matchMedia();
@@ -23,7 +31,7 @@ export function StatCounterRow() {
 
       gsap.to(state, {
         val: 1,
-        duration: 1.2,
+        duration: 1.0,
         ease: 'power2.out',
         onUpdate: () => setProgress(state.val),
         scrollTrigger: {
@@ -47,10 +55,8 @@ export function StatCounterRow() {
     >
       <div className="site-container">
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/10">
-          {platformStats.map((stat, idx) => {
-            const currentVal = stat.decimals
-              ? (stat.value * progress).toFixed(stat.decimals)
-              : Math.round(stat.value * progress).toLocaleString('en-IN');
+          {items.map((stat, idx) => {
+            const currentVal = Math.round(stat.value * progress).toLocaleString('en-IN');
 
             return (
               <div

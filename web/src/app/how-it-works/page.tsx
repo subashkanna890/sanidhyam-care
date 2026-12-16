@@ -13,8 +13,8 @@ const verificationSteps = [
     desc: 'Mandatory local police verification certificate reviewed by our admin team before activation.',
   },
   {
-    title: '3. Skills & Nursing Certificate Check',
-    desc: 'GNM/BSc nursing diplomas, geriatric care training, or dementia care credentials verified.',
+    title: '3. 3-Day SOP Training & Supervised Visits',
+    desc: 'Nursing students complete 3-day SOP training, 2 supervised trial visits, and Supervising Nurse sign-off.',
   },
   {
     title: '4. Geofenced Shift Attendance',
@@ -34,8 +34,8 @@ export default function HowItWorksPage() {
               From Care Request to daily GPS-verified peace of mind.
             </h1>
             <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
-              Our care coordinators personally review every elder Care Request, assign a verified Care Partner, and
-              monitor every shift.
+              Our Operations Manager and Supervising Nurse guide every family through a 9-step personal onboarding and
+              monitor every GPS-checked visit.
             </p>
           </div>
         </section>
@@ -79,7 +79,7 @@ export default function HowItWorksPage() {
                 href="/signup?role=partner"
                 className="inline-flex min-h-[52px] items-center gap-2 border border-neutral-950 px-6 py-3 font-medium text-neutral-950 hover:bg-neutral-950 hover:text-white transition-colors"
               >
-                <span>Become a Care Partner</span>
+                <span>Become a Sanidhyam Companion</span>
               </Link>
             </div>
           </div>

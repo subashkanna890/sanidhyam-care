@@ -6,7 +6,11 @@ import {
   BarChart3,
   CalendarCheck,
   ClipboardList,
+  CreditCard,
+  FileCheck2,
+  FileSignature,
   FileText,
+  GitBranch,
   LayoutDashboard,
   MailCheck,
   MessageSquare,
@@ -14,6 +18,8 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
+  Stethoscope,
   UmbrellaOff,
   UserCheck,
   Users,
@@ -25,14 +31,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     () => [
       { href: '/admin', label: 'Overview', icon: LayoutDashboard },
       { href: '/admin/verifications', label: 'Verification Queue', icon: ShieldCheck },
+      { href: '/admin/pipeline', label: 'Family Pipeline', icon: GitBranch },
       { href: '/admin/care-requests', label: 'Care Requests', icon: ClipboardList },
+      { href: '/admin/plans-billing', label: 'Plans & Billing', icon: CreditCard },
       { href: '/admin/assignments', label: 'Assignments', icon: Repeat },
       { href: '/admin/enquiries', label: 'Enquiries', icon: MailCheck },
-      { href: '/admin/partners', label: 'Care Partners', icon: UserCheck },
+      { href: '/admin/partners', label: 'Sanidhyam Companions', icon: UserCheck },
       { href: '/admin/requesters', label: 'Care Requesters', icon: Users },
       { href: '/admin/attendance', label: 'Attendance & Map', icon: CalendarCheck },
       { href: '/admin/leave', label: 'Leave Requests', icon: UmbrellaOff },
       { href: '/admin/reports', label: 'Care Logs & Incidents', icon: FileText },
+      { href: '/admin/weekly-reports', label: 'Weekly Nurse Reports', icon: FileCheck2 },
+      { href: '/admin/escalations', label: 'Escalations & Safety', icon: ShieldAlert },
+      { href: '/admin/circles-memory', label: 'Circle & Memory Book', icon: Sparkles },
       { href: '/admin/complaints', label: 'Complaints & Reviews', icon: ShieldAlert },
       { href: '/admin/sos', label: 'SOS Alerts', icon: AlertTriangle },
       { href: '/admin/messages', label: 'Messages', icon: MessageSquare },
@@ -70,7 +81,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <PortalShell expectedRole="CARE_PARTNER" portalLabel="Care Partner Portal" navItems={navItems}>
+    <PortalShell expectedRole="CARE_PARTNER" portalLabel="Sanidhyam Companion Portal" navItems={navItems}>
       {children}
     </PortalShell>
   );
@@ -82,7 +93,11 @@ export function RequesterShell({ children }: { children: React.ReactNode }) {
       { href: '/requester', label: 'Dashboard', icon: LayoutDashboard },
       { href: '/requester/elders', label: 'Elder Profiles', icon: Users },
       { href: '/requester/requests', label: 'Care Requests', icon: ClipboardList },
+      { href: '/requester/plan-billing', label: 'Plan & Billing', icon: CreditCard },
+      { href: '/requester/agreement', label: 'Agreement & Consent', icon: FileSignature },
+      { href: '/requester/addons', label: 'Add-Ons & Escorts', icon: Stethoscope },
       { href: '/requester/reports', label: 'Care Reports & Vitals', icon: FileText },
+      { href: '/requester/circles', label: 'Circle & Memory Book', icon: Sparkles },
       { href: '/requester/attendance', label: 'Shift Attendance', icon: CalendarCheck },
       { href: '/requester/incidents', label: 'Incidents & Reviews', icon: ShieldAlert },
       { href: '/requester/complaints', label: 'Complaints & Docs', icon: AlertTriangle },

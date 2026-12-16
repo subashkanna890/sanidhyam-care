@@ -77,7 +77,7 @@ export default function AdminLeavePage() {
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : leaves.length === 0 ? (
-        <EmptyState title="No leave requests" description="Care Partner leave applications appear here." />
+        <EmptyState title="No leave requests" description="Sanidhyam Companion leave applications appear here." />
       ) : (
         <div className="border border-neutral-200 bg-white divide-y divide-neutral-200">
           {leaves.map((l) => (

@@ -6,6 +6,22 @@ import { EmptyState, ErrorState, RequesterShell, TableSkeleton } from '@/compone
 import { Button, Input, Textarea, useToast } from '@/components/ui';
 import { apiFetch } from '@/lib/api';
 
+interface ChecklistRow {
+  id: string;
+  title: string;
+  category: string;
+  status: string;
+  carryOverCount: number;
+}
+
+interface FamilyInviteRow {
+  id: string;
+  fullName: string;
+  email: string;
+  relationship: string;
+  accessLevel: string;
+}
+
 interface ElderRow {
   id: string;
   name: string;
@@ -39,12 +55,33 @@ export default function RequesterEldersPage() {
   const [busy, setBusy] = useState(false);
 
   const [medDrafts, setMedDrafts] = useState<Record<string, { name: string; dosage: string; time: string }>>({});
+  const [checklistsByElder, setChecklistsByElder] = useState<Record<string, ChecklistRow[]>>({});
+  const [invitesByElder, setInvitesByElder] = useState<Record<string, FamilyInviteRow[]>>({});
+  const [taskDrafts, setTaskDrafts] = useState<Record<string, string>>({});
+  const [inviteDrafts, setInviteDrafts] = useState<
+    Record<string, { fullName: string; email: string; relationship: string; accessLevel: 'VIEW_ONLY' | 'VIEW_AND_CHECKLIST' | 'BILLING_SPLIT' }>
+  >({});
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setElders(await apiFetch<ElderRow[]>('/requester/elders'));
+      const list = await apiFetch<ElderRow[]>('/requester/elders');
+      setElders(list);
+      const clMap: Record<string, ChecklistRow[]> = {};
+      const invMap: Record<string, FamilyInviteRow[]> = {};
+      await Promise.all(
+        list.map(async (el) => {
+          const [cl, inv] = await Promise.all([
+            apiFetch<ChecklistRow[]>(`/requester/elders/${el.id}/checklist`).catch(() => []),
+            apiFetch<FamilyInviteRow[]>(`/requester/elders/${el.id}/family-members`).catch(() => []),
+          ]);
+          clMap[el.id] = cl;
+          invMap[el.id] = inv;
+        }),
+      );
+      setChecklistsByElder(clMap);
+      setInvitesByElder(invMap);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load elder profiles.');
     } finally {
@@ -99,7 +136,36 @@ export default function RequesterEldersPage() {
       }),
     });
     setMedDrafts((prev) => ({ ...prev, [elderId]: { name: '', dosage: '', time: '08:30' } }));
-    showToast({ title: 'Medicine Added', description: 'Care Partners will see this in their shift checklist.', tone: 'success' });
+    showToast({ title: 'Medicine Added', description: 'Sanidhyam Companions will see reminder times in their shift checklist.', tone: 'success' });
+    load();
+  };
+
+  const addChecklistTask = async (elderId: string) => {
+    const title = (taskDrafts[elderId] || '').trim();
+    if (title.length < 2) return;
+    await apiFetch(`/requester/elders/${elderId}/checklist`, {
+      method: 'POST',
+      body: JSON.stringify({ title, category: 'FAMILY_TASK' }),
+    });
+    setTaskDrafts((p) => ({ ...p, [elderId]: '' }));
+    showToast({ title: 'Family Checklist Task Added', description: 'Companion will see this during the next visit.', tone: 'success' });
+    load();
+  };
+
+  const deleteChecklistTask = async (id: string) => {
+    await apiFetch(`/requester/checklist/${id}`, { method: 'DELETE' });
+    load();
+  };
+
+  const inviteFamily = async (elderId: string) => {
+    const d = inviteDrafts[elderId];
+    if (!d?.fullName || !d?.email) return;
+    await apiFetch(`/requester/elders/${elderId}/family-members`, {
+      method: 'POST',
+      body: JSON.stringify(d),
+    });
+    setInviteDrafts((p) => ({ ...p, [elderId]: { fullName: '', email: '', relationship: 'Son / Daughter Abroad', accessLevel: 'VIEW_AND_CHECKLIST' } }));
+    showToast({ title: 'Overseas Family Member Invited', tone: 'success' });
     load();
   };
 
@@ -213,6 +279,103 @@ export default function RequesterEldersPage() {
                     />
                     <Button type="button" variant="secondary" onClick={() => addMedicine(elder.id)}>
                       + Add Medicine
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-3 border-t border-neutral-200 pt-4">
+                  <p className="font-semibold text-caption uppercase tracking-wider text-neutral-600">
+                    Family Checklist for Companion Visits ({(checklistsByElder[elder.id] || []).length})
+                  </p>
+                  <div className="divide-y divide-neutral-100">
+                    {(checklistsByElder[elder.id] || []).map((t) => (
+                      <div key={t.id} className="py-2 flex items-center justify-between gap-2 text-caption">
+                        <span>
+                          <strong>{t.title}</strong> · <span className={t.status === 'DONE' ? 'text-emerald-700 font-semibold' : 'text-amber-700'}>{t.status}</span>
+                          {t.carryOverCount > 0 ? ` (Carried over ${t.carryOverCount}x)` : ''}
+                        </span>
+                        <button type="button" onClick={() => deleteChecklistTask(t.id)} className="text-danger-main hover:underline">
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Add small task (e.g. Check bathroom grab bar, organise photo album)"
+                      value={taskDrafts[elder.id] || ''}
+                      onChange={(e) => setTaskDrafts((p) => ({ ...p, [elder.id]: e.target.value }))}
+                    />
+                    <Button type="button" variant="secondary" onClick={() => addChecklistTask(elder.id)}>
+                      + Add Task
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-3 border-t border-neutral-200 pt-4">
+                  <p className="font-semibold text-caption uppercase tracking-wider text-neutral-600">
+                    Overseas Family Access ({(invitesByElder[elder.id] || []).length})
+                  </p>
+                  <div className="flex flex-wrap gap-2 text-caption">
+                    {(invitesByElder[elder.id] || []).map((inv) => (
+                      <span key={inv.id} className="border border-neutral-200 bg-neutral-50 px-2.5 py-1">
+                        {inv.fullName} ({inv.relationship}) · {inv.accessLevel}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <Input
+                      placeholder="Sibling / Child Name"
+                      value={inviteDrafts[elder.id]?.fullName || ''}
+                      onChange={(e) =>
+                        setInviteDrafts((p) => ({
+                          ...p,
+                          [elder.id]: {
+                            fullName: e.target.value,
+                            email: p[elder.id]?.email || '',
+                            relationship: p[elder.id]?.relationship || 'Child Abroad',
+                            accessLevel: p[elder.id]?.accessLevel || 'VIEW_AND_CHECKLIST',
+                          },
+                        }))
+                      }
+                    />
+                    <Input
+                      type="email"
+                      placeholder="Email"
+                      value={inviteDrafts[elder.id]?.email || ''}
+                      onChange={(e) =>
+                        setInviteDrafts((p) => ({
+                          ...p,
+                          [elder.id]: {
+                            fullName: p[elder.id]?.fullName || '',
+                            email: e.target.value,
+                            relationship: p[elder.id]?.relationship || 'Child Abroad',
+                            accessLevel: p[elder.id]?.accessLevel || 'VIEW_AND_CHECKLIST',
+                          },
+                        }))
+                      }
+                    />
+                    <select
+                      value={inviteDrafts[elder.id]?.accessLevel || 'VIEW_AND_CHECKLIST'}
+                      onChange={(e) =>
+                        setInviteDrafts((p) => ({
+                          ...p,
+                          [elder.id]: {
+                            fullName: p[elder.id]?.fullName || '',
+                            email: p[elder.id]?.email || '',
+                            relationship: p[elder.id]?.relationship || 'Child Abroad',
+                            accessLevel: e.target.value as 'VIEW_ONLY' | 'VIEW_AND_CHECKLIST' | 'BILLING_SPLIT',
+                          },
+                        }))
+                      }
+                      className="min-h-[42px] border border-neutral-300 bg-white px-2 text-caption"
+                    >
+                      <option value="VIEW_AND_CHECKLIST">View + Add Checklist</option>
+                      <option value="VIEW_ONLY">View Reports Only</option>
+                      <option value="BILLING_SPLIT">Sibling Billing Split</option>
+                    </select>
+                    <Button type="button" variant="secondary" onClick={() => inviteFamily(elder.id)}>
+                      Invite Family Member
                     </Button>
                   </div>
                 </div>

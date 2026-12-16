@@ -109,7 +109,7 @@ export default function AdminAttendancePage() {
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : rows.length === 0 ? (
-        <EmptyState title="No shift attendance records" description="Attendance appears as Care Partners check in on scheduled shifts." />
+        <EmptyState title="No shift attendance records" description="Attendance appears as Sanidhyam Companions check in on scheduled shifts." />
       ) : (
         <div className="border border-neutral-200 bg-white divide-y divide-neutral-200">
           {rows.map((s) => {

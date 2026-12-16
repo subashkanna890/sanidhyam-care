@@ -56,9 +56,9 @@ export default function PartnerDashboardPage() {
   return (
     <PartnerShell>
       <div>
-        <h1 className="font-display text-h3 font-light">Care Partner Dashboard</h1>
+        <h1 className="font-display text-h3 font-light">Sanidhyam Companion Dashboard</h1>
         <p className="text-body text-neutral-600">
-          {data?.profile?.city || 'India'} · Geofence Limit: {data?.settings.geofenceRadiusMeters ?? 100} m · Availability:{' '}
+          {data?.profile?.city || 'Thiruvananthapuram'} · Geofence Limit: {data?.settings.geofenceRadiusMeters ?? 100} m · Availability:{' '}
           {data?.profile?.availabilityStatus || 'AVAILABLE'}
         </p>
       </div>
@@ -90,8 +90,8 @@ export default function PartnerDashboardPage() {
             />
             <StatCard
               label="Care Rating"
-              value={`${data.profile?.ratingAvg ?? 0} ★`}
-              delta="Verified Care Partner"
+              value={`${data.profile?.ratingAvg ?? 0}/10`}
+              delta="Verified Sanidhyam Companion"
               icon={<FileText className="h-5 w-5 text-primary-700" />}
             />
           </div>

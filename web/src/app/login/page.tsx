@@ -119,7 +119,7 @@ export default function LoginPage() {
           <div className="space-y-2 text-left">
             <h1 className="font-display text-h3 font-light text-neutral-950">Sign in to {brand.name}</h1>
             <p className="text-body font-light text-neutral-600">
-              Care Requester, Care Partner, and Admin access.
+              Care Requester, Sanidhyam Companion, and Admin access.
             </p>
           </div>
 

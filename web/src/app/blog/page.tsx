@@ -13,7 +13,7 @@ export default function BlogPage() {
               Senior Care Insights & Family Guides
             </h1>
             <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
-              Practical advice on senior fall prevention, dementia routines, and post-stroke home recovery.
+              Practical advice on senior fall prevention, daily companionship routines, and family care oversight.
             </p>
           </div>
         </section>

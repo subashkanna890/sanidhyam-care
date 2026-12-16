@@ -61,6 +61,7 @@ function PartnerCheckInContent() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -148,6 +149,26 @@ function PartnerCheckInContent() {
       load();
     } catch (err) {
       showToast({ title: 'Check-Out Blocked', description: err instanceof Error ? err.message : 'Failed', tone: 'danger' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSafetyLeave = async (reason: string) => {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/partner/shifts/${selected.id}/leave-visit-safety`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      });
+      showToast({
+        title: 'Safety Exit Logged (Zero Penalty)',
+        description: 'Operations Manager has been alerted immediately. Your standing is unaffected.',
+        tone: 'warning',
+      });
+      setSafetyOpen(false);
+      load();
     } finally {
       setBusy(false);
     }
@@ -248,6 +269,11 @@ function PartnerCheckInContent() {
                   </Button>
                 </>
               )}
+              {selected && (
+                <Button variant="danger" onClick={() => setSafetyOpen(true)} disabled={busy}>
+                  Leave This Visit (Safety Exit)
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -262,6 +288,18 @@ function PartnerCheckInContent() {
         loading={busy}
         onCancel={() => setManualOpen(false)}
         onConfirm={handleManualRequest}
+      />
+
+      <ConfirmDialog
+        open={safetyOpen}
+        title="Leave This Visit Safely (Zero Penalty)"
+        description="If you feel unsafe or uncomfortable during a home visit, leave immediately. Operations Manager will be notified and this will never affect your standing."
+        confirmLabel="Confirm Safe Exit"
+        tone="danger"
+        requireReason
+        loading={busy}
+        onCancel={() => setSafetyOpen(false)}
+        onConfirm={handleSafetyLeave}
       />
     </PartnerShell>
   );

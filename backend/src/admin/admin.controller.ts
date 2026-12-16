@@ -15,8 +15,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
+import { AdminSubRole, Role } from '@prisma/client';
 import { Request, Response } from 'express';
+import { AdminSubRoles } from '../auth/admin-subroles.decorator';
+import { AdminSubRolesGuard } from '../auth/admin-subroles.guard';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -42,6 +44,7 @@ import {
   UpdateEnquiryDto,
   UpdatePartnerAdminDto,
   UpdatePlatformSettingsDto,
+  UpdateAdminSubRoleDto,
   UpsertBlogDto,
   UpsertFaqDto,
   UpsertLeaveTypeDto,
@@ -484,8 +487,28 @@ export class AdminController {
   }
 
   @Post('users/admin')
+  @UseGuards(AdminSubRolesGuard)
+  @AdminSubRoles(AdminSubRole.SUPER_ADMIN)
   createAdmin(@Req() req: Request & { user: { id: string } }, @Body() dto: CreateAdminUserDto) {
     return this.ops.createAdminAccount(req.user.id, dto);
+  }
+
+  @Get('users/admin')
+  @UseGuards(AdminSubRolesGuard)
+  @AdminSubRoles(AdminSubRole.SUPER_ADMIN, AdminSubRole.OPERATIONS_MANAGER)
+  listAdmins() {
+    return this.ops.listAdminAccounts();
+  }
+
+  @Patch('users/admin/:id/sub-role')
+  @UseGuards(AdminSubRolesGuard)
+  @AdminSubRoles(AdminSubRole.SUPER_ADMIN)
+  updateAdminSubRole(
+    @Param('id') id: string,
+    @Body() dto: UpdateAdminSubRoleDto,
+    @Req() req: Request & { user: { id: string } },
+  ) {
+    return this.ops.updateAdminSubRole(id, dto.adminSubRole, req.user.id);
   }
 
   @Get('audit-logs')

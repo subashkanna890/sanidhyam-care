@@ -63,7 +63,7 @@ export default function SignupPage() {
       });
       setSubmittedEmail(values.email.trim().toLowerCase());
       showToast({
-        title: `Account submitted (${role === 'CARE_REQUESTER' ? 'Care Requester' : 'Care Partner'})`,
+        title: `Account submitted (${role === 'CARE_REQUESTER' ? 'Care Requester' : 'Sanidhyam Companion'})`,
         description: res.message,
         tone: 'success',
       });
@@ -132,7 +132,7 @@ export default function SignupPage() {
                   </h2>
                   <p className="text-body text-neutral-700">
                     Our team will verify <strong>{submittedEmail}</strong> shortly. Once an admin approves your account,
-                    you can sign in directly to your {role === 'CARE_PARTNER' ? 'Care Partner' : 'Care Requester'}{' '}
+                    you can sign in directly to your {role === 'CARE_PARTNER' ? 'Sanidhyam Companion' : 'Care Requester'}{' '}
                     portal.
                   </p>
                 </div>
@@ -173,7 +173,7 @@ export default function SignupPage() {
                   )}
                 >
                   <ShieldCheck className="h-5 w-5 text-primary-700" />
-                  <span className="font-display text-h6 font-semibold">I want to work as a Care Partner</span>
+                  <span className="font-display text-h6 font-semibold">I want to work as a Sanidhyam Companion</span>
                   <span className="text-caption text-neutral-600">Pending admin verification</span>
                 </button>
               </div>
@@ -216,7 +216,7 @@ export default function SignupPage() {
                   {...register('password')}
                 />
                 <Button type="submit" className="w-full" size="lg" loading={isSubmitting} rightIcon={<ArrowRight className="h-5 w-5" />}>
-                  {role === 'CARE_REQUESTER' ? 'Create Care Requester Account' : 'Apply as Care Partner'}
+                  {role === 'CARE_REQUESTER' ? 'Create Care Requester Account' : 'Apply as Sanidhyam Companion'}
                 </Button>
               </form>
             </>

@@ -40,7 +40,7 @@ export default function AdminMessagesPage() {
       <div>
         <h1 className="font-display text-h3 font-light">Messages & Broadcasts</h1>
         <p className="text-body text-neutral-600">
-          Direct coordinator inbox across families and Care Partners, plus platform-wide announcements.
+          Direct coordinator inbox across families and Sanidhyam Companions, plus platform-wide announcements.
         </p>
       </div>
 
@@ -56,7 +56,7 @@ export default function AdminMessagesPage() {
             className="min-h-[48px] border border-neutral-300 bg-white px-3 text-body"
           >
             <option value="ALL">All Verified Users</option>
-            <option value="CARE_PARTNER">All Care Partners</option>
+            <option value="CARE_PARTNER">All Sanidhyam Companions</option>
             <option value="CARE_REQUESTER">All Care Requesters</option>
           </select>
           <div className="sm:col-span-2">

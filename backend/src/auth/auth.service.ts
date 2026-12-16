@@ -110,7 +110,15 @@ export class AuthService {
   }
 
   private async issueSession(
-    user: { id: string; fullName: string; email: string; phone: string | null; role: Role; status: AccountStatus },
+    user: {
+      id: string;
+      fullName: string;
+      email: string;
+      phone: string | null;
+      role: Role;
+      adminSubRole?: string | null;
+      status: AccountStatus;
+    },
     res: Response,
     isHttps: boolean,
     rememberMe = false,
@@ -151,6 +159,7 @@ export class AuthService {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        adminSubRole: user.role === Role.ADMIN ? user.adminSubRole || 'SUPER_ADMIN' : null,
         status: user.status,
       },
       expiresInSec: accessTtlSec,
@@ -311,7 +320,7 @@ export class AuthService {
       await this.prisma.notification.createMany({
         data: admins.map((admin) => ({
           userId: admin.id,
-          title: `New ${user.role === Role.CARE_PARTNER ? 'Care Partner' : 'Care Requester'} signup`,
+          title: `New ${user.role === Role.CARE_PARTNER ? 'Sanidhyam Companion' : 'Care Requester'} signup`,
           body: `${user.fullName} (${user.email}) is waiting for verification.`,
         })),
       });

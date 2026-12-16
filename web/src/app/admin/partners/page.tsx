@@ -22,6 +22,13 @@ interface PartnerRow {
     serviceRadiusKm: number;
     monthlyRateInr: number;
     availabilityStatus: string;
+    collegeName?: string | null;
+    courseYear?: string | null;
+    supervisedVisitsCount?: number;
+    nurseSignOffAt?: string | null;
+    codeOfConductAcceptedAt?: string | null;
+    daylightOnly?: boolean;
+    trainingNotes?: string | null;
   } | null;
   _count: { assignmentsAsPartner: number; attendances: number; complaintsAgainst: number; leaveRequests: number };
 }
@@ -41,6 +48,11 @@ export default function AdminPartnersPage() {
   const [editCity, setEditCity] = useState('');
   const [editRate, setEditRate] = useState('');
   const [editRadius, setEditRadius] = useState('');
+  const [collegeName, setCollegeName] = useState('');
+  const [courseYear, setCourseYear] = useState('');
+  const [supervisedVisits, setSupervisedVisits] = useState('0');
+  const [daylightOnly, setDaylightOnly] = useState(true);
+  const [trainingNotes, setTrainingNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -67,6 +79,11 @@ export default function AdminPartnersPage() {
       setEditCity(d.partnerProfile?.city || '');
       setEditRate(String(d.partnerProfile?.monthlyRateInr || 18000));
       setEditRadius(String(d.partnerProfile?.serviceRadiusKm || 15));
+      setCollegeName(d.partnerProfile?.collegeName || '');
+      setCourseYear(d.partnerProfile?.courseYear || '');
+      setSupervisedVisits(String(d.partnerProfile?.supervisedVisitsCount ?? 0));
+      setDaylightOnly(Boolean(d.partnerProfile?.daylightOnly ?? true));
+      setTrainingNotes(d.partnerProfile?.trainingNotes || '');
     } catch (err) {
       showToast({ title: 'Could not load profile', description: err instanceof Error ? err.message : 'Error', tone: 'danger' });
     }
@@ -106,9 +123,9 @@ export default function AdminPartnersPage() {
   return (
     <AdminShell>
       <div>
-        <h1 className="font-display text-h3 font-light">Care Partners Directory</h1>
+        <h1 className="font-display text-h3 font-light">Sanidhyam Companions Directory</h1>
         <p className="text-body text-neutral-600">
-          Inspect Care Partner profiles, expiring documents, service radius, client load, ratings, and account standing.
+          Inspect Sanidhyam Companion profiles, expiring documents, service radius, client load, satisfaction scores, and account standing.
         </p>
       </div>
 
@@ -117,7 +134,7 @@ export default function AdminPartnersPage() {
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : partners.length === 0 ? (
-        <EmptyState title="No Care Partners registered" description="Signed-up partners appear here." />
+        <EmptyState title="No Sanidhyam Companions registered" description="Signed-up companions appear here." />
       ) : (
         <div className="border border-neutral-200 bg-white divide-y divide-neutral-200">
           {partners.map((p) => (
@@ -165,6 +182,79 @@ export default function AdminPartnersPage() {
                 <Button type="submit" loading={saving}>Save Changes</Button>
               </div>
             </form>
+
+            <div className="border border-neutral-200 bg-white p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold text-neutral-950">Nursing Training, Supervised Visits & Supervising Nurse Sign-Off</h3>
+                <StatusBadge status={detail.partnerProfile?.nurseSignOffAt ? 'VERIFIED' : 'PENDING_VERIFICATION'} />
+              </div>
+              <p className="text-caption text-neutral-600">
+                Code of Conduct: <strong>{detail.partnerProfile?.codeOfConductAcceptedAt ? 'Signed' : 'Pending'}</strong> · Nurse Sign-Off:{' '}
+                <strong>{detail.partnerProfile?.nurseSignOffAt ? new Date(detail.partnerProfile.nurseSignOffAt).toLocaleDateString('en-IN') : 'Required before solo assignment'}</strong>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <Input label="Nursing College" value={collegeName} onChange={(e) => setCollegeName(e.target.value)} placeholder="e.g. Govt. College of Nursing TVM" />
+                <Input label="Course / Year" value={courseYear} onChange={(e) => setCourseYear(e.target.value)} placeholder="e.g. B.Sc Nursing 3rd Yr" />
+                <Input label="Supervised Visits Done" type="number" min={0} value={supervisedVisits} onChange={(e) => setSupervisedVisits(e.target.value)} />
+              </div>
+              <Input label="Training & Exam Dates / Notes" value={trainingNotes} onChange={(e) => setTrainingNotes(e.target.value)} />
+              <label className="flex items-center gap-2 text-body-sm cursor-pointer">
+                <input type="checkbox" checked={daylightOnly} onChange={(e) => setDaylightOnly(e.target.checked)} className="h-4 w-4 accent-primary-700" />
+                <span>Enforce daylight-only visits safety rule (under 6 PM finish)</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={saving}
+                  onClick={async () => {
+                    await apiFetch(`/admin/partners/${detail.id}/nurse-signoff`, {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        collegeName,
+                        courseYear,
+                        supervisedVisitsCount: Number(supervisedVisits) || 0,
+                        daylightOnly,
+                        trainingNotes,
+                        trainingCompleted: true,
+                        grantSignOff: false,
+                      }),
+                    });
+                    showToast({ title: 'Training Details Updated', tone: 'success' });
+                    openDetail(detail.id);
+                  }}
+                >
+                  Save Training Record
+                </Button>
+                <Button
+                  type="button"
+                  loading={saving}
+                  onClick={async () => {
+                    try {
+                      await apiFetch(`/admin/partners/${detail.id}/nurse-signoff`, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          collegeName,
+                          courseYear,
+                          supervisedVisitsCount: Number(supervisedVisits) || 0,
+                          daylightOnly,
+                          trainingNotes,
+                          trainingCompleted: true,
+                          grantSignOff: true,
+                        }),
+                      });
+                      showToast({ title: 'Supervising Nurse Sign-Off Granted', tone: 'success' });
+                      openDetail(detail.id);
+                      load();
+                    } catch (err) {
+                      showToast({ title: 'Sign-Off Blocked', description: err instanceof Error ? err.message : 'Requires >= 2 supervised visits and Supervising Nurse role', tone: 'danger' });
+                    }
+                  }}
+                >
+                  Grant Nurse Sign-Off (Requires 2 Visits)
+                </Button>
+              </div>
+            </div>
 
             <div>
               <h3 className="font-semibold mb-2">Documents ({detail.documentsOwned.length})</h3>

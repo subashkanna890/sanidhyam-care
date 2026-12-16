@@ -30,18 +30,22 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
                   { label: service.title },
                 ]}
               />
-              <Badge tone="primary">{service.partnerCount} Verified Care Partners</Badge>
+              <Badge tone="primary">Thiruvananthapuram Pilot · Supervised by Sanidhyam Nurse</Badge>
               <h1 className="font-display text-h1 sm:text-display font-extralight text-white">{service.title}</h1>
               <p className="text-body-lg font-light text-neutral-300 max-w-[65ch] leading-relaxed">{service.fullDesc}</p>
               <div className="flex flex-wrap gap-8 pt-2">
                 <div>
-                  <span className="block text-caption text-neutral-400">Monthly plans from</span>
-                  <span className="font-display text-h3 font-light text-white">{formatInr(service.startingMonthlyInr)}/mo</span>
+                  <span className="block text-caption text-neutral-400">Plan / Service pricing</span>
+                  <span className="font-display text-h3 font-light text-white">
+                    {service.startingMonthlyInr === 0 ? 'Included Free' : `${formatInr(service.startingMonthlyInr)}`}
+                  </span>
                 </div>
-                <div>
-                  <span className="block text-caption text-neutral-400">Hourly support from</span>
-                  <span className="font-display text-h3 font-light text-white">{formatInr(service.startingHourlyInr)}/hr</span>
-                </div>
+                {service.startingHourlyInr > 0 && (
+                  <div>
+                    <span className="block text-caption text-neutral-400">Per-visit / add-on baseline</span>
+                    <span className="font-display text-h3 font-light text-white">{formatInr(service.startingHourlyInr)}</span>
+                  </div>
+                )}
               </div>
               <div className="flex flex-wrap gap-4 pt-3">
                 <Link

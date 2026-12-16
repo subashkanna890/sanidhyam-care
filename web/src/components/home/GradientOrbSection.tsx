@@ -19,11 +19,11 @@ export function GradientOrbSection() {
             Admin-Verified Matching
           </p>
           <h2 className="font-display text-[clamp(36px,5.2vw,76px)] font-extralight leading-[1.1] tracking-[-0.02em] text-white">
-            Find the right Care Partner for your parents
+            Find the right Sanidhyam Companion for your parents
           </h2>
           <p className="mx-auto max-w-xl text-[16px] sm:text-body-lg font-normal text-[#BDBDBD] leading-[1.6]">
-            Share your parent’s health summary, daily routine, and home location. Our Sanidhyam coordinator verifies and
-            assigns a matched Care Partner for you.
+            Our Operations Manager meets your family on video call, checks home safety in Thiruvananthapuram, and
+            matches a nearby, nurse-signed-off companion.
           </p>
           <div className="pt-4">
             <Link

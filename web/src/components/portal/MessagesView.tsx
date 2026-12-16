@@ -131,7 +131,7 @@ export function MessagesView() {
     return (
       <EmptyState
         title="No active conversations yet"
-        description="Conversations unlock automatically between families and Care Partners once an assignment is accepted, or with an Admin coordinator."
+        description="Conversations unlock automatically between families and Sanidhyam Companions once an assignment is accepted, or with an Admin coordinator."
       />
     );
   }

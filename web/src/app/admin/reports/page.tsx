@@ -71,7 +71,7 @@ export default function AdminReportsPage() {
       <div>
         <h1 className="font-display text-h3 font-light">Care Logs & Incidents</h1>
         <p className="text-body text-neutral-600">
-          Review daily Care Partner logs, elder vitals, and abnormal-vitals / fall incident escalations.
+          Review daily Sanidhyam Companion visit logs, elder vitals, and abnormal-vitals / fall incident escalations.
         </p>
       </div>
 

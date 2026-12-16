@@ -59,6 +59,7 @@ export class JwtAuthGuard implements CanActivate {
         email: true,
         phone: true,
         role: true,
+        adminSubRole: true,
         status: true,
         rejectionReason: true,
         infoRequestNote: true,

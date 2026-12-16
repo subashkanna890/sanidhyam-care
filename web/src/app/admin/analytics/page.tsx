@@ -107,15 +107,15 @@ export default function AdminAnalyticsPage() {
           </div>
 
           <section className="border border-neutral-200 bg-white p-6 space-y-3">
-            <h2 className="font-display text-h5 font-semibold">Care Partner Performance</h2>
+            <h2 className="font-display text-h5 font-semibold">Sanidhyam Companion Performance</h2>
             <div className="divide-y divide-neutral-200">
               {data.partnerPerformance.map((p) => (
                 <div key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-body">
                   <span>
-                    <strong>{p.fullName}</strong> ({p.partnerProfile?.city || 'India'})
+                    <strong>{p.fullName}</strong> ({p.partnerProfile?.city || 'Thiruvananthapuram'})
                   </span>
                   <span className="text-caption text-neutral-600">
-                    {p.partnerProfile?.ratingAvg || 0} ★ · {p._count.shiftsAsPartner} shifts · {p._count.reviewsReceived}{' '}
+                    {p.partnerProfile?.ratingAvg || 0}/10 · {p._count.shiftsAsPartner} shifts · {p._count.reviewsReceived}{' '}
                     reviews
                   </span>
                 </div>

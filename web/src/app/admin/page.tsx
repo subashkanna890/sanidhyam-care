@@ -20,6 +20,26 @@ import {
 import { Button, StatCard, useToast } from '@/components/ui';
 import { apiFetch } from '@/lib/api';
 
+interface PilotKpisPayload {
+  pilotDistrict: string;
+  breakEvenTargetFamilies: number;
+  activeFamilies: number;
+  familiesGapToBreakEven: number;
+  mrrInr: number;
+  planMix: Record<string, number>;
+  renewalRatePct: number;
+  renewalGoalPct: number;
+  onTimeVisitPct: number;
+  onTimeGoalPct: number;
+  avgFamilyScoreOutOf10: number;
+  familyScoreGoalOutOf10: number;
+  companionRetentionPct: number;
+  companionRetentionGoalPct: number;
+  seriousSafetyIncidents: number;
+  safetyGoal: number;
+  publishedWeeklyReports: number;
+}
+
 interface OverviewPayload {
   kpis: {
     pendingVerifications: number;
@@ -72,6 +92,7 @@ function AdminOverviewContent() {
   const { showToast } = useToast();
 
   const [data, setData] = useState<OverviewPayload | null>(null);
+  const [pilotKpis, setPilotKpis] = useState<PilotKpisPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,8 +109,12 @@ function AdminOverviewContent() {
     setError(null);
     setLoading(true);
     try {
-      const res = await apiFetch<OverviewPayload>('/admin/overview');
+      const [res, kpi] = await Promise.all([
+        apiFetch<OverviewPayload>('/admin/overview'),
+        apiFetch<PilotKpisPayload>('/admin/pilot-kpis').catch(() => null),
+      ]);
       setData(res);
+      setPilotKpis(kpi);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load overview.');
     } finally {
@@ -161,6 +186,62 @@ function AdminOverviewContent() {
             />
           </div>
 
+          {pilotKpis && (
+            <section className="border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-h5 font-semibold">
+                    {pilotKpis.pilotDistrict} Pilot KPI Scorecard vs Report Goals
+                  </h2>
+                  <p className="text-caption text-neutral-600">
+                    Active Families: <strong>{pilotKpis.activeFamilies}</strong> / Break-even target{' '}
+                    <strong>{pilotKpis.breakEvenTargetFamilies}</strong> ({pilotKpis.familiesGapToBreakEven} remaining) · Est. MRR:{' '}
+                    <strong>₹{pilotKpis.mrrInr.toLocaleString('en-IN')}</strong> · Weekly Nurse Reports:{' '}
+                    <strong>{pilotKpis.publishedWeeklyReports}</strong>
+                  </p>
+                </div>
+                <Link href="/admin/settings" className="text-caption font-semibold text-primary-700 hover:underline">
+                  Edit Break-Even Target →
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-body-sm">
+                <div className="border border-neutral-200 bg-neutral-50 p-3">
+                  <p className="text-caption text-neutral-500">90-Day Renewal Rate</p>
+                  <p className="font-display text-h4">{pilotKpis.renewalRatePct}%</p>
+                  <p className="text-caption text-primary-700">Goal: ≥ {pilotKpis.renewalGoalPct}%</p>
+                </div>
+                <div className="border border-neutral-200 bg-neutral-50 p-3">
+                  <p className="text-caption text-neutral-500">On-Time Visits</p>
+                  <p className="font-display text-h4">{pilotKpis.onTimeVisitPct}%</p>
+                  <p className="text-caption text-primary-700">Goal: ≥ {pilotKpis.onTimeGoalPct}%</p>
+                </div>
+                <div className="border border-neutral-200 bg-neutral-50 p-3">
+                  <p className="text-caption text-neutral-500">Family Satisfaction</p>
+                  <p className="font-display text-h4">{pilotKpis.avgFamilyScoreOutOf10}/10</p>
+                  <p className="text-caption text-primary-700">Goal: ≥ {pilotKpis.familyScoreGoalOutOf10}/10</p>
+                </div>
+                <div className="border border-neutral-200 bg-neutral-50 p-3">
+                  <p className="text-caption text-neutral-500">Companion Retention</p>
+                  <p className="font-display text-h4">{pilotKpis.companionRetentionPct}%</p>
+                  <p className="text-caption text-primary-700">Goal: ≥ {pilotKpis.companionRetentionGoalPct}%</p>
+                </div>
+                <div className="border border-neutral-200 bg-neutral-50 p-3">
+                  <p className="text-caption text-neutral-500">Serious Incidents</p>
+                  <p className="font-display text-h4">{pilotKpis.seriousSafetyIncidents}</p>
+                  <p className="text-caption text-primary-700">Goal: {pilotKpis.safetyGoal}</p>
+                </div>
+              </div>
+              {Object.keys(pilotKpis.planMix).length > 0 && (
+                <p className="text-caption text-neutral-600">
+                  Plan Mix:{' '}
+                  {Object.entries(pilotKpis.planMix)
+                    .map(([code, cnt]) => `${code}: ${cnt}`)
+                    .join(' · ')}
+                </p>
+              )}
+            </section>
+          )}
+
           {/* Analytics Bars */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <section className="lg:col-span-7 border border-neutral-200 bg-white p-6 space-y-4">
@@ -194,11 +275,11 @@ function AdminOverviewContent() {
                   </p>
                 </div>
                 <div className="border border-neutral-200 p-4">
-                  <p className="text-caption text-neutral-500">Average Rating</p>
+                  <p className="text-caption text-neutral-500">Family Satisfaction</p>
                   <p className="font-display text-h3 font-semibold text-secondary-700">
-                    {data.extraKpis.averageRating} ★
+                    {data.extraKpis.averageRating}/10
                   </p>
-                  <p className="text-caption text-neutral-600">{data.extraKpis.totalReviews} family review(s)</p>
+                  <p className="text-caption text-neutral-600">{data.extraKpis.totalReviews} family score(s)</p>
                 </div>
               </div>
             </section>

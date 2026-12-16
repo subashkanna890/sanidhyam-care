@@ -8,17 +8,15 @@ import { Badge, Button, Input, Textarea, useToast } from '@/components/ui';
 import { apiFetch } from '@/lib/api';
 
 const SERVICE_OPTIONS = [
-  'Elderly Companionship',
-  'Personal Care & Hygiene',
-  'Mobility & Fall Prevention',
-  'Medication Reminders',
-  'Home Nursing Support',
-  'Dementia & Alzheimer Care',
-  'Post-Surgery Recovery Care',
-  'Night Attendant',
-  'Physiotherapy Assistance',
-  'Meal Preparation & Feeding Help',
-  'Palliative & Comfort Care',
+  'Companion Visits (Plan 1)',
+  'Customisable Care (Plan 2)',
+  'Home Nurse Assistance — Day Shift (Plan 3)',
+  'Home Nurse Assistance — Live-In (Plan 3)',
+  'Emergency Hospital Escort',
+  'Doctor Appointment Escort',
+  'Festival or Birthday Visit',
+  'Sanidhyam Circle',
+  'Hospital-to-Home Pack',
 ];
 
 interface ElderOpt {
@@ -49,7 +47,7 @@ export default function RequesterRequestsPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [elderProfileId, setElderProfileId] = useState('');
   const [title, setTitle] = useState('');
-  const [services, setServices] = useState<string[]>(['Elderly Companionship']);
+  const [services, setServices] = useState<string[]>(['Companion Visits (Plan 1)']);
   const [city, setCity] = useState('Thiruvananthapuram');
   const [urgency, setUrgency] = useState('NORMAL');
   const [scheduleType, setScheduleType] = useState('Full-Time Day Shift (9 AM – 6 PM)');
@@ -126,7 +124,7 @@ export default function RequesterRequestsPage() {
       setStep(1);
       showToast({
         title: isDraft ? 'Saved as Draft' : 'Care Request Submitted',
-        description: isDraft ? 'Finish anytime.' : 'Admin coordinator will match a verified Care Partner.',
+        description: isDraft ? 'Finish anytime.' : 'Admin coordinator will match a verified Sanidhyam Companion.',
         tone: 'success',
       });
       load();
@@ -289,7 +287,7 @@ export default function RequesterRequestsPage() {
                   {r.isDraft && <Badge tone="neutral">DRAFT</Badge>}
                 </div>
                 <p className="text-caption text-neutral-600">
-                  {r.city} · {r.scheduleType} · Care Partner: {r.assignedPartner?.fullName || 'Pending Coordinator Match'}
+                  {r.city} · {r.scheduleType} · Sanidhyam Companion: {r.assignedPartner?.fullName || 'Pending Coordinator Match'}
                 </p>
               </div>
               <Link

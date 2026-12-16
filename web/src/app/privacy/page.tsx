@@ -16,25 +16,38 @@ export default function PrivacyPage() {
             <h2 className="font-display text-h4 font-normal text-neutral-950">1. Elder Medical & Home Address Privacy</h2>
             <p>
               Elder health conditions, medication schedules, allergies, and exact pinned home coordinates are encrypted
-              and visible strictly to the Care Requester, Sanidhyam coordinators, and the assigned Care Partner.
+              and visible strictly to the Care Requester, Sanidhyam coordinators, and the assigned Sanidhyam Companion.
             </p>
           </section>
           <section className="space-y-2">
             <h2 className="font-display text-h4 font-normal text-neutral-950">2. Geofenced Attendance Data</h2>
             <p>
-              Care Partner GPS check-in coordinates, accuracy, and distance from the pinned service home are logged
+              Sanidhyam Companion GPS check-in coordinates, accuracy, and distance from the pinned service home are logged
               strictly during shift check-in and check-out to verify punctual elder care arrival.
             </p>
           </section>
           <section className="space-y-2">
             <h2 className="font-display text-h4 font-normal text-neutral-950">3. Identity & Police Verification Documents</h2>
             <p>
-              Care Partner Aadhaar IDs, nursing certificates, and police clearance records are used solely for
+              Sanidhyam Companion Aadhaar IDs, training certificates, and police clearance records are used solely for
               background verification and compliance audits. Contact{' '}
               <a href={`mailto:${brand.supportEmail}`} className="text-primary-700 underline">
                 {brand.supportEmail}
               </a>{' '}
               for data export or deletion.
+            </p>
+          </section>
+          <section className="space-y-3">
+            <h2 className="font-display text-h4 font-normal text-neutral-950">4. India DPDP Act Rights & Consent Controls</h2>
+            <p>
+              Sanidhyam records separate, revocable permissions per senior citizen for photos, weekly summary voice notes,
+              Yearly Memory Book entries, and overseas family sharing. Phase 1 operates with zero stored visit audio
+              recordings and zero automated AI chat/analysis tools. Verified accounts can download a complete JSON copy
+              of their personal data or submit a deletion request from Portal Settings.
+            </p>
+            <p className="border border-amber-300 bg-amber-50 p-4 text-body-sm text-amber-950">
+              <strong>Legal Notice:</strong> This draft Privacy &amp; Consent Notice aligns with the Digital Personal Data
+              Protection Act and is <em>to be reviewed by our lawyer</em> prior to full commercial launch.
             </p>
           </section>
         </div>

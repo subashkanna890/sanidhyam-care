@@ -39,7 +39,7 @@ export function CarePartnerCard({
       <div className="relative aspect-[4/3] overflow-hidden bg-surface-elevated">
         <Image
           src={partner.avatarUrl}
-          alt={`${partner.name}, senior care partner in ${partner.city}`}
+          alt={`${partner.name}, Sanidhyam Companion in ${partner.city}`}
           fill
           sizes="(max-width: 768px) 100vw, 33vw"
           className="object-cover transition-transform duration-slow group-hover:scale-105"
@@ -86,7 +86,7 @@ export function CarePartnerCard({
         {onSelect && (
           <div className="mt-auto border-t border-border pt-4">
             <Button variant="arrow-link" onClick={() => onSelect(partner.id)}>
-              Assign Care Partner
+              Assign Sanidhyam Companion
             </Button>
           </div>
         )}
@@ -280,7 +280,7 @@ export function ChatComposer({ onSend }: { onSend: (text: string) => void }) {
         type="text"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Write a message to your Care Partner coordinator..."
+        placeholder="Write a message to your Sanidhyam Companion or coordinator..."
         aria-label="Message input"
         className="flex-1 min-h-[48px] rounded-none border border-border bg-bg-subtle px-4 text-body text-text-primary focus:border-primary-700"
       />

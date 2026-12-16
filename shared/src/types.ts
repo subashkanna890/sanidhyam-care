@@ -1,17 +1,15 @@
 export type UserRole = 'ADMIN' | 'CARE_PARTNER' | 'CARE_REQUESTER';
 
 export type ServiceCategorySlug =
-  | 'elderly-companionship'
-  | 'personal-care-hygiene'
-  | 'mobility-fall-prevention'
-  | 'medication-reminders'
-  | 'home-nursing-support'
-  | 'dementia-alzheimers-care'
-  | 'post-surgery-recovery-care'
-  | 'night-attendant'
-  | 'physiotherapy-assistance'
-  | 'meal-preparation-feeding'
-  | 'palliative-comfort-care';
+  | 'companion-visits'
+  | 'customisable-care'
+  | 'home-nurse-assistance'
+  | 'emergency-hospital-escort'
+  | 'doctor-appointment-escort'
+  | 'festival-birthday-visit'
+  | 'sanidhyam-circle'
+  | 'yearly-memory-book'
+  | 'hospital-to-home-pack';
 
 export interface ServiceCategory {
   id: string;
@@ -134,7 +132,7 @@ export interface CareLogEntry {
   mobility: string;
   hygieneCompleted: boolean;
   meals: string;
-  medicinesGiven: { name: string; time: string; given: boolean }[];
+  medicinesGiven: { name: string; time: string; reminded?: boolean; observed?: boolean; given: boolean }[];
   vitals?: { bp?: string; sugar?: string; temp?: string; spo2?: string };
   activities: string[];
   notes: string;
@@ -161,7 +159,7 @@ export interface Testimonial {
   roleLabel: string;
   city: string;
   avatarUrl: string;
-  category: 'Family Story' | 'Care Partner Story';
+  category: 'Family Story' | 'Companion Story';
 }
 
 export interface BlogPost {
@@ -180,7 +178,7 @@ export interface BlogPost {
 
 export interface FaqItem {
   id: string;
-  category: 'Care Requesters' | 'Care Partners' | 'Safety & Verification' | 'Attendance & Care Logs';
+  category: 'Care Requesters' | 'Sanidhyam Companions' | 'Safety & Verification' | 'Attendance & Care Logs';
   question: string;
   answer: string;
 }

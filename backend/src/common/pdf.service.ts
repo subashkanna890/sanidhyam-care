@@ -15,7 +15,7 @@ export async function buildSimplePdf(
     // Brand header bar
     doc.rect(0, 0, doc.page.width, 76).fill('#13463F');
     doc.fillColor('#FFFFFF').fontSize(20).font('Helvetica-Bold').text('Sanidhyam', 48, 22);
-    doc.fillColor('#F6B444').fontSize(10).font('Helvetica').text('The Presence · Old-Age Home Care', 48, 48);
+    doc.fillColor('#F6B444').fontSize(10).font('Helvetica').text('The Presence · Thiruvananthapuram Elder Home Care · sanidhyamcare.com', 48, 48);
 
     doc.moveDown(2.2);
     doc.fillColor('#111827').fontSize(18).font('Helvetica-Bold').text(title, 48, 96);

@@ -51,6 +51,8 @@ export default function RequesterComplaintsDocsPage() {
   const [docTitle, setDocTitle] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [concernSubject, setConcernSubject] = useState('');
+  const [concernDetails, setConcernDetails] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -136,9 +138,9 @@ export default function RequesterComplaintsDocsPage() {
   return (
     <RequesterShell>
       <div>
-        <h1 className="font-display text-h3 font-light">Complaints, Partner Change & Documents</h1>
+        <h1 className="font-display text-h3 font-light">Complaints, Companion Change & Documents</h1>
         <p className="text-body text-neutral-600">
-          Request a Care Partner replacement, raise support complaints, and access verified documents.
+          Request a Sanidhyam Companion replacement, raise support complaints, and access verified documents.
         </p>
       </div>
 
@@ -235,7 +237,7 @@ export default function RequesterComplaintsDocsPage() {
           <div className="space-y-3">
             <h2 className="font-semibold text-neutral-900">Submitted Tickets ({data.complaints.length})</h2>
             {data.complaints.length === 0 ? (
-              <EmptyState title="No tickets filed" description="Any complaints or Care Partner change requests appear here." />
+              <EmptyState title="No tickets filed" description="Any complaints or Sanidhyam Companion change requests appear here." />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {data.complaints.map((c) => (
@@ -288,11 +290,11 @@ export default function RequesterComplaintsDocsPage() {
 
             <div className="border border-neutral-200 bg-white p-5 space-y-3">
               <h2 className="font-semibold text-neutral-900 flex items-center gap-2">
-                <FileCheck2 className="h-4 w-4 text-emerald-700" /> Assigned Care Partner Verified Docs ({data.partnerDocs.length})
+                <FileCheck2 className="h-4 w-4 text-emerald-700" /> Assigned Companion Verified Docs ({data.partnerDocs.length})
               </h2>
               {data.partnerDocs.length === 0 ? (
                 <p className="text-body-sm text-neutral-500">
-                  Partner police clearance and certificates unlock once your Care Partner accepts the assignment.
+                  Police clearance and training certificates unlock once your Sanidhyam Companion accepts the assignment.
                 </p>
               ) : (
                 data.partnerDocs.map((d) => (
@@ -336,6 +338,44 @@ export default function RequesterComplaintsDocsPage() {
               </div>
             </div>
           )}
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await apiFetch('/concerns', {
+                method: 'POST',
+                body: JSON.stringify({
+                  careRequestId: careRequestId || undefined,
+                  category: 'SAFETY',
+                  subject: concernSubject,
+                  details: concernDetails,
+                }),
+              });
+              setConcernSubject('');
+              setConcernDetails('');
+              showToast({
+                title: 'Confidential Concern Submitted',
+                description: 'Sent directly to the Operations Manager (hidden from the companion).',
+                tone: 'success',
+              });
+            }}
+            className="border border-neutral-900 bg-neutral-50 p-5 space-y-3"
+          >
+            <h2 className="font-semibold text-neutral-950">Report a Private &amp; Confidential Concern (Operations Manager Only)</h2>
+            <p className="text-caption text-neutral-600">
+              Concerns submitted here go directly and confidentially to Sanidhyam&apos;s Operations Manager.
+            </p>
+            <Input label="Subject" value={concernSubject} onChange={(e) => setConcernSubject(e.target.value)} required />
+            <textarea
+              value={concernDetails}
+              onChange={(e) => setConcernDetails(e.target.value)}
+              rows={3}
+              required
+              placeholder="Private safety, boundary, or care quality concern..."
+              className="w-full border border-neutral-300 bg-white p-3 text-body-sm"
+            />
+            <Button type="submit">Send Confidentially to Manager</Button>
+          </form>
         </div>
       )}
     </RequesterShell>

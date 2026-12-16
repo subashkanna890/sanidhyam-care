@@ -10,12 +10,20 @@ export interface PlatformSettings {
   maxClientsPerPartner: number;
   requireCheckInSelfie: boolean;
   billingEnabled: boolean;
+  gstEnabled: boolean;
+  gstRatePct: number;
+  retentionDays: number;
+  breakEvenFamilies: number;
+  cities: string[];
   vitalRanges: VitalThresholds;
   companyProfile: {
     name: string;
     phone: string;
     email: string;
     emergencyPhone: string;
+    domainCom: string;
+    domainIn: string;
+    address: string;
   };
 }
 
@@ -26,13 +34,21 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   graceMinutes: 10,
   maxClientsPerPartner: 2,
   requireCheckInSelfie: false,
-  billingEnabled: false,
+  billingEnabled: true,
+  gstEnabled: false,
+  gstRatePct: 18,
+  retentionDays: 365,
+  breakEvenFamilies: 23,
+  cities: ['Thiruvananthapuram'],
   vitalRanges: DEFAULT_VITAL_THRESHOLDS,
   companyProfile: {
-    name: 'Sanidhyam',
-    phone: '+91 471 245 8900',
-    email: 'care@sanidhyam.in',
-    emergencyPhone: '+91 98470 00108',
+    name: 'Sanidhyam [Care] Private Limited',
+    phone: '[company phone]',
+    email: '[company email]',
+    emergencyPhone: '[company phone]',
+    domainCom: 'sanidhyamcare.com',
+    domainIn: 'sanidhyamcare.in',
+    address: 'Thiruvananthapuram, Kerala',
   },
 };
 
@@ -65,6 +81,15 @@ export class SettingsService {
       billingEnabled: Boolean(
         map.get('billingEnabled') ?? DEFAULT_PLATFORM_SETTINGS.billingEnabled,
       ),
+      gstEnabled: Boolean(map.get('gstEnabled') ?? DEFAULT_PLATFORM_SETTINGS.gstEnabled),
+      gstRatePct: Number(map.get('gstRatePct') ?? DEFAULT_PLATFORM_SETTINGS.gstRatePct),
+      retentionDays: Number(map.get('retentionDays') ?? DEFAULT_PLATFORM_SETTINGS.retentionDays),
+      breakEvenFamilies: Number(
+        map.get('breakEvenFamilies') ?? DEFAULT_PLATFORM_SETTINGS.breakEvenFamilies,
+      ),
+      cities: Array.isArray(map.get('cities'))
+        ? (map.get('cities') as string[])
+        : DEFAULT_PLATFORM_SETTINGS.cities,
       vitalRanges: {
         ...DEFAULT_VITAL_THRESHOLDS,
         ...((map.get('vitalRanges') as Partial<VitalThresholds> | undefined) || {}),

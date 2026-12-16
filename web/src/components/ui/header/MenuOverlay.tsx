@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown, Search, X } from 'lucide-react';
 import { blogPosts, brand, platformStats, serviceCategories } from '@sanidhyam/shared';
+import { usePublicContent } from '@/hooks/usePublicContent';
 import { cn } from '../Button';
 
 type MenuKey = 'services' | 'how-it-works' | 'about' | 'blog' | 'careers' | 'contact';
@@ -26,23 +27,23 @@ const menuItems: MenuItemDef[] = [
 const howItWorksSteps = [
   {
     step: '01',
-    title: 'Submit Care Request',
-    desc: 'Share elder health summary, medicines, services needed, schedule, and pinned home location.',
+    title: 'Intro Call & Home Safety Check',
+    desc: 'Our Operations Manager speaks with family abroad and checks the parent’s home safety before visits.',
   },
   {
     step: '02',
-    title: 'Admin Reviews & Assigns',
-    desc: 'Our Sanidhyam coordinator matches skills, language, and proximity to assign a verified Care Partner.',
+    title: 'First Visit & Permission',
+    desc: 'Nurse or manager introduces the proposed Sanidhyam Companion, agrees the plan, and records photo/voice consent.',
   },
   {
     step: '03',
-    title: 'Partner Accepts & Starts',
-    desc: 'Your assigned Care Partner confirms the visit schedule and reviews elder care instructions.',
+    title: 'Agreement & Backup Match',
+    desc: 'Family signs the Service Agreement & Money Rule, pays first month, and receives primary + backup matches.',
   },
   {
     step: '04',
-    title: 'Track Care & Attendance',
-    desc: 'Monitor geofenced check-ins, daily meal & medicine logs, vitals, and raise requests anytime.',
+    title: 'GPS Visits & Weekly Report',
+    desc: 'Fixed-day visits with GPS check-in, ticked family checklists, weekly nurse update & 90-day review.',
   },
 ];
 
@@ -55,6 +56,11 @@ function MenuPanelContent({
   onNavigate: () => void;
   compact?: boolean;
 }) {
+  const { companyProfile, cities } = usePublicContent();
+  const validPhone = companyProfile.phone && !companyProfile.phone.startsWith('[');
+  const validSos = companyProfile.emergencyPhone && !companyProfile.emergencyPhone.startsWith('[');
+  const validEmail = companyProfile.email && !companyProfile.email.startsWith('[');
+
   const headingClass = compact
     ? 'font-display text-[26px] font-extralight leading-[1.15] tracking-[-0.02em] text-white'
     : 'font-display text-[44px] xl:text-[56px] font-extralight leading-[1.08] tracking-[-0.02em] text-white';
@@ -66,9 +72,9 @@ function MenuPanelContent({
     return (
       <div className={compact ? 'space-y-5' : 'space-y-8'}>
         <div className="space-y-3">
-          {!compact && <h2 className={headingClass}>Our Senior Care Services</h2>}
+          {!compact && <h2 className={headingClass}>Our Services &amp; Plans</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
-            11 dedicated old-age home care services—personally matched and assigned by our care coordinators.
+            Twice-weekly {brand.companionLabel} plans, specialist home add-ons, nurse shifts, escorts &amp; circles.
           </p>
         </div>
 
@@ -90,7 +96,7 @@ function MenuPanelContent({
         </div>
 
         <Link href="/services" onClick={onNavigate} className={ctaClass}>
-          <span>View all 11 services</span>
+          <span>View all plans &amp; services</span>
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
         </Link>
       </div>
@@ -103,7 +109,7 @@ function MenuPanelContent({
         <div className="space-y-3">
           {!compact && <h2 className={headingClass}>How It Works</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
-            Our care coordinators personally review every elder Care Request, assign a verified Care Partner, and monitor
+            Our care coordinators personally review every elder Care Request, assign a verified Sanidhyam Companion, and monitor
             every shift.
           </p>
         </div>
@@ -136,8 +142,8 @@ function MenuPanelContent({
         <div className="space-y-3">
           {!compact && <h2 className={headingClass}>About Sanidhyam</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
-            {brand.name} was built exclusively for senior citizens—giving families peace of mind through admin-assigned
-            Care Partners and live, geofenced daily care reporting.
+            15-family pilot in Thiruvananthapuram launching mid-January 2027—police-verified {brand.companionLabel}s
+            backed by a Supervising Nurse.
           </p>
         </div>
 
@@ -167,7 +173,7 @@ function MenuPanelContent({
         <div className="space-y-3">
           {!compact && <h2 className={headingClass}>Insights</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
-            Practical advice on senior fall prevention, dementia routines, and post-stroke home recovery.
+            Practical guidance on senior home safety checks, companionship, and scam prevention.
           </p>
         </div>
 
@@ -202,20 +208,24 @@ function MenuPanelContent({
     return (
       <div className={compact ? 'space-y-5' : 'space-y-8'}>
         <div className="space-y-3">
-          {!compact && <h2 className={headingClass}>Build a respected career caring for seniors at home.</h2>}
+          {!compact && <h2 className={headingClass}>Become a Sanidhyam Companion.</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
-            Care Partners join free of charge, receive verified shift assignments from our care coordinators, and are
-            supported by clear guidelines and SOS backing.
+            Nursing students and caregivers join free, complete 3-day SOP training &amp; 2 supervised visits, and
+            earn respectfully with strict boundaries.
           </p>
         </div>
 
         <div className="border-t border-white/15 pt-5 text-[15px] text-neutral-300 space-y-1">
-          <p>Locations: Thiruvananthapuram · Kochi · Bengaluru · Chennai</p>
+          <p>Pilot City: {cities.join(', ')}</p>
           <p className="text-[#A8A8A8]">
             Onboarding Desk:{' '}
-            <a href={`tel:${brand.partnerDeskPhone.replace(/\s+/g, '')}`} className="text-white hover:text-secondary-400">
-              {brand.partnerDeskPhone}
-            </a>
+            {validPhone ? (
+              <a href={`tel:${companyProfile.phone.replace(/\s+/g, '')}`} className="text-white hover:text-secondary-400">
+                {companyProfile.phone}
+              </a>
+            ) : (
+              <span>{companyProfile.phone}</span>
+            )}
           </p>
         </div>
 
@@ -230,48 +240,59 @@ function MenuPanelContent({
   return (
     <div className={compact ? 'space-y-5' : 'space-y-8'}>
       <div className="space-y-3">
-        {!compact && <h2 className={headingClass}>Talk to a Sanidhyam Coordinator</h2>}
+        {!compact && <h2 className={headingClass}>Talk to Our Thiruvananthapuram Desk</h2>}
         <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
-          Need help arranging elderly companionship, dementia care, or home nursing for your parents? Send an enquiry and
-          our coordinator will guide you.
+          Need a companion, customisable add-on visits, or home nurse support for your parent? Reach our coordinator.
         </p>
       </div>
 
       <div className={cn('grid gap-6 border-t border-white/15 pt-6 text-[16px]', compact ? 'grid-cols-1' : 'grid-cols-2')}>
         <div className="space-y-1.5">
           <p className="text-[12px] uppercase tracking-[0.18em] text-[#8C8C8C]">Family Helpline</p>
-          <a
-            href={`tel:${brand.supportPhone.replace(/\s+/g, '')}`}
-            className="block text-white hover:text-secondary-400 transition-colors"
-          >
-            {brand.supportPhone}
-          </a>
+          {validPhone ? (
+            <a
+              href={`tel:${companyProfile.phone.replace(/\s+/g, '')}`}
+              className="block text-white hover:text-secondary-400 transition-colors"
+            >
+              {companyProfile.phone}
+            </a>
+          ) : (
+            <span className="block text-neutral-300">{companyProfile.phone}</span>
+          )}
           <p className="text-[13px] text-[#A8A8A8]">8 AM – 9 PM IST</p>
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-[12px] uppercase tracking-[0.18em] text-[#8C8C8C]">24/7 Senior SOS Desk</p>
-          <a
-            href={`tel:${brand.sosPhone.replace(/\s+/g, '')}`}
-            className="block text-secondary-400 hover:text-white transition-colors"
-          >
-            {brand.sosPhone}
-          </a>
+          <p className="text-[12px] uppercase tracking-[0.18em] text-[#8C8C8C]">Senior SOS Desk</p>
+          {validSos ? (
+            <a
+              href={`tel:${companyProfile.emergencyPhone.replace(/\s+/g, '')}`}
+              className="block text-secondary-400 hover:text-white transition-colors"
+            >
+              {companyProfile.emergencyPhone}
+            </a>
+          ) : (
+            <span className="block text-secondary-400">{companyProfile.emergencyPhone}</span>
+          )}
         </div>
 
         <div className="space-y-1.5">
           <p className="text-[12px] uppercase tracking-[0.18em] text-[#8C8C8C]">Email Support</p>
-          <a
-            href={`mailto:${brand.supportEmail}`}
-            className="block text-white hover:text-secondary-400 transition-colors"
-          >
-            {brand.supportEmail}
-          </a>
+          {validEmail ? (
+            <a
+              href={`mailto:${companyProfile.email}`}
+              className="block text-white hover:text-secondary-400 transition-colors"
+            >
+              {companyProfile.email}
+            </a>
+          ) : (
+            <span className="block text-neutral-300">{companyProfile.email}</span>
+          )}
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-[12px] uppercase tracking-[0.18em] text-[#8C8C8C]">Service Hubs</p>
-          <p className="text-neutral-300 text-[15px]">Thiruvananthapuram · Kochi · Bengaluru · Chennai</p>
+          <p className="text-[12px] uppercase tracking-[0.18em] text-[#8C8C8C]">Pilot Location</p>
+          <p className="text-neutral-300 text-[15px]">{cities.join(', ')}</p>
         </div>
       </div>
 

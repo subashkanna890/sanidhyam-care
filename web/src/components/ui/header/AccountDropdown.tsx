@@ -13,7 +13,7 @@ export interface AccountDropdownProps {
 
 function formatRole(role: AuthUser['role']): string {
   if (role === 'ADMIN') return 'Administrator';
-  if (role === 'CARE_PARTNER') return 'Care Partner';
+  if (role === 'CARE_PARTNER') return 'Sanidhyam Companion';
   return 'Care Requester';
 }
 

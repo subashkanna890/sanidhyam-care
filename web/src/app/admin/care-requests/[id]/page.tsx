@@ -49,6 +49,8 @@ interface RequestDetail {
   budgetInr?: number | null;
   requesterUser: { fullName: string; email: string; phone?: string | null };
   assignedPartner?: { id: string; fullName: string; phone?: string | null } | null;
+  backupPartner?: { id: string; fullName: string; phone?: string | null } | null;
+  backupIntroVisitAt?: string | null;
   elderProfile?: {
     name: string;
     age: number;
@@ -84,6 +86,8 @@ export default function AdminCareRequestDetailPage() {
 
   const [reasonModal, setReasonModal] = useState<{ status: 'REJECTED' | 'CANCELLED' | 'PAUSED'; title: string } | null>(null);
   const [assignWarningTarget, setAssignWarningTarget] = useState<Candidate | null>(null);
+  const [backupPartnerId, setBackupPartnerId] = useState('');
+  const [backupIntroAt, setBackupIntroAt] = useState('');
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -319,6 +323,64 @@ export default function AdminCareRequestDetailPage() {
                     </div>
                   );
                 })}
+              </div>
+
+              <div className="border-t border-neutral-200 pt-4 space-y-3">
+                <h3 className="font-semibold text-neutral-950">Backup Companion Assignment & Intro Visit</h3>
+                {req.backupPartner && (
+                  <p className="text-caption text-emerald-700 font-semibold">
+                    Current Backup Companion: {req.backupPartner.fullName}
+                    {req.backupIntroVisitAt ? ` · Intro visit ${new Date(req.backupIntroVisitAt).toLocaleString('en-IN')}` : ''}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-end gap-3">
+                  <select
+                    aria-label="Backup Companion"
+                    value={backupPartnerId}
+                    onChange={(e) => setBackupPartnerId(e.target.value)}
+                    className="min-h-[42px] border border-neutral-300 bg-white px-3 text-body-sm"
+                  >
+                    <option value="">Select Backup Companion...</option>
+                    {candidates
+                      .filter((c) => c.partnerId !== req.assignedPartner?.id)
+                      .map((c) => (
+                        <option key={c.partnerId} value={c.partnerId}>
+                          {c.fullName} ({c.eligible ? 'Eligible' : 'Conflicts'})
+                        </option>
+                      ))}
+                  </select>
+                  <input
+                    type="datetime-local"
+                    value={backupIntroAt}
+                    onChange={(e) => setBackupIntroAt(e.target.value)}
+                    className="min-h-[42px] border border-neutral-300 bg-white px-3 text-caption"
+                  />
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    disabled={!backupPartnerId || busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await apiFetch(`/admin/care-requests/${req.id}/backup-partner`, {
+                          method: 'POST',
+                          body: JSON.stringify({
+                            backupPartnerId,
+                            introVisitAt: backupIntroAt ? new Date(backupIntroAt).toISOString() : undefined,
+                          }),
+                        });
+                        showToast({ title: 'Backup Companion Set', tone: 'success' });
+                        load();
+                      } catch (err) {
+                        showToast({ title: 'Backup Assignment Blocked', description: err instanceof Error ? err.message : 'Error', tone: 'danger' });
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Save Backup Companion
+                  </Button>
+                </div>
               </div>
             </section>
           </div>

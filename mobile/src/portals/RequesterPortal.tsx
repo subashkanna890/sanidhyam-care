@@ -73,9 +73,9 @@ export function RequesterPortal({
       body: JSON.stringify({
         elderProfileId: dash?.elders[0]?.id,
         title: newTitle.trim(),
-        serviceTypes: ['Elderly Companionship'],
+        serviceTypes: ['Companion Visits (Plan 1)'],
         city: newCity.trim(),
-        scheduleType: 'FULL_TIME',
+        scheduleType: 'Companion Visits (2x/week · 3 hrs)',
         serviceAddress: newAddress.trim(),
       }),
     });
@@ -136,7 +136,7 @@ export function RequesterPortal({
                         {new Date(s.date).toLocaleDateString()} · {s.startTime}–{s.endTime}
                       </Text>
                       <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary }}>
-                        Partner: {s.partner?.fullName || 'Assigned'} · {s.status}
+                        Sanidhyam Companion: {s.partner?.fullName || 'Assigned'} · {s.status}
                       </Text>
                     </View>
                   ))
@@ -175,7 +175,7 @@ export function RequesterPortal({
                   <MobileBadge label={r.status} tone={r.status === 'ACTIVE' ? 'success' : 'primary'} />
                   <Text style={{ fontSize: theme.typeScale.h3, fontWeight: '600', marginTop: 6 }}>{r.title}</Text>
                   <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary }}>
-                    {r.city} · Partner: {r.assignedPartner?.fullName || 'Pending Assignment'}
+                    {r.city} · Sanidhyam Companion: {r.assignedPartner?.fullName || 'Pending Assignment'}
                   </Text>
                 </MobileCard>
               ))}

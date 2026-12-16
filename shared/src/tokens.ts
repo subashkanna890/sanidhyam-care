@@ -5,16 +5,29 @@
  * Primary Dark Green #13463F, Amber #F6B444, Tagline Brown #885B10.
  */
 
+export const COMPANION_LABEL = 'Sanidhyam Companion';
+export const DEFAULT_CITY = 'Thiruvananthapuram';
+export const DEFAULT_CITIES = ['Thiruvananthapuram'] as const;
+export const REPORT_DOMAINS = {
+  com: 'sanidhyamcare.com',
+  in: 'sanidhyamcare.in',
+} as const;
+
 export const brand = {
   name: 'Sanidhyam',
   malayalamName: 'സാന്നിധ്യം',
   logoTagline: 'സാന്നിധ്യം · the presence',
   tagline: 'Trusted care for your parents, right at home.',
-  legalName: 'Sanidhyam Home Care Services Pvt. Ltd.',
-  supportPhone: '+91 471 245 8900',
-  sosPhone: '+91 98470 00108',
-  partnerDeskPhone: '+91 484 231 4500',
-  supportEmail: 'care@sanidhyam.in',
+  legalName: 'Sanidhyam [Care] Private Limited (proposed)',
+  supportPhone: '[company phone]',
+  sosPhone: '[company phone]',
+  partnerDeskPhone: '[company phone]',
+  supportEmail: '[company email]',
+  placeholderEmail: 'care@sanidhyamcare.in',
+  domainCom: 'sanidhyamcare.com',
+  domainIn: 'sanidhyamcare.in',
+  companionLabel: COMPANION_LABEL,
+  defaultCity: DEFAULT_CITY,
   currency: 'INR',
   currencySymbol: '₹',
   timezone: 'Asia/Kolkata',

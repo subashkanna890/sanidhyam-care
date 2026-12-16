@@ -16,7 +16,7 @@ export default function AboutPage() {
             </h1>
             <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
               {brand.name} was built exclusively for senior citizens—giving families peace of mind through
-              admin-assigned Care Partners and live, geofenced daily care reporting.
+              admin-assigned Sanidhyam Companions and live, geofenced daily care reporting.
             </p>
           </div>
         </section>
@@ -29,7 +29,7 @@ export default function AboutPage() {
                 Dignified aging at home. Accountable support every day.
               </h2>
               <p className="text-body-lg font-light text-neutral-600">
-                Operating across Thiruvananthapuram, Kochi, Bengaluru, and Chennai, Sanidhyam verifies every Care
+                Starting our 15-family pilot in Thiruvananthapuram from mid-January 2027, Sanidhyam verifies every Sanidhyam Companion in person before any home visit.
                 Partner’s identity, police clearance, and medical training before approving them for home assignments.
               </p>
               <p className="text-body font-light text-neutral-600">
@@ -72,21 +72,21 @@ export default function AboutPage() {
                 <ShieldCheck className="h-7 w-7 text-primary-700" />
                 <h3 className="font-display text-h4 font-normal">Admin-Verified Assignment</h3>
                 <p className="text-body font-light text-neutral-600">
-                  Only admin-approved Care Partners with verified Aadhaar and police clearance receive home care visits.
+                  Only admin-approved Sanidhyam Companions with verified Aadhaar, nursing/care training, and police clearance receive home visits.
                 </p>
               </div>
               <div className="border border-neutral-200 bg-white p-6 space-y-3">
                 <HeartHandshake className="h-7 w-7 text-primary-700" />
                 <h3 className="font-display text-h4 font-normal">100% Old-Age Focus</h3>
                 <p className="text-body font-light text-neutral-600">
-                  Every workflow—vitals charting, dementia care, fall prevention, and medicine logs—is crafted for seniors.
+                  Every workflow—vitals charting, companion checklists, fall prevention, and medicine reminders—is crafted for seniors.
                 </p>
               </div>
               <div className="border border-neutral-200 bg-white p-6 space-y-3">
                 <Users className="h-7 w-7 text-primary-700" />
                 <h3 className="font-display text-h4 font-normal">Local Language Fit</h3>
                 <p className="text-body font-light text-neutral-600">
-                  We match Care Partners fluent in Malayalam, Tamil, Kannada, Hindi, or English for true home comfort.
+                  We match Sanidhyam Companions fluent in Malayalam and English in Thiruvananthapuram for warm, respectful home comfort.
                 </p>
               </div>
             </div>

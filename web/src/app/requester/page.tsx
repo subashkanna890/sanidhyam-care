@@ -80,7 +80,7 @@ export default function RequesterDashboardPage() {
         <div>
           <h1 className="font-display text-h3 font-light">Family Care Overview</h1>
           <p className="text-body text-neutral-600">
-            Track daily elder visits, Care Partner attendance, vitals reports, and open support requests.
+            Track daily elder visits, Sanidhyam Companion attendance, vitals reports, and open support requests.
           </p>
         </div>
         <Link
@@ -128,11 +128,11 @@ export default function RequesterDashboardPage() {
             <section className="border border-neutral-200 bg-white p-6 flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-caption uppercase tracking-wider text-primary-700 font-semibold">
-                  Assigned Verified Care Partner
+                  Assigned Verified Sanidhyam Companion
                 </p>
                 <h2 className="font-display text-h4 font-normal">{activeReq.assignedPartner.fullName}</h2>
                 <p className="text-body text-neutral-600">
-                  {activeReq.title} · {activeReq.assignedPartner.partnerProfile?.ratingAvg || 0} ★
+                  {activeReq.title} · {activeReq.assignedPartner.partnerProfile?.ratingAvg || 0}/10 score
                   {activeReq.assignedPartner.phone ? ` · ${activeReq.assignedPartner.phone}` : ''}
                 </p>
               </div>

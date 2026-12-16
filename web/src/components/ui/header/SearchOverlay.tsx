@@ -198,7 +198,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
                 <div className="py-10 text-center space-y-2">
                   <p className="text-[18px] font-normal text-black">No results found</p>
                   <p className="text-[14px] text-[#6B6B6B]">
-                    Try searching for companionship, dementia care, nursing, or verification.
+                    Try searching for companion visits, nurse assistance, safety check, or verification.
                   </p>
                 </div>
               ) : (

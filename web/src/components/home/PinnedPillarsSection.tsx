@@ -18,26 +18,26 @@ interface Pillar {
 const pillars: Pillar[] = [
   {
     word: 'Care',
-    description: 'Compassionate elderly assistance tailored around dignity, patience, and warm human presence.',
-    href: '/services/elderly-companionship',
+    description: 'Twice-weekly visits by the same Sanidhyam Companion—like a warm, dependable grandchild.',
+    href: '/services/companion-visits',
     visualType: 'rings',
   },
   {
     word: 'Trust',
-    description: 'Every Care Partner passes Aadhaar checks, police clearance, and admin approval before assignment.',
+    description: 'Police-verified nursing students trained, signed off by our nurse, never handling cash or medicines.',
     href: '/how-it-works',
     visualType: 'prism',
   },
   {
     word: 'Comfort',
-    description: 'Familiar home routines, local-language companionship, and personalized dementia & mobility care.',
-    href: '/services/dementia-alzheimers-care',
+    description: 'Tea, cooking, shared recipes, neighborhood Sanidhyam Circles, and a free Yearly Memory Book.',
+    href: '/services/sanidhyam-circle',
     visualType: 'wave',
   },
   {
     word: 'Safety',
-    description: 'Geofenced GPS shift check-ins, daily care & medicine logs, and instant 24/7 SOS escalation.',
-    href: '/services/home-nursing-support',
+    description: 'Home safety checks, GPS check-in/out, weekly nurse reports, and immediate escalation logs.',
+    href: '/services/home-nurse-assistance',
     visualType: 'shield',
   },
 ];

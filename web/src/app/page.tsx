@@ -16,49 +16,40 @@ import { HomeScrollAnimations } from '@/components/home/HomeScrollAnimations';
 
 const rawSlides = [
   {
-    id: 'walking-care',
-    eyebrow: 'Mobility & Senior Support',
-    headline: 'Trusted care for your parents, right at home.',
+    id: 'companion-visits',
+    eyebrow: 'Plan 1 · Companion Visits (₹6,500/mo)',
+    headline: 'Trusted presence for your parents, right at home.',
     subtext:
-      'Verified Care Partners assisting seniors with safe walking, daily companionship, and respectful independence.',
+      'Same Sanidhyam Companion visiting twice a week—sharing tea, stories, hobbies, and warm reminders while you live abroad.',
     posterUrl: '/images/hero-1.webp',
     videoFile: 'hero-1.mp4',
   },
   {
-    id: 'bp-check',
-    eyebrow: 'Home Nursing Support',
-    headline: 'Attentive health monitoring at their bedside.',
+    id: 'customisable-care',
+    eyebrow: 'Plan 2 · Customisable Care',
+    headline: 'Companion warmth backed by visiting nurses & doctors.',
     subtext:
-      'Qualified home nurses checking blood pressure, blood sugar, and post-surgery recovery without hospital stress.',
+      'Add scheduled doctor reviews, nurse BP/sugar visits, nutrition guidance, or yoga & physiotherapy sessions as needed.',
     posterUrl: '/images/hero-2.webp',
     videoFile: 'hero-2.mp4',
   },
   {
     id: 'tea-companionship',
-    eyebrow: 'Elderly Companionship',
+    eyebrow: 'Thiruvananthapuram Pilot · Mid-January 2027',
     headline: 'Warm tea, calm conversation, real presence.',
     subtext:
-      'Patient companions sharing meals, reading, and evening strolls so your parents never feel alone.',
+      '15-family pilot launching in Thiruvananthapuram with police-verified nursing students trained and signed off before every home visit.',
     posterUrl: '/images/hero-3.webp',
     videoFile: 'hero-3.mp4',
   },
   {
-    id: 'medication-help',
-    eyebrow: 'Medication & Daily Logs',
-    headline: 'Every medicine on time, logged for your family.',
+    id: 'weekly-nurse-report',
+    eyebrow: 'Weekly Report & Strict Boundaries',
+    headline: 'Weekly photo & voice updates, strict safety rules.',
     subtext:
-      'Geofenced shift check-ins, timely medication reminders, and live care reports backed by 24/7 SOS readiness.',
+      'GPS check-in/out on every visit, nurse-written weekly family updates with elder consent, and zero touching of cash, OTPs, or medicines.',
     posterUrl: '/images/hero-4.webp',
     videoFile: 'hero-4.mp4',
-  },
-  {
-    id: 'dementia-comfort',
-    eyebrow: 'Dementia & Daily Comfort',
-    headline: 'Patience, warmth, and familiar routines.',
-    subtext:
-      'Consistent Care Partners trained in senior memory care, gentle assistance, and dignified daily living.',
-    posterUrl: '/images/hero-5.webp',
-    videoFile: 'hero-5.mp4',
   },
 ];
 
@@ -100,7 +91,7 @@ export default function HomePage() {
                 Our Senior Care Services
               </h2>
               <p className="text-[16px] sm:text-body-lg font-normal text-[#6B6B6B] max-w-[65ch] leading-[1.6]">
-                11 dedicated old-age home care services—personally matched and assigned by our care coordinators.
+                Core companionship, supervised home nurse plans, escorts, festival visits, and community circles—built for Kerala seniors.
               </p>
             </div>
 
@@ -133,7 +124,7 @@ export default function HomePage() {
                 href="/services"
                 className="group inline-flex min-h-[52px] items-center gap-3 rounded-none border border-black px-8 py-4 text-body font-normal text-black hover:bg-black hover:text-white transition-colors"
               >
-                <span>View all 11 services</span>
+                <span>Explore all 9 plans &amp; services</span>
                 <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />
               </Link>
             </div>
@@ -155,10 +146,10 @@ export default function HomePage() {
             <div className="space-y-12">
               <div data-anim="heading" className="space-y-4">
                 <h2 className="font-display text-[clamp(38px,5vw,76px)] font-extralight leading-[1.1] tracking-[-0.02em] text-black">
-                  Featured Stories
+                  The Sanidhyam Promise
                 </h2>
                 <p className="text-[16px] sm:text-body-lg font-normal text-[#6B6B6B] max-w-[65ch] leading-[1.6]">
-                  Real experiences from sons, daughters, and Care Partners caring for aging parents across India.
+                  How our 15-family Thiruvananthapuram pilot delivers safe, accountable company starting mid-January 2027.
                 </p>
               </div>
 
@@ -251,7 +242,7 @@ export default function HomePage() {
                 Get started in less than a minute
               </h2>
               <p className="text-[16px] sm:text-body-lg font-normal text-[#BDBDBD] leading-[1.6]">
-                Trusted old-age care across Thiruvananthapuram, Kochi, Bengaluru, and Chennai.
+                15-family pilot in Thiruvananthapuram launching mid-January 2027 · sanidhyamcare.com &amp; sanidhyamcare.in
               </p>
             </div>
             <Link

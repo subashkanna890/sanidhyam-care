@@ -84,10 +84,10 @@ describe('Sanidhyam Portals Workflows, State Machines & Privacy (e2e)', () => {
       .post('/api/v1/requester/requests')
       .send({
         elderProfileId: elderRes.body.id,
-        title: 'E2E Daytime Recovery Care',
-        serviceTypes: ['Elderly Companionship'],
-        city: 'Kochi',
-        scheduleType: 'FULL_TIME',
+        title: 'E2E Daytime Companion Care',
+        serviceTypes: ['Companion Visits (Plan 1)'],
+        city: 'Thiruvananthapuram',
+        scheduleType: 'Companion Visits (2x/week · 3 hrs)',
         workingDays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
         shiftStartTime: '00:00',
         shiftEndTime: '23:59',
@@ -191,12 +191,12 @@ describe('Sanidhyam Portals Workflows, State Machines & Privacy (e2e)', () => {
     // 10. Monthly review allowed once; second attempt same month returns 409 Conflict
     await requesterAgent
       .post('/api/v1/requester/reviews')
-      .send({ careRequestId, rating: 5, comment: 'Excellent respectful care.' })
+      .send({ careRequestId, rating: 9, comment: 'Excellent respectful care.' })
       .expect(201);
 
     await requesterAgent
       .post('/api/v1/requester/reviews')
-      .send({ careRequestId, rating: 4, comment: 'Duplicate same month' })
+      .send({ careRequestId, rating: 8, comment: 'Duplicate same month' })
       .expect(409);
   });
 

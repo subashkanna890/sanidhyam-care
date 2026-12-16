@@ -100,13 +100,25 @@ export class CareLogPayloadDto {
   medicines?: {
     scheduleId: string;
     name: string;
-    status: 'GIVEN' | 'SKIPPED' | 'REFUSED';
+    status: 'REMINDED' | 'OBSERVED' | 'ADMINISTERED_AS_PRESCRIBED' | 'REFUSED';
     note?: string;
   }[];
 
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @IsOptional()
+  @IsString()
+  oneThingSaid?: string;
+
+  @IsOptional()
+  @IsString()
+  voiceSummaryUrl?: string;
+
+  @IsOptional()
+  @IsArray()
+  checklistSnapshot?: Record<string, unknown>[];
 
   @IsOptional()
   @IsArray()
@@ -308,6 +320,10 @@ export class CreateCareRequestDto {
   @IsString()
   elderProfileId?: string;
 
+  @IsOptional()
+  @IsString()
+  planCode?: string;
+
   @IsString()
   @MinLength(3)
   title!: string;
@@ -447,7 +463,7 @@ export class SubmitReviewDto {
 
   @IsInt()
   @Min(1)
-  @Max(5)
+  @Max(10)
   rating!: number;
 
   @IsOptional()

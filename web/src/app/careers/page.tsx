@@ -5,24 +5,24 @@ import { Breadcrumb, Footer, Navbar } from '@/components/ui';
 
 const openings = [
   {
-    title: 'Certified Elderly Care Partner (Day & Live-In Shifts)',
-    locations: 'Thiruvananthapuram · Kochi · Bengaluru · Chennai',
+    title: 'Sanidhyam Companion (Part-Time / College Schedule Friendly)',
+    locations: 'Thiruvananthapuram (Pilot District)',
     detail: 'Companionship, mobility support, personal hygiene & medication reminders',
   },
   {
-    title: 'Dementia & Memory Care Specialist',
-    locations: 'Kochi · Bengaluru · Chennai',
+    title: 'Home Nurse Assistance (Day & 24-Hour Live-In Shifts)',
+    locations: 'Thiruvananthapuram (Pilot District)',
     detail: 'Structured cognitive routines, calm redirection & family reporting',
   },
   {
     title: 'Registered Home Nurse (GNM / BSc Nursing)',
     locations: 'All Sanidhyam Hubs',
-    detail: 'Post-surgery recovery, vitals charting, injections & catheter care',
+    detail: 'Physician-ordered vital charting, nurse-supervised Plan 3 shifts & weekly family wellness reviews',
   },
   {
     title: 'City Care Coordinator (Admin & Family Operations)',
-    locations: 'Thiruvananthapuram · Kochi',
-    detail: 'Review Care Requests, verify Care Partners & monitor daily shift quality',
+    locations: 'Thiruvananthapuram',
+    detail: 'Review Care Requests, verify Sanidhyam Companions & monitor daily visit quality',
   },
 ];
 
@@ -38,7 +38,7 @@ export default function CareersPage() {
               Build a respected career caring for seniors at home.
             </h1>
             <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
-              Care Partners join free of charge, receive verified shift assignments from our care coordinators, and are
+              Sanidhyam Companions join free of charge, receive verified visit assignments from our Thiruvananthapuram coordinators, and are
               supported by clear guidelines and SOS backing.
             </p>
           </div>
@@ -59,7 +59,7 @@ export default function CareersPage() {
                     href="/signup?role=partner"
                     className="group inline-flex min-h-[48px] items-center gap-2 font-medium text-neutral-950 hover:text-primary-700"
                   >
-                    <span>Apply as Care Partner</span>
+                    <span>Apply as Sanidhyam Companion</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </Link>
                 </article>
@@ -70,7 +70,7 @@ export default function CareersPage() {
               <div className="flex items-center gap-4">
                 <HeartHandshake className="h-8 w-8 text-primary-700 shrink-0" />
                 <div>
-                  <h3 className="font-display text-h4 font-normal">Need help with Care Partner onboarding?</h3>
+                  <h3 className="font-display text-h4 font-normal">Need help with Sanidhyam Companion onboarding?</h3>
                   <p className="text-body font-light text-neutral-600">
                     Call our Onboarding Desk at {brand.partnerDeskPhone} (Malayalam, Tamil, Kannada, Hindi, English).
                   </p>
@@ -80,7 +80,7 @@ export default function CareersPage() {
                 href="/signup?role=partner"
                 className="inline-flex min-h-[48px] items-center bg-neutral-950 px-6 py-3 text-body font-medium text-white hover:bg-primary-700 transition-colors"
               >
-                Become a Care Partner
+                Become a Sanidhyam Companion
               </Link>
             </div>
           </div>

@@ -12,6 +12,11 @@ interface AvailabilityDocsPayload {
     pauseNewOffers: boolean;
     serviceRadiusKm: number;
     skills: string[];
+    codeOfConductAcceptedAt?: string | null;
+    codeOfConductSignedName?: string | null;
+    nurseSignOffAt?: string | null;
+    supervisedVisitsCount?: number;
+    daylightOnly?: boolean;
   } | null;
   documents: { id: string; type: string; title: string; fileName: string; expiresAt?: string | null; signedUrl: string }[];
 }
@@ -28,6 +33,8 @@ export default function PartnerDocumentsPage() {
   const [expiresAt, setExpiresAt] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [conductName, setConductName] = useState('');
+  const [conductAgreed, setConductAgreed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,6 +66,20 @@ export default function PartnerDocumentsPage() {
       }),
     });
     showToast({ title: 'Availability Updated', description: 'Saved cleanly.', tone: 'success' });
+    load();
+  };
+
+  const signCodeOfConduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!conductAgreed || conductName.trim().length < 2) {
+      showToast({ title: 'Accept rules and type your full name', tone: 'danger' });
+      return;
+    }
+    await apiFetch('/partner/code-of-conduct/sign', {
+      method: 'POST',
+      body: JSON.stringify({ signedName: conductName.trim(), acceptedAllRules: conductAgreed }),
+    });
+    showToast({ title: 'Companion Code of Conduct Signed', tone: 'success' });
     load();
   };
 
@@ -116,6 +137,35 @@ export default function PartnerDocumentsPage() {
         <TableSkeleton rows={4} />
       ) : (
         <div className="space-y-8">
+          <form onSubmit={signCodeOfConduct} className="border border-neutral-200 bg-white p-6 space-y-4">
+            <h2 className="font-display text-h5 font-semibold">Sanidhyam Companion Code of Conduct & Nurse Sign-Off Status</h2>
+            <p className="text-caption text-neutral-600">
+              Supervised Visits Completed: <strong>{data?.profile?.supervisedVisitsCount ?? 0}/2</strong> · Supervising Nurse Sign-Off:{' '}
+              <strong>{data?.profile?.nurseSignOffAt ? `Signed (${new Date(data.profile.nurseSignOffAt).toLocaleDateString('en-IN')})` : 'Pending'}</strong>
+            </p>
+            <ul className="list-disc pl-5 text-body-sm text-neutral-700 space-y-1">
+              <li>Never administer medicines orally or by injection (reminded/observed only, except registered Plan 3 Nurses).</li>
+              <li>Never handle family cash, ATM cards, bank OTPs, or PINs under any circumstance.</li>
+              <li>Complete GPS check-in within the family geofence, submit Visit Note before checkout, and respect DPDP elder privacy.</li>
+            </ul>
+            {data?.profile?.codeOfConductAcceptedAt ? (
+              <p className="text-caption font-semibold text-emerald-700">
+                Signed by {data.profile.codeOfConductSignedName} on {new Date(data.profile.codeOfConductAcceptedAt).toLocaleDateString('en-IN')}.
+              </p>
+            ) : (
+              <div className="space-y-3 pt-2 border-t border-neutral-200">
+                <label className="flex items-center gap-2 text-body-sm cursor-pointer">
+                  <input type="checkbox" checked={conductAgreed} onChange={(e) => setConductAgreed(e.target.checked)} className="h-4 w-4 accent-primary-700" />
+                  <span>I agree to uphold all Sanidhyam Companion safety, confidentiality, and no-money/medicine rules.</span>
+                </label>
+                <div className="flex flex-wrap items-end gap-3">
+                  <Input label="Type Full Legal Name to Sign" value={conductName} onChange={(e) => setConductName(e.target.value)} required />
+                  <Button type="submit">Sign Code of Conduct</Button>
+                </div>
+              </div>
+            )}
+          </form>
+
           <form onSubmit={saveAvailability} className="border border-neutral-200 bg-white p-6 space-y-4">
             <h2 className="font-display text-h5 font-semibold">Availability Preferences</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

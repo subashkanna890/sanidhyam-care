@@ -73,7 +73,7 @@ export class NotificationsService {
         if (!u.notifEmail || !u.email) continue;
         this.transporter
           .sendMail({
-            from: process.env.MAIL_FROM || 'Sanidhyam Care <care@sanidhyam.in>',
+            from: process.env.MAIL_FROM || 'Sanidhyam <care@sanidhyamcare.com>',
             to: u.email,
             subject: `[Sanidhyam] ${opts.title}`,
             text: `Hello ${u.fullName},\n\n${opts.body}\n\n— Sanidhyam Team`,

@@ -8,7 +8,7 @@ import { Accordion, Breadcrumb, Button, Footer, Navbar, cn } from '@/components/
 const categories: ('All' | FaqItem['category'])[] = [
   'All',
   'Care Requesters',
-  'Care Partners',
+  'Sanidhyam Companions',
   'Safety & Verification',
   'Attendance & Care Logs',
 ];
@@ -28,7 +28,7 @@ export default function FaqPage() {
               Frequently Asked Questions
             </h1>
             <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
-              Clear answers on Care Partner verification, admin assignment, geofenced attendance, and daily elder care logs.
+              Clear answers on Sanidhyam Companion verification, admin assignment, geofenced attendance, and daily elder care logs.
             </p>
           </div>
         </section>

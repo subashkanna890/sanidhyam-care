@@ -13,6 +13,12 @@ enum Role {
   CARE_REQUESTER
 }
 
+enum AdminSubRole {
+  SUPER_ADMIN
+  OPERATIONS_MANAGER
+  SUPERVISING_NURSE
+}
+
 enum AccountStatus {
   PENDING_VERIFICATION
   VERIFIED
@@ -83,6 +89,7 @@ model User {
   expoPushToken   String?
   notifEmail      Boolean       @default(true)
   notifPush       Boolean       @default(true)
+  adminSubRole    AdminSubRole?
   deletedAt       DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
@@ -122,6 +129,21 @@ model User {
   payoutsAsPartner   Payout[]          @relation("PayoutPartner")
   auditLogs          AuditLog[]        @relation("AuditActor")
   notifications      Notification[]
+  backupCareRequests CareRequest[]     @relation("BackupPartnerRequests")
+  subscriptions      Subscription[]    @relation("SubscriptionRequester")
+  referralRewards    ReferralReward[]  @relation("ReferralReferrer")
+  addonBookings      AddonBooking[]    @relation("AddonRequester")
+  onboardingsManaged FamilyOnboarding[] @relation("OnboardingManager")
+  onboardingsReq     FamilyOnboarding[] @relation("OnboardingRequester")
+  homeSafetyChecks   HomeSafetyCheck[] @relation("HomeSafetyConductedBy")
+  agreementsReq      Agreement[]       @relation("AgreementRequester")
+  weeklyReportsAuth  WeeklyReport[]    @relation("WeeklyReportAuthor")
+  escalationsRaised  EscalationRecord[] @relation("EscalationRaisedBy")
+  escalationsRes     EscalationRecord[] @relation("EscalationResolvedBy")
+  spotVisitsInsp     SpotVisit[]       @relation("SpotVisitInspector")
+  spotVisitsPartner  SpotVisit[]       @relation("SpotVisitPartner")
+  concernsFiled      PrivateConcern[]  @relation("ConcernReporter")
+  concernsAgainst    PrivateConcern[]  @relation("ConcernAgainst")
 
   @@index([role, status])
   @@index([createdAt])
@@ -161,9 +183,20 @@ model PartnerProfile {
   idProofName         String?
   policeClearanceName String?
   certificateNames    String[]
-  availabilityStatus  String   @default("AVAILABLE")
-  ratingAvg           Float    @default(0)
-  createdAt           DateTime @default(now())
+  availabilityStatus        String    @default("AVAILABLE")
+  ratingAvg                 Float     @default(0)
+  collegeName               String?
+  courseYear                String?
+  examDates                 Json?
+  codeOfConductAcceptedAt   DateTime?
+  codeOfConductSignedName   String?
+  trainingCompletedAt       DateTime?
+  trainingNotes             String?
+  supervisedVisitsCount     Int       @default(0)
+  nurseSignOffById          String?
+  nurseSignOffAt            DateTime?
+  daylightOnly              Boolean   @default(true)
+  createdAt                 DateTime  @default(now())
   updatedAt           DateTime @updatedAt
 }
 
@@ -201,15 +234,24 @@ model ElderProfile {
   doctorName        String?
   doctorPhone       String?
   hospitalName      String?
-  emergencyContact  String
-  archivedAt        DateTime?
-  careRequests      CareRequest[]
-  medicineSchedules MedicineSchedule[]
-  medicineLogs      MedicineLog[]
-  vitalRecords      VitalRecord[]
-  careLogs          CareLog[]
-  incidents         Incident[]
-  createdAt         DateTime           @default(now())
+  emergencyContact     String
+  retentionDaysOverride Int?
+  archivedAt           DateTime?
+  careRequests         CareRequest[]
+  medicineSchedules    MedicineSchedule[]
+  medicineLogs         MedicineLog[]
+  vitalRecords         VitalRecord[]
+  careLogs             CareLog[]
+  incidents            Incident[]
+  consentRecord        ConsentRecord?
+  familyMembers        FamilyMemberInvite[]
+  checklistItems       FamilyChecklistItem[]
+  weeklyReports        WeeklyReport[]
+  memoryBookEntries    MemoryBookEntry[]
+  circleParticipations CircleParticipant[]
+  homeSafetyChecks     HomeSafetyCheck[]
+  addonBookings        AddonBooking[]
+  createdAt            DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 }
 
@@ -219,6 +261,11 @@ model CareRequest {
   requesterUser             User              @relation("RequesterCareRequests", fields: [requesterUserId], references: [id], onDelete: Cascade)
   assignedPartnerId         String?
   assignedPartner           User?             @relation("PartnerCareRequests", fields: [assignedPartnerId], references: [id], onDelete: SetNull)
+  backupPartnerId           String?
+  backupPartner             User?             @relation("BackupPartnerRequests", fields: [backupPartnerId], references: [id], onDelete: SetNull)
+  backupIntroVisitAt        DateTime?
+  backupIntroCompleted      Boolean           @default(false)
+  planCode                  String?
   elderProfileId            String?
   elderProfile              ElderProfile?     @relation(fields: [elderProfileId], references: [id], onDelete: SetNull)
   title                     String
@@ -260,8 +307,15 @@ model CareRequest {
   complaints    Complaint[]
   conversations Conversation[]
   sosAlerts     SosAlert[]
-  documents     Document[]
-  invoices      Invoice[]
+  documents        Document[]
+  invoices         Invoice[]
+  subscription     Subscription?
+  onboarding       FamilyOnboarding?
+  agreements       Agreement[]
+  weeklyReports    WeeklyReport[]
+  checklistItems   FamilyChecklistItem[]
+  homeSafetyChecks HomeSafetyCheck[]
+  addonBookings    AddonBooking[]
 
   @@index([status, city])
   @@index([requesterUserId])
@@ -309,6 +363,11 @@ model Shift {
   endTime              DateTime
   status               ShiftStatus @default(SCHEDULED)
   replacementPartnerId String?
+  isBackupIntro        Boolean     @default(false)
+  isSupervisedVisit    Boolean     @default(false)
+  lateCheckoutAlerted  Boolean     @default(false)
+  safetyAborted        Boolean     @default(false)
+  safetyAbortReason    String?
   notes                String?
   createdAt            DateTime    @default(now())
   updatedAt            DateTime    @updatedAt
@@ -377,8 +436,11 @@ model CareLog {
   activities       String?
   vitals           Json?
   medicines        Json?
-  notes            String?
-  photoUrls        String[]
+  notes             String?
+  oneThingSaid      String?
+  voiceSummaryUrl   String?
+  checklistSnapshot Json?
+  photoUrls         String[]
   isDraft          Boolean       @default(true)
   submittedAt      DateTime?
   editableUntil    DateTime?
@@ -775,4 +837,442 @@ model Payout {
   updatedAt     DateTime   @updatedAt
 
   @@unique([assignmentId, periodMonth])
+}
+
+model Plan {
+  id               String         @id @default(cuid())
+  code             String         @unique
+  name             String
+  tagline          String
+  monthlyPriceInr  Int
+  perVisitPriceInr Int?
+  visitsPerWeek    Int?
+  directCostInr    Int?
+  hoursLabel       String
+  includes         String[]
+  active           Boolean        @default(true)
+  sortOrder        Int            @default(0)
+  updatedById      String?
+  subscriptions    Subscription[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model PlanAddon {
+  id              String         @id @default(cuid())
+  code            String         @unique
+  name            String
+  category        String         @default("CLINICAL_ADDON")
+  minPriceInr     Int
+  maxPriceInr     Int
+  defaultPriceInr Int
+  unitLabel       String
+  description     String
+  active          Boolean        @default(true)
+  sortOrder       Int            @default(0)
+  bookings        AddonBooking[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model DiscountCode {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  label         String
+  partnerOrg    String?
+  discountType  String    @default("PERCENT")
+  discountValue Int
+  active        Boolean   @default(true)
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+model ReferralReward {
+  id               String    @id @default(cuid())
+  referrerUserId   String
+  referrerUser     User      @relation("ReferralReferrer", fields: [referrerUserId], references: [id], onDelete: Cascade)
+  referredEmail    String
+  referredUserId   String?
+  status           String    @default("PENDING")
+  freeVisitsEarned Int       @default(1)
+  createdAt        DateTime  @default(now())
+  redeemedAt       DateTime?
+
+  @@index([referrerUserId, status])
+}
+
+model Subscription {
+  id                       String          @id @default(cuid())
+  careRequestId            String?         @unique
+  careRequest              CareRequest?    @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  requesterUserId          String
+  requesterUser            User            @relation("SubscriptionRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  planId                   String
+  plan                     Plan            @relation(fields: [planId], references: [id], onDelete: Restrict)
+  billingCycle             String          @default("MONTHLY")
+  status                   String          @default("PENDING_PAYMENT")
+  baseAmountInr            Int
+  addonAmountInr           Int             @default(0)
+  discountCode             String?
+  discountAmountInr        Int             @default(0)
+  annualFreeMonthApplied   Boolean         @default(false)
+  gstEnabled               Boolean         @default(false)
+  gstRatePct               Float           @default(18)
+  gstAmountInr             Int             @default(0)
+  totalPayableInr          Int
+  referralCreditUsed       Boolean         @default(false)
+  nextBillingDate          DateTime?
+  lastPaidAt               DateTime?
+  billingSplits            BillingSplit[]
+  payments                 PaymentRecord[]
+  addonBookings            AddonBooking[]
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+
+  @@index([requesterUserId, status])
+}
+
+model BillingSplit {
+  id               String          @id @default(cuid())
+  subscriptionId   String
+  subscription     Subscription    @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  payerName        String
+  payerEmail       String
+  payerPhone       String?
+  sharePct         Int
+  amountInr        Int
+  status           String          @default("PENDING")
+  paymentLinkToken String          @unique
+  paidAt           DateTime?
+  paymentRef       String?
+  payments         PaymentRecord[]
+  createdAt        DateTime        @default(now())
+}
+
+model PaymentRecord {
+  id               String        @id @default(cuid())
+  subscriptionId   String?
+  subscription     Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  billingSplitId   String?
+  billingSplit     BillingSplit? @relation(fields: [billingSplitId], references: [id], onDelete: SetNull)
+  invoiceId        String?
+  requesterUserId  String
+  amountInr        Int
+  gstAmountInr     Int           @default(0)
+  provider         String        @default("RAZORPAY_TEST")
+  gatewayOrderId   String?
+  gatewayPaymentId String?
+  status           String        @default("CREATED")
+  receiptNumber    String        @unique
+  recordedById     String?
+  notes            String?
+  paidAt           DateTime?
+  createdAt        DateTime      @default(now())
+
+  @@index([requesterUserId, status])
+}
+
+model Provider {
+  id             String         @id @default(cuid())
+  fullName       String
+  specialty      String
+  phone          String
+  email          String?
+  city           String         @default("Thiruvananthapuram")
+  registrationNo String?
+  rateInr        Int
+  active         Boolean        @default(true)
+  bookings       AddonBooking[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model AddonBooking {
+  id              String        @id @default(cuid())
+  subscriptionId  String?
+  subscription    Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  careRequestId   String?
+  careRequest     CareRequest?  @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  elderProfileId  String?
+  elderProfile    ElderProfile? @relation(fields: [elderProfileId], references: [id], onDelete: SetNull)
+  requesterUserId String
+  requesterUser   User          @relation("AddonRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  addonId         String
+  addon           PlanAddon     @relation(fields: [addonId], references: [id], onDelete: Restrict)
+  providerId      String?
+  provider        Provider?     @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  scheduledAt     DateTime
+  priceInr        Int
+  gstAmountInr    Int           @default(0)
+  totalInr        Int
+  status          String        @default("REQUESTED")
+  paymentStatus   String        @default("UNPAID")
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([requesterUserId, status])
+}
+
+model FamilyOnboarding {
+  id                String            @id @default(cuid())
+  careRequestId     String?           @unique
+  careRequest       CareRequest?      @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  enquiryId         String?           @unique
+  requesterUserId   String
+  requesterUser     User              @relation("OnboardingRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  elderName         String?
+  stage             String            @default("LEAD")
+  introCallAt       DateTime?
+  introCallNotes    String?
+  firstVisitAt      DateTime?
+  firstVisitNotes   String?
+  matchedAt         DateTime?
+  activeAt          DateTime?
+  ninetyDayDueAt    DateTime?
+  renewedAt         DateTime?
+  closedReason      String?
+  assignedManagerId String?
+  assignedManager   User?             @relation("OnboardingManager", fields: [assignedManagerId], references: [id], onDelete: SetNull)
+  stageHistory      Json?
+  homeSafetyChecks  HomeSafetyCheck[]
+  agreements        Agreement[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([stage, requesterUserId])
+}
+
+model HomeSafetyCheck {
+  id                       String            @id @default(cuid())
+  onboardingId             String?
+  onboarding               FamilyOnboarding? @relation(fields: [onboardingId], references: [id], onDelete: SetNull)
+  elderProfileId           String?
+  elderProfile             ElderProfile?     @relation(fields: [elderProfileId], references: [id], onDelete: SetNull)
+  careRequestId            String?
+  careRequest              CareRequest?      @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  conductedById            String
+  conductedBy              User              @relation("HomeSafetyConductedBy", fields: [conductedById], references: [id], onDelete: Cascade)
+  checklist                Json
+  hazardsFound             String?
+  recommendations          String?
+  passed                   Boolean           @default(true)
+  photoConsentObtained     Boolean           @default(false)
+  voiceNoteConsentObtained Boolean           @default(false)
+  completedAt              DateTime          @default(now())
+}
+
+model Agreement {
+  id                    String            @id @default(cuid())
+  careRequestId         String?
+  careRequest           CareRequest?      @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  onboardingId          String?
+  onboarding            FamilyOnboarding? @relation(fields: [onboardingId], references: [id], onDelete: SetNull)
+  requesterUserId       String
+  requesterUser         User              @relation("AgreementRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  planSummary           String
+  monthlyFeeInr         Int
+  includesMoneyRule     Boolean           @default(true)
+  includesPrivacyNotice Boolean           @default(true)
+  bodyText              String
+  status                String            @default("PENDING_SIGNATURE")
+  signedName            String?
+  signedIp              String?
+  signedAt              DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  @@index([requesterUserId, status])
+}
+
+model FamilyMemberInvite {
+  id              String       @id @default(cuid())
+  elderProfileId  String
+  elderProfile    ElderProfile @relation(fields: [elderProfileId], references: [id], onDelete: Cascade)
+  requesterUserId String
+  fullName        String
+  email           String
+  relationship    String
+  accessLevel     String       @default("VIEW_AND_CHECKLIST")
+  active          Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+
+  @@unique([elderProfileId, email])
+}
+
+model FamilyChecklistItem {
+  id                   String       @id @default(cuid())
+  elderProfileId       String
+  elderProfile         ElderProfile @relation(fields: [elderProfileId], references: [id], onDelete: Cascade)
+  careRequestId        String?
+  careRequest          CareRequest? @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  addedByUserId        String
+  title                String
+  category             String       @default("ROUTINE")
+  dueDate              DateTime?
+  status               String       @default("PENDING")
+  completedByPartnerId String?
+  completedShiftId     String?
+  completedAt          DateTime?
+  partnerNote          String?
+  carryOverCount       Int          @default(0)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  @@index([elderProfileId, status])
+}
+
+model WeeklyReport {
+  id              String       @id @default(cuid())
+  careRequestId   String
+  careRequest     CareRequest  @relation(fields: [careRequestId], references: [id], onDelete: Cascade)
+  elderProfileId  String
+  elderProfile    ElderProfile @relation(fields: [elderProfileId], references: [id], onDelete: Cascade)
+  authorNurseId   String
+  authorNurse     User         @relation("WeeklyReportAuthor", fields: [authorNurseId], references: [id], onDelete: Cascade)
+  weekStart       DateTime
+  weekEnd         DateTime
+  summaryText     String
+  oneThingSheSaid String?
+  vitalsSummary   String?
+  photoUrls       String[]
+  voiceNoteUrl    String?
+  status          String       @default("DRAFT")
+  publishedAt     DateTime?
+  sharedChannels  String[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([careRequestId, status])
+}
+
+model EscalationRecord {
+  id             String    @id @default(cuid())
+  careRequestId  String?
+  elderProfileId String?
+  sourceType     String
+  sourceId       String?
+  severity       String    @default("MEDIUM")
+  title          String
+  description    String
+  raisedById     String
+  raisedBy       User      @relation("EscalationRaisedBy", fields: [raisedById], references: [id], onDelete: Cascade)
+  whoWasTold     Json
+  actionsTaken   Json?
+  status         String    @default("OPEN")
+  dueAt          DateTime?
+  resolvedById   String?
+  resolvedBy     User?     @relation("EscalationResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolutionNote String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, severity])
+}
+
+model SanidhyamCircle {
+  id                        String              @id @default(cuid())
+  title                     String
+  eventDate                 DateTime
+  venue                     String
+  city                      String              @default("Thiruvananthapuram")
+  capacity                  Int                 @default(6)
+  description               String
+  facilitatorName           String?
+  photoConsentAllVerified   Boolean             @default(false)
+  galleryUrls               String[]
+  status                    String              @default("UPCOMING")
+  createdById               String?
+  participants              CircleParticipant[]
+  createdAt                 DateTime            @default(now())
+  updatedAt                 DateTime            @updatedAt
+}
+
+model CircleParticipant {
+  id              String          @id @default(cuid())
+  circleId        String
+  circle          SanidhyamCircle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  elderProfileId  String
+  elderProfile    ElderProfile    @relation(fields: [elderProfileId], references: [id], onDelete: Cascade)
+  requesterUserId String
+  rsvpStatus      String          @default("INVITED")
+  transportNeeded Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+
+  @@unique([circleId, elderProfileId])
+}
+
+model MemoryBookEntry {
+  id              String       @id @default(cuid())
+  elderProfileId  String
+  elderProfile    ElderProfile @relation(fields: [elderProfileId], references: [id], onDelete: Cascade)
+  createdById     String
+  entryDate       DateTime     @default(now())
+  title           String
+  story           String
+  quoteFromElder  String?
+  photoUrl        String?
+  approvedByElder Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([elderProfileId, entryDate])
+}
+
+model ConsentRecord {
+  id                     String       @id @default(cuid())
+  elderProfileId         String       @unique
+  elderProfile           ElderProfile @relation(fields: [elderProfileId], references: [id], onDelete: Cascade)
+  allowPhoto             Boolean      @default(false)
+  allowVoiceNote         Boolean      @default(false)
+  allowFamilySharing     Boolean      @default(true)
+  allowMemoryBook        Boolean      @default(false)
+  allowCircleGallery     Boolean      @default(false)
+  recordedByUserId       String
+  elderConfirmedVerbally Boolean      @default(true)
+  notes                  String?
+  history                Json?
+  updatedAt              DateTime     @updatedAt
+  createdAt              DateTime     @default(now())
+}
+
+model SpotVisit {
+  id              String   @id @default(cuid())
+  careRequestId   String?
+  elderProfileId  String?
+  partnerId       String
+  partner         User     @relation("SpotVisitPartner", fields: [partnerId], references: [id], onDelete: Cascade)
+  inspectorUserId String
+  inspector       User     @relation("SpotVisitInspector", fields: [inspectorUserId], references: [id], onDelete: Cascade)
+  visitDate       DateTime @default(now())
+  cleanlinessOk   Boolean  @default(true)
+  punctualityOk   Boolean  @default(true)
+  elderComfortOk  Boolean  @default(true)
+  medicineRuleOk  Boolean  @default(true)
+  scoreOutOf10    Int      @default(8)
+  findings        String
+  actionRequired  String?
+  createdAt       DateTime @default(now())
+
+  @@index([partnerId, visitDate])
+}
+
+model PrivateConcern {
+  id             String    @id @default(cuid())
+  reporterUserId String
+  reporter       User      @relation("ConcernReporter", fields: [reporterUserId], references: [id], onDelete: Cascade)
+  againstUserId  String?
+  againstUser    User?     @relation("ConcernAgainst", fields: [againstUserId], references: [id], onDelete: SetNull)
+  careRequestId  String?
+  category       String    @default("SAFETY")
+  subject        String
+  details        String
+  status         String    @default("OPEN")
+  managerNote    String?
+  handledById    String?
+  handledAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, createdAt])
 }

@@ -69,7 +69,7 @@ export default function AdminSosPage() {
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : alerts.length === 0 ? (
-        <EmptyState title="No SOS alerts" description="Any emergency alert from families or Care Partners appears here immediately." />
+        <EmptyState title="No SOS alerts" description="Any emergency alert from families or Sanidhyam Companions appears here immediately." />
       ) : (
         <div className="border border-neutral-200 bg-white divide-y divide-neutral-200">
           {alerts.map((a) => (

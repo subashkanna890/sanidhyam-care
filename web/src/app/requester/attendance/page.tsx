@@ -91,7 +91,7 @@ export default function RequesterAttendancePage() {
           {filtered.length === 0 ? (
             <EmptyState
               title="No shifts recorded"
-              description="Scheduled care visits and GPS-verified attendance logs will appear here once a Care Partner accepts your request."
+              description="Scheduled care visits and GPS-verified attendance logs will appear here once a Sanidhyam Companion accepts your request."
             />
           ) : (
             <div className="border border-neutral-200 bg-white overflow-x-auto">
@@ -100,7 +100,7 @@ export default function RequesterAttendancePage() {
                   <tr>
                     <th className="p-3">Date & Window</th>
                     <th className="p-3">Care Request & Home</th>
-                    <th className="p-3">Care Partner</th>
+                    <th className="p-3">Sanidhyam Companion</th>
                     <th className="p-3">Check-In / Out</th>
                     <th className="p-3">Geofence</th>
                     <th className="p-3">Status</th>

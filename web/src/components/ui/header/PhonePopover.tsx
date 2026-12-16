@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Headphones, Phone, X } from 'lucide-react';
-import { brand } from '@sanidhyam/shared';
 import { ApiError, apiFetch } from '@/lib/api';
+import { usePublicContent } from '@/hooks/usePublicContent';
 
 export interface PhonePopoverProps {
   open: boolean;
@@ -19,6 +19,7 @@ function validatePhone(value: string): string | null {
 }
 
 function PhoneCardBody({ onClose }: { onClose: () => void }) {
+  const { companyProfile } = usePublicContent();
   const [showForm, setShowForm] = useState(false);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -82,13 +83,20 @@ function PhoneCardBody({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      <a
-        href={`tel:${brand.supportPhone.replace(/\s+/g, '')}`}
-        className="inline-flex min-h-[40px] items-center gap-2.5 text-[18px] font-semibold text-primary-700 hover:text-primary-800 transition-colors"
-      >
-        <Phone className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-        <span>{brand.supportPhone}</span>
-      </a>
+      {companyProfile.phone && !companyProfile.phone.startsWith('[') ? (
+        <a
+          href={`tel:${companyProfile.phone.replace(/\s+/g, '')}`}
+          className="inline-flex min-h-[40px] items-center gap-2.5 text-[18px] font-semibold text-primary-700 hover:text-primary-800 transition-colors"
+        >
+          <Phone className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span>{companyProfile.phone}</span>
+        </a>
+      ) : (
+        <p className="inline-flex min-h-[40px] items-center gap-2.5 text-[16px] font-semibold text-primary-700">
+          <Phone className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span>{companyProfile.phone}</span>
+        </p>
+      )}
 
       {submitted ? (
         <div className="rounded-[4px] bg-[#EAF3F1] p-4 flex items-start gap-3">

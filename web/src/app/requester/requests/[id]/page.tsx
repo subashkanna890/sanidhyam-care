@@ -39,6 +39,8 @@ export default function RequesterRequestDetailPage() {
   const { showToast } = useToast();
 
   const [req, setReq] = useState<RequesterReqDetail | null>(null);
+  const [switchElig, setSwitchElig] = useState<{ completedShifts: number; requiredShifts: number; eligible: boolean } | null>(null);
+  const [switchOpen, setSwitchOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -51,8 +53,14 @@ export default function RequesterRequestDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const d = await apiFetch<RequesterReqDetail>(`/requester/requests/${id}`);
+      const [d, elig] = await Promise.all([
+        apiFetch<RequesterReqDetail>(`/requester/requests/${id}`),
+        apiFetch<{ completedShifts: number; requiredShifts: number; eligible: boolean }>(
+          `/requester/requests/${id}/switch-eligibility`,
+        ).catch(() => null),
+      ]);
       setReq(d);
+      setSwitchElig(elig);
       setEditTitle(d.title);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load request.');
@@ -78,6 +86,28 @@ export default function RequesterRequestDetailPage() {
       load();
     } catch (err) {
       showToast({ title: 'Action Not Allowed', description: err instanceof Error ? err.message : 'Blocked', tone: 'danger' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const requestSwitch = async (reason?: string) => {
+    if (!id) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/requester/requests/${id}/request-different-companion`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason || undefined }),
+      });
+      setSwitchOpen(false);
+      showToast({
+        title: 'Different Companion Requested',
+        description: 'Our Coordinator Team has unlocked matching with your backup companion.',
+        tone: 'success',
+      });
+      load();
+    } catch (err) {
+      showToast({ title: 'Unable to switch', description: err instanceof Error ? err.message : 'Error', tone: 'danger' });
     } finally {
       setBusy(false);
     }
@@ -159,10 +189,24 @@ export default function RequesterRequestDetailPage() {
 
           {req.assignedPartner && (
             <div className="border border-neutral-200 bg-white p-6 space-y-3">
-              <h2 className="font-display text-h5 font-semibold">Assigned Care Partner</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-h5 font-semibold">Assigned Sanidhyam Companion</h2>
+                {switchElig && (
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    disabled={!switchElig.eligible || busy}
+                    onClick={() => setSwitchOpen(true)}
+                  >
+                    {switchElig.eligible
+                      ? 'Request a Different Companion'
+                      : `Switch Unlocks After 2 Visits (${switchElig.completedShifts}/2)`}
+                  </Button>
+                )}
+              </div>
               <p className="text-body">
-                <strong>{req.assignedPartner.fullName}</strong> · Rating {req.assignedPartner.partnerProfile?.ratingAvg || 0} ★
-                {req.assignedPartner.phone ? ` · Phone: ${req.assignedPartner.phone}` : ' (Phone reveals after partner accepts)'}
+                <strong>{req.assignedPartner.fullName}</strong> · Satisfaction {req.assignedPartner.partnerProfile?.ratingAvg || 0}/10
+                {req.assignedPartner.phone ? ` · Phone: ${req.assignedPartner.phone}` : ' (Phone reveals after companion accepts)'}
               </p>
               {req.partnerDocs.length > 0 && (
                 <div className="pt-2 flex flex-wrap gap-3">
@@ -206,6 +250,17 @@ export default function RequesterRequestDetailPage() {
         loading={busy}
         onCancel={() => setCancelOpen(false)}
         onConfirm={(reason) => runAction('CANCEL', reason)}
+      />
+
+      <ConfirmDialog
+        open={switchOpen}
+        title="Request a Different Companion (No Reason Needed)"
+        description="Under Sanidhyam's 2-visit guarantee, you can switch companions immediately after 2 completed visits without needing to explain why."
+        confirmLabel="Request Different Companion"
+        showReason
+        loading={busy}
+        onCancel={() => setSwitchOpen(false)}
+        onConfirm={(reason) => requestSwitch(reason)}
       />
     </RequesterShell>
   );
