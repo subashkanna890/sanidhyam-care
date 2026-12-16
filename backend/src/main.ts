@@ -9,10 +9,12 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   if (
     process.env.NODE_ENV === 'production' &&
-    (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD === 'admin123')
+    (!process.env.ADMIN_PASSWORD ||
+      process.env.ADMIN_PASSWORD === 'admin123' ||
+      process.env.ADMIN_PASSWORD.length < 12)
   ) {
     throw new Error(
-      'SECURITY ERROR: Refusing to boot in production with default or empty ADMIN_PASSWORD.',
+      'SECURITY ERROR: Refusing to boot in production with default, empty, or short ADMIN_PASSWORD.',
     );
   }
 

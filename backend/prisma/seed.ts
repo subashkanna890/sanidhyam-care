@@ -17,17 +17,28 @@ const prisma = new PrismaClient();
 async function main() {
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@gmail.com').trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
-  const demoPasswordHash = await argon2.hash('Sanidhyam@123');
-  const adminPasswordHash = await argon2.hash(adminPassword);
+  if (
+    process.env.NODE_ENV === 'production' &&
+    (!process.env.ADMIN_PASSWORD || adminPassword === 'admin123' || adminPassword.length < 12)
+  ) {
+    throw new Error('Production seed refuses default or short ADMIN_PASSWORD.');
+  }
+
+  const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
+  const needsPasswordUpdate =
+    !existingAdmin || !(await argon2.verify(existingAdmin.passwordHash, adminPassword));
+  const adminPasswordHash = needsPasswordUpdate
+    ? await argon2.hash(adminPassword)
+    : existingAdmin.passwordHash;
 
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
     update: {
       fullName: 'Sanidhyam Platform Admin',
-      passwordHash: adminPasswordHash,
+      ...(needsPasswordUpdate ? { passwordHash: adminPasswordHash } : {}),
       role: Role.ADMIN,
       status: AccountStatus.VERIFIED,
-      verifiedAt: new Date(),
+      verifiedAt: existingAdmin?.verifiedAt || new Date(),
     },
     create: {
       fullName: 'Sanidhyam Platform Admin',
@@ -39,6 +50,120 @@ async function main() {
       verifiedAt: new Date(),
     },
   });
+
+  // Base platform settings
+  for (const [key, value] of Object.entries(DEFAULT_PLATFORM_SETTINGS)) {
+    await prisma.setting.upsert({
+      where: { key },
+      update: {},
+      create: { key, value: value as object, updatedById: admin.id },
+    });
+  }
+
+  // Base leave types
+  const leaveTypesData = [
+    { code: 'ANNUAL', name: 'Annual Paid Leave', yearlyQuota: 12, isPaid: true },
+    { code: 'SICK', name: 'Sick / Medical Leave', yearlyQuota: 8, isPaid: true },
+    { code: 'CASUAL', name: 'Casual Leave', yearlyQuota: 6, isPaid: true },
+    { code: 'UNPAID', name: 'Unpaid Leave', yearlyQuota: 30, isPaid: false },
+  ];
+  const leaveTypes = [];
+  for (const lt of leaveTypesData) {
+    const row = await prisma.leaveType.upsert({
+      where: { code: lt.code },
+      update: {},
+      create: lt,
+    });
+    leaveTypes.push(row);
+  }
+
+  // Base Service Categories, FAQs, Blog Posts if empty
+  if ((await prisma.serviceCategory.count()) === 0) {
+    const services = [
+      ['elderly-companionship', 'Elderly Companionship', 18000, 220],
+      ['personal-care-hygiene', 'Personal Care & Hygiene', 20000, 250],
+      ['mobility-fall-prevention', 'Mobility & Fall Prevention', 22000, 280],
+      ['medication-reminders', 'Medication Reminders', 19000, 240],
+      ['home-nursing-support', 'Home Nursing Support', 28000, 350],
+      ['dementia-alzheimers-care', "Dementia & Alzheimer's Care", 26000, 320],
+      ['post-surgery-recovery-care', 'Post-Surgery Recovery Care', 27000, 340],
+      ['night-attendant', 'Night Attendant', 24000, 300],
+      ['physiotherapy-assistance', 'Physiotherapy Assistance', 25000, 320],
+      ['meal-preparation-feeding', 'Meal Preparation & Feeding Help', 18000, 230],
+      ['palliative-comfort-care', 'Palliative & Comfort Care', 30000, 380],
+    ] as const;
+    await prisma.serviceCategory.createMany({
+      data: services.map(([slug, title, monthly, hourly], idx) => ({
+        slug,
+        title,
+        shortDesc: `Verified ${title.toLowerCase()} tailored for seniors at home.`,
+        fullDesc: `Admin-matched Care Partners delivering compassionate ${title.toLowerCase()} with geofenced shift attendance and daily reports.`,
+        startingMonthlyInr: monthly,
+        startingHourlyInr: hourly,
+        includedDuties: ['Daily care log', 'Vitals check', 'Family update'],
+        sortOrder: idx + 1,
+      })),
+    });
+  }
+
+  if ((await prisma.faq.count()) === 0) {
+    await prisma.faq.createMany({
+      data: [
+        {
+          question: 'How are Care Partners verified?',
+          answer: 'Every Care Partner undergoes Aadhaar/ID verification, police clearance validation, and coordinate interview before admin approval.',
+          category: 'Trust & Safety',
+          sortOrder: 1,
+        },
+        {
+          question: 'How does geofenced check-in work?',
+          answer: 'Care Partners must be within 100 metres of the pinned family home GPS coordinates and within the check-in window.',
+          category: 'Attendance',
+          sortOrder: 2,
+        },
+        {
+          question: 'What happens if my Care Partner requests leave?',
+          answer: 'Affected shifts automatically appear in the Admin replacement queue and nearby verified partners are suggested immediately.',
+          category: 'Scheduling',
+          sortOrder: 3,
+        },
+      ],
+    });
+  }
+
+  if ((await prisma.blogPost.count()) === 0) {
+    await prisma.blogPost.createMany({
+      data: [
+        {
+          slug: 'preparing-your-home-for-senior-safety',
+          title: 'Preparing Your Home for Senior Fall Safety',
+          category: 'Elder Safety',
+          excerpt: 'Simple grab-bar, lighting, and non-slip rug changes that prevent 70% of home falls.',
+          content: 'Practical checklist for families welcoming an in-home caregiver in India.',
+          readTime: '4 min read',
+        },
+        {
+          slug: 'supporting-parents-with-early-dementia',
+          title: 'Supporting Parents Living with Early Dementia',
+          category: 'Dementia Care',
+          excerpt: 'How calm daily routines, familiar music, and structured cues reduce sundowning.',
+          content: 'Routine-led companionship tips practised by Sanidhyam Care Partners.',
+          readTime: '5 min read',
+        },
+      ],
+    });
+  }
+
+  const seedDemoData =
+    process.env.SEED_DEMO_DATA === 'true' ||
+    (process.env.NODE_ENV !== 'production' && process.env.SEED_DEMO_DATA !== 'false');
+
+  if (!seedDemoData) {
+    console.log('Base seed completed (production mode: demo users skipped). Admin ready.');
+    return;
+  }
+
+  const demoPasswordHash = await argon2.hash('Sanidhyam@123');
 
   const verifiedPartner = await prisma.user.upsert({
     where: { email: 'lakshmi.partner@sanidhyam.in' },
@@ -334,31 +459,6 @@ async function main() {
     include: { requesterProfile: { include: { elders: true } } },
   });
 
-  // Seed default platform settings
-  for (const [key, value] of Object.entries(DEFAULT_PLATFORM_SETTINGS)) {
-    await prisma.setting.upsert({
-      where: { key },
-      update: {},
-      create: { key, value: value as object, updatedById: admin.id },
-    });
-  }
-
-  // Seed Leave Types & 2026 Leave Balances
-  const leaveTypesData = [
-    { code: 'ANNUAL', name: 'Annual Paid Leave', yearlyQuota: 12, isPaid: true },
-    { code: 'SICK', name: 'Sick / Medical Leave', yearlyQuota: 8, isPaid: true },
-    { code: 'CASUAL', name: 'Casual Leave', yearlyQuota: 6, isPaid: true },
-    { code: 'UNPAID', name: 'Unpaid Leave', yearlyQuota: 30, isPaid: false },
-  ];
-  const leaveTypes = [];
-  for (const lt of leaveTypesData) {
-    const row = await prisma.leaveType.upsert({
-      where: { code: lt.code },
-      update: {},
-      create: lt,
-    });
-    leaveTypes.push(row);
-  }
   const currentYear = new Date().getFullYear();
   for (const partner of [verifiedPartner, priyaPartner, meeraPartner]) {
     for (const lt of leaveTypes) {
@@ -380,83 +480,6 @@ async function main() {
         },
       });
     }
-  }
-
-  // Seed Service Categories, FAQs, Blog Posts if empty
-  if ((await prisma.serviceCategory.count()) === 0) {
-    const services = [
-      ['elderly-companionship', 'Elderly Companionship', 18000, 220],
-      ['personal-care-hygiene', 'Personal Care & Hygiene', 20000, 250],
-      ['mobility-fall-prevention', 'Mobility & Fall Prevention', 22000, 280],
-      ['medication-reminders', 'Medication Reminders', 19000, 240],
-      ['home-nursing-support', 'Home Nursing Support', 28000, 350],
-      ['dementia-alzheimers-care', "Dementia & Alzheimer's Care", 26000, 320],
-      ['post-surgery-recovery-care', 'Post-Surgery Recovery Care', 27000, 340],
-      ['night-attendant', 'Night Attendant', 24000, 300],
-      ['physiotherapy-assistance', 'Physiotherapy Assistance', 25000, 320],
-      ['meal-preparation-feeding', 'Meal Preparation & Feeding Help', 18000, 230],
-      ['palliative-comfort-care', 'Palliative & Comfort Care', 30000, 380],
-    ] as const;
-    await prisma.serviceCategory.createMany({
-      data: services.map(([slug, title, monthly, hourly], idx) => ({
-        slug,
-        title,
-        shortDesc: `Verified ${title.toLowerCase()} tailored for seniors at home.`,
-        fullDesc: `Admin-matched Care Partners delivering compassionate ${title.toLowerCase()} with geofenced shift attendance and daily reports.`,
-        startingMonthlyInr: monthly,
-        startingHourlyInr: hourly,
-        includedDuties: ['Daily care log', 'Vitals check', 'Family update'],
-        sortOrder: idx + 1,
-      })),
-    });
-  }
-
-  if ((await prisma.faq.count()) === 0) {
-    await prisma.faq.createMany({
-      data: [
-        {
-          question: 'How are Care Partners verified?',
-          answer: 'Every Care Partner undergoes Aadhaar/ID verification, police clearance validation, and coordinate interview before admin approval.',
-          category: 'Trust & Safety',
-          sortOrder: 1,
-        },
-        {
-          question: 'How does geofenced check-in work?',
-          answer: 'Care Partners must be within 100 metres of the pinned family home GPS coordinates and within the check-in window.',
-          category: 'Attendance',
-          sortOrder: 2,
-        },
-        {
-          question: 'What happens if my Care Partner requests leave?',
-          answer: 'Affected shifts automatically appear in the Admin replacement queue and nearby verified partners are suggested immediately.',
-          category: 'Scheduling',
-          sortOrder: 3,
-        },
-      ],
-    });
-  }
-
-  if ((await prisma.blogPost.count()) === 0) {
-    await prisma.blogPost.createMany({
-      data: [
-        {
-          slug: 'preparing-your-home-for-senior-safety',
-          title: 'Preparing Your Home for Senior Fall Safety',
-          category: 'Elder Safety',
-          excerpt: 'Simple grab-bar, lighting, and non-slip rug changes that prevent 70% of home falls.',
-          content: 'Practical checklist for families welcoming an in-home caregiver in India.',
-          readTime: '4 min read',
-        },
-        {
-          slug: 'supporting-parents-with-early-dementia',
-          title: 'Supporting Parents Living with Early Dementia',
-          category: 'Dementia Care',
-          excerpt: 'How calm daily routines, familiar music, and structured cues reduce sundowning.',
-          content: 'Routine-led companionship tips practised by Sanidhyam Care Partners.',
-          readTime: '5 min read',
-        },
-      ],
-    });
   }
 
   // Medicine schedules for seeded elders
