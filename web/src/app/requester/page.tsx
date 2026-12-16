@@ -1,199 +1,217 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { LogOut, PlusCircle, ShieldCheck } from 'lucide-react';
-import { Badge, Button, Input, Logo, Textarea, useToast } from '@/components/ui';
-import { ApiError, AuthUser, apiFetch } from '@/lib/api';
+import Link from 'next/link';
+import { AlertTriangle, CalendarCheck, FileText, MapPin, ShieldCheck, Users } from 'lucide-react';
+import {
+  EmptyState,
+  ErrorState,
+  RequesterShell,
+  StatusBadge,
+  TableSkeleton,
+} from '@/components/portal';
+import { StatCard } from '@/components/ui';
+import { apiFetch } from '@/lib/api';
 
-interface RequesterDashboardData {
-  user: AuthUser;
+interface RequesterDashPayload {
   profile: {
     city: string;
-    serviceAddress?: string | null;
-    elders: { id: string; name: string; age: number; healthSummary: string; mobilityLevel: string }[];
-  } | null;
+    elders: { id: string; name: string; age: number; mobilityLevel: string }[];
+  };
   requests: {
     id: string;
     title: string;
-    city: string;
-    scheduleType: string;
     status: string;
-    assignedPartner?: { fullName: string; phone?: string | null } | null;
+    scheduleType: string;
+    city: string;
+    assignedPartner?: {
+      id: string;
+      fullName: string;
+      phone?: string | null;
+      partnerProfile?: { ratingAvg: number; skills: string[] } | null;
+    } | null;
   }[];
-  notifications: { id: string; title: string; body: string }[];
+  todayShifts: {
+    id: string;
+    startTime: string;
+    status: string;
+    careRequest: { title: string };
+    partner?: { fullName: string } | null;
+    attendance?: { checkInAt?: string | null; checkOutAt?: string | null; status: string; checkInLat?: number | null; checkInLng?: number | null } | null;
+  }[];
+  latestLogs: {
+    id: string;
+    mood?: string | null;
+    hydrationMl?: number | null;
+    notes?: string | null;
+    submittedAt?: string | null;
+    partner: { fullName: string };
+    elderProfile?: { name: string } | null;
+  }[];
+  openIncidents: { id: string; type: string; severity: string; description: string }[];
 }
 
-export default function RequesterPortalPage() {
-  const router = useRouter();
-  const { showToast } = useToast();
-  const [data, setData] = useState<RequesterDashboardData | null>(null);
+export default function RequesterDashboardPage() {
+  const [data, setData] = useState<RequesterDashPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [title, setTitle] = useState('');
-  const [serviceAddress, setServiceAddress] = useState('');
-  const [scheduleType, setScheduleType] = useState('Day Shift (8 AM – 6 PM)');
-  const [notes, setNotes] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const loadData = useCallback(() => {
-    apiFetch<RequesterDashboardData>('/requester/dashboard')
-      .then(setData)
-      .catch((err) => {
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-          router.replace('/login');
-          return;
-        }
-        showToast({
-          title: 'Failed to load Care Requester portal',
-          description: err instanceof Error ? err.message : 'Please try again.',
-          tone: 'danger',
-        });
-      })
-      .finally(() => setLoading(false));
-  }, [router, showToast]);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setData(await apiFetch<RequesterDashPayload>('/requester/dashboard'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load dashboard.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    load();
+  }, [load]);
 
-  const handleSubmitRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      await apiFetch('/requester/requests', {
-        method: 'POST',
-        body: JSON.stringify({
-          title,
-          serviceTypes: ['Elderly Companionship'],
-          city: data?.profile?.city || 'Thiruvananthapuram',
-          scheduleType,
-          serviceAddress: serviceAddress || data?.profile?.serviceAddress || 'Thiruvananthapuram',
-          notes,
-        }),
-      });
-      setTitle('');
-      setNotes('');
-      showToast({ title: 'Care Request submitted', description: 'Admin coordinator notified.', tone: 'success' });
-      loadData();
-    } catch (err) {
-      showToast({
-        title: 'Submission failed',
-        description: err instanceof Error ? err.message : 'Check fields and retry.',
-        tone: 'danger',
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
-    router.replace('/login');
-    router.refresh();
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center font-display text-h5">
-        Loading Care Requester Portal...
-      </div>
-    );
-  }
+  const activeReq = data?.requests.find((r) => r.status === 'ACTIVE' || r.status === 'ACCEPTED');
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-950">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto max-w-[1320px] px-6 lg:px-12 h-20 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Logo variant="full" theme="light" height={44} />
-            <Badge tone="info">Care Requester Portal</Badge>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="hidden sm:inline text-caption text-neutral-600">{data?.user.email}</span>
-            <Button variant="secondary" size="md" leftIcon={<LogOut className="h-4 w-4" />} onClick={handleLogout}>
-              Log Out
-            </Button>
-          </div>
+    <RequesterShell>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-h3 font-light">Family Care Overview</h1>
+          <p className="text-body text-neutral-600">
+            Track daily elder visits, Care Partner attendance, vitals reports, and open support requests.
+          </p>
         </div>
-      </header>
+        <Link
+          href="/requester/requests"
+          className="inline-flex min-h-[44px] items-center bg-primary-700 px-5 text-body font-medium text-white hover:bg-primary-800"
+        >
+          + New Care Request
+        </Link>
+      </div>
 
-      <main className="mx-auto max-w-[1320px] px-6 lg:px-12 py-10 space-y-8">
-        <div className="border border-neutral-200 bg-white p-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-caption uppercase tracking-widest text-primary-700 font-semibold">Verified Family</p>
-            <h1 className="font-display text-h2 font-light">Welcome, {data?.user.fullName}</h1>
+      {loading ? (
+        <TableSkeleton rows={4} />
+      ) : error || !data ? (
+        <ErrorState message={error || 'Unable to load family portal.'} onRetry={load} />
+      ) : (
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              label="Registered Elders"
+              value={String(data.profile.elders.length)}
+              delta={data.profile.city}
+              icon={<Users className="h-5 w-5 text-primary-700" />}
+            />
+            <StatCard
+              label="Active Care Plans"
+              value={String(data.requests.filter((r) => r.status === 'ACTIVE').length)}
+              delta={`${data.requests.length} total request(s)`}
+              icon={<ShieldCheck className="h-5 w-5 text-primary-700" />}
+            />
+            <StatCard
+              label="Today's Shifts"
+              value={String(data.todayShifts.length)}
+              delta="Live attendance tracking"
+              icon={<CalendarCheck className="h-5 w-5 text-primary-700" />}
+            />
+            <StatCard
+              label="Open Safety Alerts"
+              value={String(data.openIncidents.length)}
+              delta="Incidents & vitals alerts"
+              icon={<AlertTriangle className="h-5 w-5 text-danger-main" />}
+            />
           </div>
-          <span className="inline-flex items-center gap-2 border border-primary-700 px-4 py-2 text-caption font-semibold text-primary-700">
-            <ShieldCheck className="h-4 w-4" /> Status: {data?.user.status}
-          </span>
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <section className="lg:col-span-7 space-y-4">
-            <h2 className="font-display text-h4 font-normal">My Care Requests ({data?.requests.length ?? 0})</h2>
-            {data?.requests.length === 0 ? (
-              <div className="border border-neutral-200 bg-white p-8 text-neutral-500">
-                No care requests submitted yet. Use the form on the right to request a Care Partner.
+          {activeReq?.assignedPartner && (
+            <section className="border border-neutral-200 bg-white p-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-caption uppercase tracking-wider text-primary-700 font-semibold">
+                  Assigned Verified Care Partner
+                </p>
+                <h2 className="font-display text-h4 font-normal">{activeReq.assignedPartner.fullName}</h2>
+                <p className="text-body text-neutral-600">
+                  {activeReq.title} · {activeReq.assignedPartner.partnerProfile?.ratingAvg || 0} ★
+                  {activeReq.assignedPartner.phone ? ` · ${activeReq.assignedPartner.phone}` : ''}
+                </p>
               </div>
-            ) : (
-              <div className="space-y-4">
-                {data?.requests.map((req) => (
-                  <div key={req.id} className="border border-neutral-200 bg-white p-6 space-y-2">
-                    <div className="flex items-center justify-between gap-4">
-                      <h3 className="font-display text-h5 font-semibold">{req.title}</h3>
-                      <Badge tone="info">{req.status}</Badge>
+              <Link
+                href={`/requester/requests/${activeReq.id}`}
+                className="inline-flex min-h-[44px] items-center border border-primary-700 px-4 text-body font-medium text-primary-700 hover:bg-primary-50"
+              >
+                View Care Plan & Docs →
+              </Link>
+            </section>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section className="border border-neutral-200 bg-white p-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-h5 font-semibold">Today&apos;s Shift Status</h2>
+                <Link href="/requester/attendance" className="text-caption font-semibold text-primary-700 hover:underline">
+                  Full Calendar →
+                </Link>
+              </div>
+              {data.todayShifts.length === 0 ? (
+                <EmptyState title="No shift scheduled today" description="Upcoming shifts appear automatically once scheduled." />
+              ) : (
+                data.todayShifts.map((s) => (
+                  <div key={s.id} className="border border-neutral-200 p-4 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold">{s.careRequest.title}</span>
+                      <StatusBadge status={s.attendance?.status || s.status} />
                     </div>
-                    <p className="text-body text-neutral-600">
-                      {req.city} · {req.scheduleType}
+                    <p className="text-caption text-neutral-600">
+                      Partner: {s.partner?.fullName || 'Assigning'} · Check-in:{' '}
+                      {s.attendance?.checkInAt ? new Date(s.attendance.checkInAt).toLocaleTimeString() : 'Not yet'}
                     </p>
-                    <p className="text-caption text-neutral-500">
-                      Assigned Care Partner: {req.assignedPartner?.fullName || 'Pending coordinator assignment'}
-                    </p>
+                    {s.attendance?.checkInLat && s.attendance?.checkInLng && (
+                      <a
+                        href={`https://www.openstreetmap.org/?mlat=${s.attendance.checkInLat}&mlon=${s.attendance.checkInLng}#map=17/${s.attendance.checkInLat}/${s.attendance.checkInLng}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
+                      >
+                        <MapPin className="h-3.5 w-3.5" /> View Check-in Pin
+                      </a>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
+                ))
+              )}
+            </section>
 
-          <form
-            onSubmit={handleSubmitRequest}
-            className="lg:col-span-5 border border-neutral-200 bg-white p-6 space-y-4 h-fit"
-          >
-            <h2 className="font-display text-h4 font-normal flex items-center gap-2">
-              <PlusCircle className="h-5 w-5 text-primary-700" /> New Care Request
-            </h2>
-            <Input
-              label="Care Request Title"
-              placeholder="Morning companionship & medication support"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
-            <Input
-              label="Schedule"
-              value={scheduleType}
-              onChange={(e) => setScheduleType(e.target.value)}
-              required
-            />
-            <Input
-              label="Home Address"
-              placeholder="House / Street / Landmark"
-              value={serviceAddress}
-              onChange={(e) => setServiceAddress(e.target.value)}
-              required
-            />
-            <Textarea
-              label="Care Notes"
-              placeholder="Specific medical needs, languages, or daily timings"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-            <Button type="submit" loading={submitting} className="w-full">
-              Submit Request
-            </Button>
-          </form>
+            <section className="border border-neutral-200 bg-white p-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-h5 font-semibold flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary-700" /> Latest Care Reports
+                </h2>
+                <Link href="/requester/reports" className="text-caption font-semibold text-primary-700 hover:underline">
+                  Reports & PDF →
+                </Link>
+              </div>
+              {data.latestLogs.length === 0 ? (
+                <p className="text-body text-neutral-500">Submitted shift logs appear here daily.</p>
+              ) : (
+                data.latestLogs.map((l) => (
+                  <div key={l.id} className="border border-neutral-200 p-4 space-y-1">
+                    <div className="flex justify-between text-caption font-semibold">
+                      <span>{l.elderProfile?.name || 'Elder'} · By {l.partner.fullName}</span>
+                      <span className="text-neutral-500">
+                        {l.submittedAt ? new Date(l.submittedAt).toLocaleDateString() : ''}
+                      </span>
+                    </div>
+                    <p className="text-caption text-neutral-600">
+                      Mood: {l.mood || 'Calm'} · Hydration: {l.hydrationMl || 0} ml
+                    </p>
+                    {l.notes && <p className="text-body text-neutral-800">{l.notes}</p>}
+                  </div>
+                ))
+              )}
+            </section>
+          </div>
         </div>
-      </main>
-    </div>
+      )}
+    </RequesterShell>
   );
 }

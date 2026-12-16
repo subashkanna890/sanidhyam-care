@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
-import { ChangePasswordDto, LoginDto, SignupDto } from './auth.dto';
+import { ChangePasswordDto, LoginDto, RefreshTokenDto, SignupDto, UpdatePreferencesDto } from './auth.dto';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
@@ -38,21 +38,34 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    return this.authService.refresh(req, res);
+  refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: RefreshTokenDto,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return this.authService.refresh(req, res, body?.refreshToken);
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    return this.authService.logout(req, res);
+  logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: RefreshTokenDto,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return this.authService.logout(req, res, body?.refreshToken);
   }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  me(@Req() req: Request & { user?: unknown }) {
-    return { user: req.user };
+  me(@Req() req: Request & { user?: unknown }, @Res({ passthrough: true }) res: Response) {
+    res.setHeader('Cache-Control', 'no-store');
+    const parsed = Number(process.env.JWT_ACCESS_TTL_SEC);
+    const expiresInSec = Number.isFinite(parsed) && parsed > 0 ? parsed : 900;
+    return { user: req.user, expiresInSec };
   }
 
   @Post('change-password')
@@ -63,5 +76,31 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ) {
     return this.authService.changePassword(req.user.id, dto);
+  }
+
+  @Post('preferences')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  updatePreferences(
+    @Req() req: Request & { user: { id: string } },
+    @Body() dto: UpdatePreferencesDto,
+  ) {
+    return this.authService.updatePreferences(req.user.id, dto);
+  }
+
+  @Get('sessions')
+  @UseGuards(JwtAuthGuard)
+  sessions(@Req() req: Request & { user: { id: string } }) {
+    return this.authService.listSessions(req.user.id);
+  }
+
+  @Post('logout-everywhere')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  logoutEverywhere(
+    @Req() req: Request & { user: { id: string } },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.authService.logoutEverywhere(req.user.id, res, req);
   }
 }

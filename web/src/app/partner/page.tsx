@@ -1,132 +1,214 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { LogOut, ShieldCheck } from 'lucide-react';
-import { Badge, Button, Logo, useToast } from '@/components/ui';
-import { ApiError, AuthUser, apiFetch } from '@/lib/api';
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { CalendarCheck, Clock3, FileText, MapPin, ShieldCheck } from 'lucide-react';
+import {
+  EmptyState,
+  ErrorState,
+  PartnerShell,
+  StatusBadge,
+  TableSkeleton,
+} from '@/components/portal';
+import { Button, StatCard } from '@/components/ui';
+import { apiFetch } from '@/lib/api';
 
-interface PartnerDashboardData {
-  user: AuthUser;
-  profile: {
-    city: string;
-    experienceYears: number;
-    skills: string[];
-    languages: string[];
-    availabilityStatus: string;
-  } | null;
-  assignments: {
+interface PartnerDashPayload {
+  profile?: { city: string; skills: string[]; availabilityStatus: string; ratingAvg: number } | null;
+  settings: { geofenceRadiusMeters: number };
+  todayShifts: {
     id: string;
-    title: string;
-    city: string;
-    scheduleType: string;
-    serviceAddress: string;
+    startTime: string;
+    endTime: string;
     status: string;
-    requesterUser: { fullName: string; phone?: string | null };
-    elderProfile?: { name: string; age: number; healthSummary: string; mobilityLevel: string } | null;
+    careRequest: { id: string; title: string; serviceAddress: string };
+    attendance?: { checkInAt?: string | null; checkOutAt?: string | null; status: string } | null;
+    careLog?: { isDraft: boolean } | null;
+    checkInWindow: { allowed: boolean; reason?: string; status: string };
   }[];
-  notifications: { id: string; title: string; body: string; createdAt: string }[];
+  nextShifts: { id: string; date: string; startTime: string; careRequest: { title: string; serviceAddress: string } }[];
+  pendingOffers: { id: string; careRequest: { title: string; city: string } }[];
+  leaveBalances: { id: string; allocated: number; used: number; leaveType: { name: string } }[];
+  monthlySummary: { onTime: number; late: number; absent: number; workedHours: number };
 }
 
-export default function PartnerPortalPage() {
-  const router = useRouter();
-  const { showToast } = useToast();
-  const [data, setData] = useState<PartnerDashboardData | null>(null);
+export default function PartnerDashboardPage() {
+  const [data, setData] = useState<PartnerDashPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setData(await apiFetch<PartnerDashPayload>('/partner/dashboard'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load dashboard.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    apiFetch<PartnerDashboardData>('/partner/dashboard')
-      .then(setData)
-      .catch((err) => {
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-          router.replace('/login');
-          return;
-        }
-        showToast({
-          title: 'Failed to load Care Partner portal',
-          description: err instanceof Error ? err.message : 'Please try again.',
-          tone: 'danger',
-        });
-      })
-      .finally(() => setLoading(false));
-  }, [router, showToast]);
-
-  const handleLogout = async () => {
-    await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
-    router.replace('/login');
-    router.refresh();
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center font-display text-h5">
-        Loading Care Partner Portal...
-      </div>
-    );
-  }
+    load();
+  }, [load]);
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-950">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto max-w-[1320px] px-6 lg:px-12 h-20 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Logo variant="full" theme="light" height={44} />
-            <Badge tone="success">Care Partner Portal</Badge>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="hidden sm:inline text-caption text-neutral-600">{data?.user.email}</span>
-            <Button variant="secondary" size="md" leftIcon={<LogOut className="h-4 w-4" />} onClick={handleLogout}>
-              Log Out
-            </Button>
-          </div>
-        </div>
-      </header>
+    <PartnerShell>
+      <div>
+        <h1 className="font-display text-h3 font-light">Care Partner Dashboard</h1>
+        <p className="text-body text-neutral-600">
+          {data?.profile?.city || 'India'} · Geofence Limit: {data?.settings.geofenceRadiusMeters ?? 100} m · Availability:{' '}
+          {data?.profile?.availabilityStatus || 'AVAILABLE'}
+        </p>
+      </div>
 
-      <main className="mx-auto max-w-[1320px] px-6 lg:px-12 py-10 space-y-8">
-        <div className="border border-neutral-200 bg-white p-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-caption uppercase tracking-widest text-primary-700 font-semibold">
-              Verified Care Partner
-            </p>
-            <h1 className="font-display text-h2 font-light">Welcome, {data?.user.fullName}</h1>
-            <p className="text-body text-neutral-600">
-              {data?.profile?.city} · {data?.profile?.skills.join(', ')}
-            </p>
+      {loading ? (
+        <TableSkeleton rows={4} />
+      ) : error || !data ? (
+        <ErrorState message={error || 'Unable to load portal.'} onRetry={load} />
+      ) : (
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              label="Monthly Worked Hours"
+              value={`${data.monthlySummary.workedHours}h`}
+              delta={`${data.monthlySummary.onTime} on-time · ${data.monthlySummary.late} late`}
+              icon={<Clock3 className="h-5 w-5 text-primary-700" />}
+            />
+            <StatCard
+              label="Pending Offers"
+              value={String(data.pendingOffers.length)}
+              delta="Respond within 24 hours"
+              icon={<ShieldCheck className="h-5 w-5 text-secondary-600" />}
+            />
+            <StatCard
+              label="Today's Shifts"
+              value={String(data.todayShifts.length)}
+              delta="GPS check-in active"
+              icon={<CalendarCheck className="h-5 w-5 text-primary-700" />}
+            />
+            <StatCard
+              label="Care Rating"
+              value={`${data.profile?.ratingAvg ?? 0} ★`}
+              delta="Verified Care Partner"
+              icon={<FileText className="h-5 w-5 text-primary-700" />}
+            />
           </div>
-          <span className="inline-flex items-center gap-2 border border-primary-700 px-4 py-2 text-caption font-semibold text-primary-700">
-            <ShieldCheck className="h-4 w-4" /> Status: {data?.user.status}
-          </span>
-        </div>
 
-        <section className="space-y-4">
-          <h2 className="font-display text-h4 font-normal">Assigned Care Visits ({data?.assignments.length ?? 0})</h2>
-          {data?.assignments.length === 0 ? (
-            <div className="border border-neutral-200 bg-white p-8 text-neutral-500">
-              No visits assigned yet. An admin coordinator will notify you once matched with a family.
-            </div>
-          ) : (
-            <div className="grid gap-4">
-              {data?.assignments.map((item) => (
-                <div key={item.id} className="border border-neutral-200 bg-white p-6 space-y-2">
-                  <div className="flex items-center justify-between gap-4">
-                    <h3 className="font-display text-h5 font-semibold">{item.title}</h3>
-                    <Badge tone="info">{item.status}</Badge>
+          <section className="space-y-3">
+            <h2 className="font-display text-h4 font-normal">Today&apos;s Scheduled Visits</h2>
+            {data.todayShifts.length === 0 ? (
+              <EmptyState
+                title="No shifts scheduled today"
+                description="Check Assignment Offers or your full Shift Schedule for upcoming visits."
+                actionLabel="View Shift Schedule"
+                actionHref="/partner/schedule"
+              />
+            ) : (
+              <div className="space-y-4">
+                {data.todayShifts.map((shift) => {
+                  const checkedIn = Boolean(shift.attendance?.checkInAt);
+                  const checkedOut = Boolean(shift.attendance?.checkOutAt);
+                  const logSubmitted = Boolean(shift.careLog && !shift.careLog.isDraft);
+                  return (
+                    <div key={shift.id} className="border border-neutral-200 bg-white p-6 flex flex-wrap items-center justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-display text-h5 font-semibold">{shift.careRequest.title}</span>
+                          <StatusBadge status={shift.status} />
+                        </div>
+                        <p className="text-caption text-neutral-600 flex items-center gap-1.5">
+                          <MapPin className="h-4 w-4 text-primary-700" />
+                          {shift.careRequest.serviceAddress} ·{' '}
+                          {new Date(shift.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} –{' '}
+                          {new Date(shift.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                        {!checkedIn && !shift.checkInWindow.allowed && (
+                          <p className="text-caption text-secondary-800">{shift.checkInWindow.reason}</p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        {!checkedIn && (
+                          <Link
+                            href={`/partner/check-in?shiftId=${shift.id}`}
+                            className="inline-flex min-h-[48px] items-center bg-primary-700 px-5 py-2.5 text-body font-medium text-white hover:bg-primary-800"
+                          >
+                            Go to Check In →
+                          </Link>
+                        )}
+                        {checkedIn && !logSubmitted && (
+                          <Link
+                            href={`/partner/care-log?shiftId=${shift.id}`}
+                            className="inline-flex min-h-[48px] items-center bg-secondary-500 px-5 py-2.5 text-body font-semibold text-neutral-950 hover:bg-secondary-600"
+                          >
+                            Fill Care Log →
+                          </Link>
+                        )}
+                        {checkedIn && !checkedOut && (
+                          <Link
+                            href={`/partner/check-in?shiftId=${shift.id}`}
+                            className="inline-flex min-h-[48px] items-center border border-neutral-900 px-5 py-2.5 text-body font-medium hover:bg-neutral-100"
+                          >
+                            Check Out →
+                          </Link>
+                        )}
+                        {checkedOut && <Button disabled variant="secondary">Shift Completed</Button>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section className="border border-neutral-200 bg-white p-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-h5 font-semibold">Pending Assignment Offers</h2>
+                <Link href="/partner/offers" className="text-caption font-semibold text-primary-700 hover:underline">
+                  View All →
+                </Link>
+              </div>
+              {data.pendingOffers.length === 0 ? (
+                <p className="text-body text-neutral-500">No pending assignment offers.</p>
+              ) : (
+                data.pendingOffers.map((o) => (
+                  <div key={o.id} className="border border-neutral-200 p-4 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold">{o.careRequest.title}</p>
+                      <p className="text-caption text-neutral-500">{o.careRequest.city}</p>
+                    </div>
+                    <Link href="/partner/offers" className="text-caption font-semibold text-primary-700 hover:underline">
+                      Respond →
+                    </Link>
                   </div>
-                  <p className="text-body text-neutral-600">
-                    {item.serviceAddress} · {item.scheduleType}
-                  </p>
-                  {item.elderProfile && (
-                    <p className="text-caption text-neutral-500">
-                      Elder: {item.elderProfile.name} ({item.elderProfile.age} yrs, {item.elderProfile.mobilityLevel}) —{' '}
-                      {item.elderProfile.healthSummary}
+                ))
+              )}
+            </section>
+
+            <section className="border border-neutral-200 bg-white p-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-h5 font-semibold">Leave Balance</h2>
+                <Link href="/partner/leave" className="text-caption font-semibold text-primary-700 hover:underline">
+                  Apply Leave →
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {data.leaveBalances.map((lb) => (
+                  <div key={lb.id} className="border border-neutral-200 p-3">
+                    <p className="text-caption text-neutral-500">{lb.leaveType.name}</p>
+                    <p className="font-display text-h5 font-semibold">
+                      {lb.allocated - lb.used} / {lb.allocated} days
                     </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
-    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+    </PartnerShell>
   );
 }

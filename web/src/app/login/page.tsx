@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -8,12 +8,14 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, ArrowRight, CheckCircle2, Clock3, ShieldAlert } from 'lucide-react';
 import { brand } from '@sanidhyam/shared';
-import { Button, Footer, Input, Navbar, useToast } from '@/components/ui';
-import { ApiError, AuthUser, apiFetch, dashboardPathForRole } from '@/lib/api';
+import { useAuth } from '@/components/providers/AuthProvider';
+import { Button, Footer, Input, Navbar, PasswordInput, useToast } from '@/components/ui';
+import { ApiError, NetworkError, SessionPayload, apiFetch, dashboardPathForRole } from '@/lib/api';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address.'),
   password: z.string().min(1, 'Please enter your password.'),
+  rememberMe: z.boolean().optional(),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
@@ -28,29 +30,45 @@ interface VerificationState {
 export default function LoginPage() {
   const router = useRouter();
   const { showToast } = useToast();
+  const { user, status, setAuthenticatedUser } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
   const [accountBlock, setAccountBlock] = useState<VerificationState | null>(null);
+
+  useEffect(() => {
+    if (status === 'authenticated' && user) {
+      const target = dashboardPathForRole(user.role);
+      const next = new URLSearchParams(window.location.search).get('next');
+      const allowedNext = next && next.startsWith(target) ? next : target;
+      router.replace(allowedNext);
+    }
+  }, [router, status, user]);
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { rememberMe: true },
+  });
 
   const onSubmit = async (values: LoginValues) => {
     setFormError(null);
     setAccountBlock(null);
     try {
-      const data = await apiFetch<{ user: AuthUser }>('/auth/login', {
+      const data = await apiFetch<SessionPayload>('/auth/login', {
         method: 'POST',
         body: JSON.stringify(values),
       });
+      setAuthenticatedUser(data.user, data.expiresInSec);
       showToast({
         title: `Welcome back, ${data.user.fullName}`,
         description: `Signed in as ${data.user.role.replace('_', ' ')}.`,
         tone: 'success',
       });
-      const target = dashboardPathForRole(data.user.role);
+      const defaultTarget = dashboardPathForRole(data.user.role);
+      const next = new URLSearchParams(window.location.search).get('next');
+      const target = next && next.startsWith(defaultTarget) ? next : defaultTarget;
       router.replace(target);
       router.refresh();
     } catch (err) {
@@ -81,7 +99,14 @@ export default function LoginPage() {
         setFormError(err.message);
         return;
       }
-      setFormError('Unable to reach Sanidhyam authentication server. Please try again.');
+      if (process.env.NODE_ENV !== 'production') {
+        console.error('[Login] Failed:', err);
+      }
+      setFormError(
+        err instanceof NetworkError
+          ? err.message
+          : 'Unable to reach Sanidhyam authentication server. Please try again.',
+      );
     }
   };
 
@@ -188,19 +213,28 @@ export default function LoginPage() {
               <Input
                 label="Email Address"
                 type="email"
+                autoComplete="email"
                 placeholder="siddharth@example.in"
                 error={errors.email?.message}
                 required
                 {...register('email')}
               />
-              <Input
+              <PasswordInput
                 label="Password"
-                type="password"
-                placeholder="••••••••"
+                autoComplete="current-password"
+                placeholder="Enter your password"
                 error={errors.password?.message}
                 required
                 {...register('password')}
               />
+              <label className="flex min-h-[44px] items-center gap-2.5 cursor-pointer select-none text-caption text-neutral-700">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary-700"
+                  {...register('rememberMe')}
+                />
+                <span>Remember me on this device (30 days)</span>
+              </label>
               <Button
                 type="submit"
                 className="w-full"

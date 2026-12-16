@@ -29,6 +29,40 @@ enum CareRequestStatus {
   PAUSED
   COMPLETED
   CANCELLED
+  REJECTED
+}
+
+enum AssignmentStatus {
+  OFFERED
+  ACCEPTED
+  DECLINED
+  ACTIVE
+  REPLACED
+  COMPLETED
+  CANCELLED
+}
+
+enum ShiftStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  MISSED
+  CANCELLED
+  NEEDS_REPLACEMENT
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
 }
 
 model User {
@@ -45,16 +79,49 @@ model User {
   verifiedUsers   User[]        @relation("UserVerifiedBy")
   rejectionReason String?
   infoRequestNote String?
+  avatarUrl       String?
+  expoPushToken   String?
+  notifEmail      Boolean       @default(true)
+  notifPush       Boolean       @default(true)
+  deletedAt       DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  refreshTokens    RefreshToken[]
-  partnerProfile   PartnerProfile?
-  requesterProfile RequesterProfile?
-  careRequests     CareRequest[]     @relation("RequesterCareRequests")
-  assignedRequests CareRequest[]     @relation("PartnerCareRequests")
-  auditLogs        AuditLog[]        @relation("AuditActor")
-  notifications    Notification[]
+  refreshTokens      RefreshToken[]
+  partnerProfile     PartnerProfile?
+  requesterProfile   RequesterProfile?
+  careRequests       CareRequest[]     @relation("RequesterCareRequests")
+  assignedRequests   CareRequest[]     @relation("PartnerCareRequests")
+  assignmentsAsPartner Assignment[]    @relation("PartnerAssignments")
+  assignmentsCreated Assignment[]      @relation("AssignedByUser")
+  shiftsAsPartner    Shift[]           @relation("PartnerShifts")
+  attendances        Attendance[]
+  careLogs           CareLog[]
+  medicineLogs       MedicineLog[]
+  vitalRecords       VitalRecord[]
+  incidentsReported  Incident[]        @relation("IncidentReporter")
+  incidentsFollowUp  Incident[]        @relation("IncidentFollowUp")
+  leaveBalances      LeaveBalance[]
+  leaveRequests      LeaveRequest[]    @relation("PartnerLeaveRequests")
+  leaveDecisions     LeaveRequest[]    @relation("LeaveDecidedBy")
+  complaintsFiled    Complaint[]       @relation("ComplaintFiledBy")
+  complaintsAgainst  Complaint[]       @relation("ComplaintAgainst")
+  complaintsResolved Complaint[]       @relation("ComplaintResolvedBy")
+  reviewsWritten     Review[]          @relation("ReviewRequester")
+  reviewsReceived    Review[]          @relation("ReviewPartner")
+  conversationsA     Conversation[]    @relation("ConvParticipantA")
+  conversationsB     Conversation[]    @relation("ConvParticipantB")
+  messagesSent       Message[]
+  documentsOwned     Document[]        @relation("DocumentOwner")
+  documentsVerified  Document[]        @relation("DocumentVerifier")
+  sosRaised          SosAlert[]        @relation("SosRaisedBy")
+  sosResolved        SosAlert[]        @relation("SosResolvedBy")
+  enquiriesAssigned  Enquiry[]         @relation("EnquiryAssignedStaff")
+  supportTickets     SupportTicket[]   @relation("TicketOwner")
+  invoicesAsRequester Invoice[]        @relation("InvoiceRequester")
+  payoutsAsPartner   Payout[]          @relation("PayoutPartner")
+  auditLogs          AuditLog[]        @relation("AuditActor")
+  notifications      Notification[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -82,6 +149,15 @@ model PartnerProfile {
   skills              String[]
   languages           String[]
   bio                 String?
+  latitude            Float?
+  longitude           Float?
+  serviceRadiusKm     Float    @default(15)
+  weeklyAvailability  Json?
+  pauseNewOffers      Boolean  @default(false)
+  monthlyRateInr      Int      @default(18000)
+  hourlyRateInr       Int      @default(250)
+  bankAccountMasked   String?
+  upiId               String?
   idProofName         String?
   policeClearanceName String?
   certificateNames    String[]
@@ -92,76 +168,499 @@ model PartnerProfile {
 }
 
 model RequesterProfile {
-  id                  String         @id @default(cuid())
-  userId              String         @unique
-  user                User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  city                String
-  relationshipToElder String?
-  serviceAddress      String?
-  latitude            Float?
-  longitude           Float?
-  idProofName         String?
-  elders              ElderProfile[]
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
+  id                    String         @id @default(cuid())
+  userId                String         @unique
+  user                  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city                  String
+  relationshipToElder   String?
+  serviceAddress        String?
+  latitude              Float?
+  longitude             Float?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  idProofName           String?
+  elders                ElderProfile[]
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
 }
 
 model ElderProfile {
-  id               String           @id @default(cuid())
-  requesterId      String
-  requester        RequesterProfile @relation(fields: [requesterId], references: [id], onDelete: Cascade)
-  name             String
-  age              Int
-  gender           String
-  healthSummary    String
-  mobilityLevel    String
-  medications      String?
-  allergies        String?
-  dietNotes        String?
-  emergencyContact String
-  careRequests     CareRequest[]
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  id                String             @id @default(cuid())
+  requesterId       String
+  requester         RequesterProfile   @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  name              String
+  age               Int
+  gender            String
+  photoUrl          String?
+  healthSummary     String
+  mobilityLevel     String
+  medications       String?
+  allergies         String?
+  dietNotes         String?
+  preferredLanguage String?
+  doctorName        String?
+  doctorPhone       String?
+  hospitalName      String?
+  emergencyContact  String
+  archivedAt        DateTime?
+  careRequests      CareRequest[]
+  medicineSchedules MedicineSchedule[]
+  medicineLogs      MedicineLog[]
+  vitalRecords      VitalRecord[]
+  careLogs          CareLog[]
+  incidents         Incident[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 }
 
 model CareRequest {
-  id                String            @id @default(cuid())
-  requesterUserId   String
-  requesterUser     User              @relation("RequesterCareRequests", fields: [requesterUserId], references: [id], onDelete: Cascade)
-  assignedPartnerId String?
-  assignedPartner   User?             @relation("PartnerCareRequests", fields: [assignedPartnerId], references: [id], onDelete: SetNull)
-  elderProfileId    String?
-  elderProfile      ElderProfile?     @relation(fields: [elderProfileId], references: [id], onDelete: SetNull)
-  title             String
-  serviceTypes      String[]
-  city              String
-  scheduleType      String
-  hoursPerDay       Int               @default(8)
-  startDate         DateTime?
-  serviceAddress    String
-  latitude          Float?
-  longitude         Float?
-  languagePref      String?
-  genderPref        String?
-  notes             String?
-  status            CareRequestStatus @default(SUBMITTED)
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  id                        String            @id @default(cuid())
+  requesterUserId           String
+  requesterUser             User              @relation("RequesterCareRequests", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  assignedPartnerId         String?
+  assignedPartner           User?             @relation("PartnerCareRequests", fields: [assignedPartnerId], references: [id], onDelete: SetNull)
+  elderProfileId            String?
+  elderProfile              ElderProfile?     @relation(fields: [elderProfileId], references: [id], onDelete: SetNull)
+  title                     String
+  serviceTypes              String[]
+  city                      String
+  urgency                   String            @default("NORMAL")
+  scheduleType              String
+  workingDays               String[]          @default(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])
+  shiftStartTime            String            @default("09:00")
+  shiftEndTime              String            @default("18:00")
+  hoursPerDay               Int               @default(8)
+  startDate                 DateTime?
+  endDate                   DateTime?
+  budgetInr                 Int?
+  serviceAddress            String
+  latitude                  Float?
+  longitude                 Float?
+  languagePref              String?
+  genderPref                String?
+  notes                     String?
+  isDraft                   Boolean           @default(false)
+  rejectionReason           String?
+  cancellationReason        String?
+  pauseReason               String?
+  extensionRequestedEndDate DateTime?
+  extensionStatus           String?
+  statusHistory             Json?
+  enquiryId                 String?           @unique
+  enquiry                   Enquiry?          @relation("EnquiryToRequest", fields: [enquiryId], references: [id], onDelete: SetNull)
+  status                    CareRequestStatus @default(SUBMITTED)
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
+
+  assignments   Assignment[]
+  shifts        Shift[]
+  careLogs      CareLog[]
+  incidents     Incident[]
+  reviews       Review[]
+  complaints    Complaint[]
+  conversations Conversation[]
+  sosAlerts     SosAlert[]
+  documents     Document[]
+  invoices      Invoice[]
 
   @@index([status, city])
+  @@index([requesterUserId])
+  @@index([assignedPartnerId])
+}
+
+model Assignment {
+  id            String           @id @default(cuid())
+  careRequestId String
+  careRequest   CareRequest      @relation(fields: [careRequestId], references: [id], onDelete: Cascade)
+  partnerId     String
+  partner       User             @relation("PartnerAssignments", fields: [partnerId], references: [id], onDelete: Cascade)
+  assignedById  String?
+  assignedBy    User?            @relation("AssignedByUser", fields: [assignedById], references: [id], onDelete: SetNull)
+  status        AssignmentStatus @default(OFFERED)
+  salaryInr     Int?
+  offeredAt     DateTime         @default(now())
+  expiresAt     DateTime?
+  respondedAt   DateTime?
+  declineReason String?
+  replaceReason String?
+  replacedById  String?
+  history       Json?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  shifts  Shift[]
+  reviews Review[]
+  payouts Payout[]
+
+  @@index([careRequestId, status])
+  @@index([partnerId, status])
+}
+
+model Shift {
+  id                   String      @id @default(cuid())
+  careRequestId        String
+  careRequest        CareRequest @relation(fields: [careRequestId], references: [id], onDelete: Cascade)
+  assignmentId         String?
+  assignment           Assignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  partnerId            String?
+  partner              User?       @relation("PartnerShifts", fields: [partnerId], references: [id], onDelete: SetNull)
+  date                 DateTime
+  startTime            DateTime
+  endTime              DateTime
+  status               ShiftStatus @default(SCHEDULED)
+  replacementPartnerId String?
+  notes                String?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  attendance   Attendance?
+  careLog      CareLog?
+  incidents    Incident[]
+  medicineLogs MedicineLog[]
+  vitalRecords VitalRecord[]
+
+  @@index([partnerId, date])
+  @@index([careRequestId, date])
+  @@index([status, startTime])
+}
+
+model Attendance {
+  id                    String    @id @default(cuid())
+  shiftId               String    @unique
+  shift                 Shift     @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  partnerId             String
+  partner               User      @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  checkInAt             DateTime?
+  checkInLat            Float?
+  checkInLng            Float?
+  checkInAccuracyM      Float?
+  checkInDistanceM      Float?
+  checkInDevice         String?
+  checkInSelfieUrl      String?
+  checkOutAt            DateTime?
+  checkOutLat           Float?
+  checkOutLng           Float?
+  checkOutAccuracyM     Float?
+  checkOutDistanceM     Float?
+  checkOutDevice        String?
+  status                String    @default("ON_TIME")
+  lateMinutes           Int       @default(0)
+  workedMinutes         Int       @default(0)
+  overtimeMinutes       Int       @default(0)
+  manualRequestReason   String?
+  manualApprovedById    String?
+  manualDecisionNote    String?
+  regularizationRequested Boolean @default(false)
+  regularizationReason  String?
+  regularizationStatus  String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([partnerId, createdAt])
+}
+
+model CareLog {
+  id               String        @id @default(cuid())
+  shiftId          String        @unique
+  shift            Shift         @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  careRequestId    String
+  careRequest      CareRequest   @relation(fields: [careRequestId], references: [id], onDelete: Cascade)
+  elderProfileId   String?
+  elderProfile     ElderProfile? @relation(fields: [elderProfileId], references: [id], onDelete: SetNull)
+  partnerId        String
+  partner          User          @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  meals            Json?
+  hydrationMl      Int?
+  mood             String?
+  mobilityNotes    String?
+  hygieneCompleted Boolean       @default(false)
+  activities       String?
+  vitals           Json?
+  medicines        Json?
+  notes            String?
+  photoUrls        String[]
+  isDraft          Boolean       @default(true)
+  submittedAt      DateTime?
+  editableUntil    DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([careRequestId, submittedAt])
+}
+
+model MedicineSchedule {
+  id             String        @id @default(cuid())
+  elderProfileId String
+  elderProfile   ElderProfile  @relation(fields: [elderProfileId], references: [id], onDelete: Cascade)
+  name           String
+  dosage         String
+  timesOfDay     String[]
+  instructions   String?
+  active         Boolean       @default(true)
+  logs           MedicineLog[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([elderProfileId, active])
+}
+
+model MedicineLog {
+  id             String           @id @default(cuid())
+  scheduleId     String
+  schedule       MedicineSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  elderProfileId String
+  elderProfile   ElderProfile     @relation(fields: [elderProfileId], references: [id], onDelete: Cascade)
+  shiftId        String?
+  shift          Shift?           @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  partnerId      String?
+  partner        User?            @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  status         String
+  note           String?
+  recordedAt     DateTime         @default(now())
+
+  @@index([elderProfileId, recordedAt])
+}
+
+model VitalRecord {
+  id             String       @id @default(cuid())
+  elderProfileId String
+  elderProfile   ElderProfile @relation(fields: [elderProfileId], references: [id], onDelete: Cascade)
+  shiftId        String?
+  shift          Shift?       @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  partnerId      String?
+  partner        User?        @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  bpSystolic     Int?
+  bpDiastolic    Int?
+  sugarMgDl      Float?
+  tempC          Float?
+  pulseBpm       Int?
+  spo2Pct        Float?
+  isAbnormal     Boolean      @default(false)
+  abnormalFlags  String[]
+  recordedAt     DateTime     @default(now())
+
+  @@index([elderProfileId, recordedAt])
+}
+
+model Incident {
+  id             String        @id @default(cuid())
+  careRequestId  String?
+  careRequest    CareRequest?  @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  shiftId        String?
+  shift          Shift?        @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  elderProfileId String?
+  elderProfile   ElderProfile? @relation(fields: [elderProfileId], references: [id], onDelete: SetNull)
+  reportedById   String
+  reportedBy     User          @relation("IncidentReporter", fields: [reportedById], references: [id], onDelete: Cascade)
+  type           String
+  severity       String        @default("MEDIUM")
+  description    String
+  photoUrls      String[]
+  status         String        @default("OPEN")
+  followUpUserId String?
+  followUpUser   User?         @relation("IncidentFollowUp", fields: [followUpUserId], references: [id], onDelete: SetNull)
+  resolutionNote String?
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, severity])
+}
+
+model LeaveType {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  name        String
+  yearlyQuota Int            @default(12)
+  isPaid      Boolean        @default(true)
+  active      Boolean        @default(true)
+  balances    LeaveBalance[]
+  requests    LeaveRequest[]
+  createdAt   DateTime       @default(now())
+}
+
+model LeaveBalance {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leaveTypeId String
+  leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Cascade)
+  year        Int
+  allocated   Int
+  used        Int       @default(0)
+
+  @@unique([userId, leaveTypeId, year])
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  partnerId    String
+  partner      User        @relation("PartnerLeaveRequests", fields: [partnerId], references: [id], onDelete: Cascade)
+  leaveTypeId  String
+  leaveType    LeaveType   @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  startDate    DateTime
+  endDate      DateTime
+  daysCount    Int
+  reason       String
+  documentUrl  String?
+  status       LeaveStatus @default(PENDING)
+  decidedById  String?
+  decidedBy    User?       @relation("LeaveDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decisionNote String?
+  decidedAt    DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([partnerId, status])
+}
+
+model Complaint {
+  id            String          @id @default(cuid())
+  careRequestId String?
+  careRequest   CareRequest?    @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  filedById     String
+  filedBy       User            @relation("ComplaintFiledBy", fields: [filedById], references: [id], onDelete: Cascade)
+  againstUserId String?
+  againstUser   User?           @relation("ComplaintAgainst", fields: [againstUserId], references: [id], onDelete: SetNull)
+  category      String          @default("SERVICE_QUALITY")
+  subject       String
+  description   String
+  status        ComplaintStatus @default(OPEN)
+  adminNote     String?
+  resolvedById  String?
+  resolvedBy    User?           @relation("ComplaintResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt    DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Review {
+  id             String      @id @default(cuid())
+  careRequestId  String
+  careRequest    CareRequest @relation(fields: [careRequestId], references: [id], onDelete: Cascade)
+  assignmentId   String
+  assignment     Assignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  requesterId    String
+  requester      User        @relation("ReviewRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  partnerId      String
+  partner        User        @relation("ReviewPartner", fields: [partnerId], references: [id], onDelete: Cascade)
+  rating         Int
+  comment        String?
+  reviewMonth    String
+  flagged        Boolean     @default(false)
+  hidden         Boolean     @default(false)
+  moderationNote String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([assignmentId, reviewMonth])
+  @@index([partnerId])
+}
+
+model Conversation {
+  id             String       @id @default(cuid())
+  participantAId String
+  participantA   User         @relation("ConvParticipantA", fields: [participantAId], references: [id], onDelete: Cascade)
+  participantBId String
+  participantB   User         @relation("ConvParticipantB", fields: [participantBId], references: [id], onDelete: Cascade)
+  careRequestId  String?
+  careRequest    CareRequest? @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  lastMessageAt  DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  messages       Message[]
+
+  @@index([participantAId, lastMessageAt])
+  @@index([participantBId, lastMessageAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  attachmentUrl  String?
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Document {
+  id            String       @id @default(cuid())
+  ownerUserId   String
+  ownerUser     User         @relation("DocumentOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  careRequestId String?
+  careRequest   CareRequest? @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  type          String
+  title         String
+  fileName      String
+  storageKey    String
+  mimeType      String
+  sizeBytes     Int
+  expiresAt     DateTime?
+  verified      Boolean      @default(false)
+  verifiedById  String?
+  verifiedBy    User?        @relation("DocumentVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedAt    DateTime?
+  createdAt     DateTime     @default(now())
+
+  @@index([ownerUserId, type])
+  @@index([expiresAt])
+}
+
+model SosAlert {
+  id             String       @id @default(cuid())
+  raisedById     String
+  raisedBy       User         @relation("SosRaisedBy", fields: [raisedById], references: [id], onDelete: Cascade)
+  careRequestId  String?
+  careRequest    CareRequest? @relation(fields: [careRequestId], references: [id], onDelete: SetNull)
+  latitude       Float?
+  longitude      Float?
+  locationText   String?
+  message        String?
+  status         String       @default("OPEN")
+  resolvedById   String?
+  resolvedBy     User?        @relation("SosResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolutionNote String?
+  resolvedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([status, createdAt])
+}
+
+model SupportTicket {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation("TicketOwner", fields: [userId], references: [id], onDelete: Cascade)
+  subject    String
+  category   String   @default("GENERAL")
+  message    String
+  status     String   @default("OPEN")
+  adminReply String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model Enquiry {
-  id              String   @id @default(cuid())
-  type            String   @default("GENERAL")
-  fullName        String
-  email           String   @default("")
-  phone           String
-  city            String   @default("Not specified")
-  serviceInterest String?
-  message         String   @default("")
-  status          String   @default("NEW")
-  createdAt       DateTime @default(now())
+  id               String       @id @default(cuid())
+  type             String       @default("GENERAL")
+  fullName         String
+  email            String       @default("")
+  phone            String
+  city             String       @default("Not specified")
+  serviceInterest  String?
+  message          String       @default("")
+  status           String       @default("NEW")
+  assignedStaffId  String?
+  assignedStaff    User?        @relation("EnquiryAssignedStaff", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  notes            Json?
+  convertedRequest CareRequest? @relation("EnquiryToRequest")
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @default(now()) @updatedAt
 }
 
 model AuditLog {
@@ -181,10 +680,99 @@ model Notification {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String    @default("SYSTEM")
   title     String
   body      String
+  link      String?
+  metadata  Json?
   readAt    DateTime?
   createdAt DateTime  @default(now())
 
   @@index([userId, readAt])
+}
+
+model Setting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  category    String
+  excerpt     String
+  content     String
+  imageUrl    String?
+  readTime    String   @default("4 min read")
+  published   Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Faq {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  category  String   @default("General")
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ServiceCategory {
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  title              String
+  shortDesc          String
+  fullDesc           String
+  imageUrl           String?
+  startingMonthlyInr Int      @default(18000)
+  startingHourlyInr  Int      @default(250)
+  includedDuties     String[]
+  active             Boolean  @default(true)
+  sortOrder          Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Invoice {
+  id              String      @id @default(cuid())
+  careRequestId   String
+  careRequest     CareRequest @relation(fields: [careRequestId], references: [id], onDelete: Cascade)
+  requesterUserId String
+  requesterUser   User        @relation("InvoiceRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  billingMonth    String
+  completedShifts Int         @default(0)
+  amountInr       Int
+  status          String      @default("UNPAID")
+  paidAt          DateTime?
+  paymentRef      String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@unique([careRequestId, billingMonth])
+}
+
+model Payout {
+  id            String     @id @default(cuid())
+  assignmentId  String
+  assignment    Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  partnerId     String
+  partner       User       @relation("PayoutPartner", fields: [partnerId], references: [id], onDelete: Cascade)
+  periodMonth   String
+  workedHours   Float      @default(0)
+  amountInr     Int
+  status        String     @default("PENDING")
+  paidAt        DateTime?
+  transactionId String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([assignmentId, periodMonth])
 }

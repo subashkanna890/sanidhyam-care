@@ -32,3 +32,8 @@ Thumbs.db
 *.pem
 *.ppk
 *.key
+
+# Test artifacts & local uploads
+web/test-results/
+web/playwright-report/
+backend/storage/

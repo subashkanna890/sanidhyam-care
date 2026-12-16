@@ -12,6 +12,7 @@ describe('Sanidhyam Auth, Verification & Role Guards (e2e)', () => {
   const createdEmails: string[] = [];
   const stamp = Date.now();
   const partnerEmail = `e2e.partner.${stamp}@sanidhyam.in`;
+  const requesterEmail = `e2e.requester.${stamp}@sanidhyam.in`;
   const rejectEmail = `e2e.reject.${stamp}@sanidhyam.in`;
 
   beforeAll(async () => {
@@ -173,6 +174,126 @@ describe('Sanidhyam Auth, Verification & Role Guards (e2e)', () => {
       .send({ email: rateEmail, password: 'bad-password' })
       .expect(429);
     expect(sixth.body.code).toBe('RATE_LIMITED');
+  });
+
+  it('validates signup errors: duplicate email (409), invalid phone (400), weak password (400), missing fields (400)', async () => {
+    createdEmails.push(requesterEmail);
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/auth/signup')
+      .send({
+        fullName: 'E2E Care Requester',
+        email: requesterEmail,
+        phone: '+91 98470 11223',
+        password: 'Password@123',
+        role: 'CARE_REQUESTER',
+      })
+      .expect(201);
+    expect(created.body.user.role).toBe('CARE_REQUESTER');
+    expect(created.body.user.status).toBe('PENDING_VERIFICATION');
+
+    const dupRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/signup')
+      .send({
+        fullName: 'E2E Duplicate',
+        email: requesterEmail,
+        phone: '+91 98470 11223',
+        password: 'Password@123',
+        role: 'CARE_REQUESTER',
+      })
+      .expect(409);
+    expect(dupRes.body.code).toBe('EMAIL_EXISTS');
+
+    const badPhoneRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/signup')
+      .send({
+        fullName: 'Bad Phone User',
+        email: `badphone.${stamp}@sanidhyam.in`,
+        phone: '12345',
+        password: 'Password@123',
+        role: 'CARE_REQUESTER',
+      })
+      .expect(400);
+    expect(badPhoneRes.body.message).toEqual(
+      expect.arrayContaining([expect.stringContaining('Enter a valid phone number')]),
+    );
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/signup')
+      .send({
+        fullName: 'Weak Pass User',
+        email: `weakpass.${stamp}@sanidhyam.in`,
+        phone: '+91 98470 11223',
+        password: 'short',
+        role: 'CARE_PARTNER',
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/signup')
+      .send({
+        role: 'CARE_REQUESTER',
+      })
+      .expect(400);
+  });
+
+  it('persists refresh token rotation, rememberMe 30d expiry, and mobile Bearer refresh/logout', async () => {
+    const webAgent = request.agent(app.getHttpServer());
+    const loginRes = await webAgent
+      .post('/api/v1/auth/login')
+      .send({
+        email: process.env.ADMIN_EMAIL || 'admin@gmail.com',
+        password: process.env.ADMIN_PASSWORD || 'admin123',
+        rememberMe: true,
+      })
+      .expect(200);
+
+    expect(loginRes.body.expiresInSec).toBeGreaterThan(0);
+    const setCookies = loginRes.headers['set-cookie'] as unknown as string[];
+    const refreshCookieHeader = setCookies.find((c) => c.startsWith('sanidhyam_refresh='));
+    expect(refreshCookieHeader).toBeDefined();
+    expect(refreshCookieHeader).toContain('HttpOnly');
+    expect(refreshCookieHeader).toContain('SameSite=Lax');
+    expect(refreshCookieHeader).toContain('Max-Age=2592000');
+
+    // Rotate refresh token once cleanly; reusing old raw cookie must fail (401 REFRESH_REVOKED)
+    const oldRefreshCookie = refreshCookieHeader!.split(';')[0];
+    await webAgent.post('/api/v1/auth/refresh').send({}).expect(200);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', [oldRefreshCookie])
+      .send({})
+      .expect(401);
+
+    // Mobile client flow returns accessToken & refreshToken when x-client-type: mobile is set
+    const mLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .set('x-client-type', 'mobile')
+      .send({
+        email: process.env.ADMIN_EMAIL || 'admin@gmail.com',
+        password: process.env.ADMIN_PASSWORD || 'admin123',
+      })
+      .expect(200);
+    expect(mLogin.body.accessToken).toBeTruthy();
+    expect(mLogin.body.refreshToken).toBeTruthy();
+
+    const mRefresh = await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .set('x-client-type', 'mobile')
+      .send({ refreshToken: mLogin.body.refreshToken })
+      .expect(200);
+    expect(mRefresh.body.refreshToken).not.toBe(mLogin.body.refreshToken);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('x-client-type', 'mobile')
+      .send({ refreshToken: mRefresh.body.refreshToken })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .set('x-client-type', 'mobile')
+      .send({ refreshToken: mRefresh.body.refreshToken })
+      .expect(401);
   });
 
   it('creates a CALLBACK enquiry with phone validation and exposes it in admin enquiries', async () => {

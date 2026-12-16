@@ -1,34 +1,60 @@
-import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Calendar, Home, MessageSquare, ShieldCheck, User } from 'lucide-react-native';
-import { brand, careRequests, formatInr, serviceCategories } from '@sanidhyam/shared';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { getMobileTheme } from './src/theme';
 import { Logo, MobileBadge, MobileButton, MobileCard } from './src/components/ui';
-
-type TabKey = 'home' | 'services' | 'requests' | 'chat' | 'settings';
-
-const serviceAssets: Record<string, ImageSourcePropType> = {
-  'elderly-companionship': require('./assets/images/elderly-care-companionship.webp'),
-  'personal-care-hygiene': require('./assets/images/personal-care-hygiene.webp'),
-  'mobility-fall-prevention': require('./assets/images/mobility-fall-prevention.webp'),
-  'medication-reminders': require('./assets/images/medication-reminders.webp'),
-};
+import { MobileAuthUser, mobileLogin, mobileLogout, restoreMobileSession } from './src/lib/auth';
+import { AdminPortal } from './src/portals/AdminPortal';
+import { PartnerPortal } from './src/portals/PartnerPortal';
+import { RequesterPortal } from './src/portals/RequesterPortal';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [largeText, setLargeText] = useState(false);
+  const [authUser, setAuthUser] = useState<MobileAuthUser | null>(null);
+  const [authRestoring, setAuthRestoring] = useState(true);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+
   const theme = getMobileTheme('light', largeText);
+
+  useEffect(() => {
+    restoreMobileSession()
+      .then((user) => setAuthUser(user))
+      .finally(() => setAuthRestoring(false));
+  }, []);
+
+  const handleMobileLogin = async () => {
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      const user = await mobileLogin(loginEmail, loginPassword, true);
+      setAuthUser(user);
+      setLoginPassword('');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Unable to sign in');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleMobileLogout = async () => {
+    setAuthBusy(true);
+    await mobileLogout();
+    setAuthUser(null);
+    setAuthBusy(false);
+  };
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.backgroundSubtle }]}>
         <StatusBar style="light" />
         <View style={[styles.header, { backgroundColor: '#000000' }]}>
-          <View style={styles.brandRow}>
-            <Logo variant="full" theme="dark" height={44} />
-          </View>
+          <Logo variant="full" theme="dark" height={42} />
           <MobileButton
             label={largeText ? '125% Text' : 'A+ Text'}
             variant="secondary"
@@ -37,77 +63,90 @@ export default function App() {
           />
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <MobileCard>
-            <MobileBadge label="Old-Age Home Care Only" tone="success" />
-            <Text style={[styles.heading, { fontSize: theme.typeScale.h2, color: theme.colors.textPrimary }]}>
-              {activeTab === 'home' && 'Trusted Care for Your Parents'}
-              {activeTab === 'services' && '11 Senior Care Services'}
-              {activeTab === 'requests' && 'Care Requests & Shifts'}
-              {activeTab === 'chat' && 'Coordinator Messages'}
-              {activeTab === 'settings' && 'Accessibility & Account'}
-            </Text>
+        {authRestoring ? (
+          <View style={styles.centerBox}>
             <Text style={{ fontSize: theme.typeScale.body, color: theme.colors.textSecondary }}>
-              Sanidhyam connects Care Requesters with admin-verified Care Partners—featuring geofenced GPS shift
-              check-ins and daily elder care logs across Thiruvananthapuram, Kochi, Bengaluru, and Chennai.
+              Restoring your Sanidhyam session...
             </Text>
-          </MobileCard>
+          </View>
+        ) : authUser && authUser.status === 'VERIFIED' ? (
+          authUser.role === 'ADMIN' ? (
+            <AdminPortal
+              user={authUser}
+              largeText={largeText}
+              onToggleLargeText={() => setLargeText((v) => !v)}
+              onLogout={handleMobileLogout}
+            />
+          ) : authUser.role === 'CARE_PARTNER' ? (
+            <PartnerPortal
+              user={authUser}
+              largeText={largeText}
+              onToggleLargeText={() => setLargeText((v) => !v)}
+              onLogout={handleMobileLogout}
+            />
+          ) : (
+            <RequesterPortal
+              user={authUser}
+              largeText={largeText}
+              onToggleLargeText={() => setLargeText((v) => !v)}
+              onLogout={handleMobileLogout}
+            />
+          )
+        ) : (
+          <ScrollView contentContainerStyle={styles.loginContent}>
+            <MobileCard>
+              <MobileBadge label="Sanidhyam Elder Home Care" tone="success" />
+              <Text style={[styles.heading, { fontSize: theme.typeScale.h2, color: theme.colors.textPrimary }]}>
+                Sign in to your portal
+              </Text>
+              <Text style={{ fontSize: theme.typeScale.body, color: theme.colors.textSecondary, marginTop: 4, marginBottom: 14 }}>
+                Session persists securely in Expo SecureStore for Care Requesters, Care Partners, and Admins.
+              </Text>
 
-          {serviceCategories.slice(0, 4).map((svc) => (
-            <MobileCard key={svc.id}>
-              <Image source={serviceAssets[svc.slug]} style={styles.cardImage} resizeMode="cover" />
-              <View style={styles.rowBetween}>
-                <Text style={{ fontSize: theme.typeScale.h3, fontWeight: '600', color: theme.colors.textPrimary }}>
-                  {svc.title}
+              {authError && (
+                <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.danger.main, marginBottom: 10 }}>
+                  {authError}
                 </Text>
+              )}
+
+              <Text style={styles.fieldLabel}>Email Address</Text>
+              <TextInput
+                value={loginEmail}
+                onChangeText={setLoginEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                placeholder="email@example.com"
+                style={[styles.input, { fontSize: theme.typeScale.body }]}
+              />
+
+              <Text style={[styles.fieldLabel, { marginTop: 12 }]}>Password</Text>
+              <View style={styles.passwordWrap}>
+                <TextInput
+                  value={loginPassword}
+                  onChangeText={setLoginPassword}
+                  secureTextEntry={!showPassword}
+                  placeholder="Enter your password"
+                  style={[styles.input, { flex: 1, fontSize: theme.typeScale.body }]}
+                />
+                <Pressable
+                  onPress={() => setShowPassword((v) => !v)}
+                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  style={styles.eyeButton}
+                >
+                  {showPassword ? <EyeOff size={20} color="#52525B" /> : <Eye size={20} color="#52525B" />}
+                </Pressable>
               </View>
-              <Text style={{ fontSize: theme.typeScale.body, color: theme.colors.textSecondary, marginTop: 4 }}>
-                {svc.shortDesc}
-              </Text>
-              <Text
-                style={{
-                  fontSize: theme.typeScale.body,
-                  fontWeight: '700',
-                  color: theme.colors.primary[700],
-                  marginTop: 8,
-                }}
-              >
-                From {formatInr(svc.startingMonthlyInr)}/month
-              </Text>
-            </MobileCard>
-          ))}
 
-          {careRequests.slice(0, 1).map((req) => (
-            <MobileCard key={req.id}>
-              <MobileBadge label={req.status} />
-              <Text style={{ fontSize: theme.typeScale.h3, fontWeight: '600', color: theme.colors.textPrimary, marginTop: 8 }}>
-                {req.title}
-              </Text>
-              <Text style={{ fontSize: theme.typeScale.body, color: theme.colors.textSecondary, marginTop: 4 }}>
-                Elder: {req.elderName} ({req.elderAge} yrs) · {req.workingHours}
-              </Text>
+              <View style={{ marginTop: 16 }}>
+                <MobileButton
+                  label={authBusy ? 'Signing in...' : 'Sign In'}
+                  largeText={largeText}
+                  onPress={handleMobileLogin}
+                />
+              </View>
             </MobileCard>
-          ))}
-        </ScrollView>
-
-        <View style={[styles.tabBar, { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border }]}>
-          {[
-            { key: 'home' as const, label: 'Home', Icon: Home },
-            { key: 'services' as const, label: 'Services', Icon: ShieldCheck },
-            { key: 'requests' as const, label: 'Requests', Icon: Calendar },
-            { key: 'chat' as const, label: 'Messages', Icon: MessageSquare },
-            { key: 'settings' as const, label: 'Settings', Icon: User },
-          ].map(({ key, label, Icon }) => {
-            const focused = activeTab === key;
-            const color = focused ? theme.colors.primary[700] : theme.colors.textMuted;
-            return (
-              <Pressable key={key} onPress={() => setActiveTab(key)} style={styles.tabItem} accessibilityRole="tab">
-                <Icon size={22} color={color} />
-                <Text style={{ fontSize: 12, fontWeight: focused ? '700' : '500', color }}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+          </ScrollView>
+        )}
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -120,25 +159,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
   },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brand: { color: '#FFFFFF', fontWeight: '700' },
-  tagline: { marginTop: 2 },
-  scrollContent: { padding: 16, gap: 12 },
-  cardImage: { width: '100%', height: 150, marginBottom: 10 },
-  heading: { fontWeight: '700', marginTop: 10, marginBottom: 6 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  tabBar: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    paddingVertical: 8,
-  },
-  tabItem: {
-    flex: 1,
+  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  loginContent: { padding: 16, gap: 16 },
+  heading: { fontWeight: '600', marginTop: 8 },
+  fieldLabel: { fontSize: 13, fontWeight: '600', color: '#3F3F46', marginBottom: 4 },
+  input: {
+    borderWidth: 1,
+    borderColor: '#D4D4D8',
+    borderRadius: 6,
     minHeight: 48,
+    paddingHorizontal: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  passwordWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  eyeButton: {
+    minWidth: 48,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: '#D4D4D8',
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    backgroundColor: '#FFFFFF',
   },
 });

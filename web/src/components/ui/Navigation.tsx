@@ -530,10 +530,10 @@ export function Footer() {
     <footer data-header-theme="dark" data-nav-theme="dark" className="bg-black text-white border-t border-white/10">
       <div className="site-container py-16 lg:py-24">
         <div className="grid gap-12 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-4 space-y-6">
-            <Link href="/" aria-label={brand.name} className="inline-flex items-center m-0 p-0">
-              <Logo variant="full" theme="dark" height={64} />
-            </Link>
+          <div className="lg:col-span-4 space-y-4">
+            <p className="text-[16px] font-medium leading-none text-secondary-400">
+              {brand.logoTagline}
+            </p>
             <p className="max-w-sm text-[15px] leading-relaxed text-neutral-400">
               {brand.tagline} Dedicated old-age companionship, home nursing, dementia care, and geofenced caregiver
               accountability across Kerala, Bengaluru, and Chennai.

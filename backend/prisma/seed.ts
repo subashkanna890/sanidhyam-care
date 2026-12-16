@@ -1,6 +1,16 @@
 import 'dotenv/config';
-import { AccountStatus, CareRequestStatus, PrismaClient, Role } from '@prisma/client';
+import {
+  AccountStatus,
+  AssignmentStatus,
+  CareRequestStatus,
+  ComplaintStatus,
+  LeaveStatus,
+  PrismaClient,
+  Role,
+  ShiftStatus,
+} from '@prisma/client';
 import * as argon2 from 'argon2';
+import { DEFAULT_PLATFORM_SETTINGS } from '../src/settings/settings.service';
 
 const prisma = new PrismaClient();
 
@@ -47,13 +57,102 @@ async function main() {
           city: 'Thiruvananthapuram',
           gender: 'Female',
           experienceYears: 7,
-          skills: ['Elderly Companionship', 'Dementia & Alzheimer Care', 'Medication Reminders'],
+          skills: [
+            'Elderly Companionship',
+            'Dementia & Alzheimer Care',
+            'Medication Reminders',
+            'Mobility & Fall Prevention',
+          ],
           languages: ['Malayalam', 'English'],
+          latitude: 8.5015,
+          longitude: 76.9601,
+          serviceRadiusKm: 18,
           bio: 'Certified geriatric nursing assistant with 7 years of in-home senior support.',
           idProofName: 'lakshmi-aadhaar.pdf',
           policeClearanceName: 'lakshmi-pcc-2026.pdf',
           certificateNames: ['Geriatric-Care-Diploma.pdf'],
           ratingAvg: 4.9,
+        },
+      },
+    },
+  });
+
+  const priyaPartner = await prisma.user.upsert({
+    where: { email: 'priya@gmail.com' },
+    update: {
+      passwordHash: demoPasswordHash,
+      role: Role.CARE_PARTNER,
+      status: AccountStatus.VERIFIED,
+      verifiedAt: new Date(),
+      verifiedById: admin.id,
+    },
+    create: {
+      fullName: 'Priya Menon',
+      email: 'priya@gmail.com',
+      phone: '+91 98470 44556',
+      passwordHash: demoPasswordHash,
+      role: Role.CARE_PARTNER,
+      status: AccountStatus.VERIFIED,
+      verifiedAt: new Date(),
+      verifiedById: admin.id,
+      partnerProfile: {
+        create: {
+          city: 'Kochi',
+          gender: 'Female',
+          experienceYears: 6,
+          skills: [
+            'Elderly Companionship',
+            'Home Nursing Support',
+            'Medication Reminders',
+            'Post-Surgery Recovery Care',
+            'Physiotherapy Assistance',
+          ],
+          languages: ['Malayalam', 'English', 'Hindi'],
+          latitude: 9.9675,
+          longitude: 76.2998,
+          serviceRadiusKm: 20,
+          bio: 'BSc Nursing caregiver experienced in post-operative elder rehabilitation and daily vitals monitoring.',
+          idProofName: 'priya-aadhaar.pdf',
+          policeClearanceName: 'priya-pcc-2026.pdf',
+          certificateNames: ['Registered-Nurse-Cert.pdf'],
+          ratingAvg: 4.8,
+        },
+      },
+    },
+  });
+
+  const meeraPartner = await prisma.user.upsert({
+    where: { email: 'meera.partner@sanidhyam.in' },
+    update: {},
+    create: {
+      fullName: 'Meera Krishnan',
+      email: 'meera.partner@sanidhyam.in',
+      phone: '+91 98470 66778',
+      passwordHash: demoPasswordHash,
+      role: Role.CARE_PARTNER,
+      status: AccountStatus.VERIFIED,
+      verifiedAt: new Date(),
+      verifiedById: admin.id,
+      partnerProfile: {
+        create: {
+          city: 'Thiruvananthapuram',
+          gender: 'Female',
+          experienceYears: 5,
+          skills: [
+            'Personal Care & Hygiene',
+            'Meal Preparation & Feeding Help',
+            'Night Attendant',
+            'Elderly Companionship',
+          ],
+          languages: ['Malayalam', 'Tamil', 'English'],
+          latitude: 8.512,
+          longitude: 76.955,
+          serviceRadiusKm: 15,
+          bio: 'Compassionate overnight and personal hygiene caregiver for seniors.',
+          idProofName: 'meera-aadhaar.pdf',
+          policeClearanceName: 'meera-pcc-2026.pdf',
+          certificateNames: ['Elder-Hygiene-Cert.pdf'],
+          ratingAvg: 4.7,
         },
       },
     },
@@ -184,42 +283,498 @@ async function main() {
     },
   });
 
-  const existingRequests = await prisma.careRequest.count();
-  if (existingRequests === 0) {
-    await prisma.careRequest.createMany({
+  const kumarRequester = await prisma.user.upsert({
+    where: { email: 'kumar@gmail.com' },
+    update: {
+      passwordHash: demoPasswordHash,
+      role: Role.CARE_REQUESTER,
+      status: AccountStatus.VERIFIED,
+      verifiedAt: new Date(),
+      verifiedById: admin.id,
+    },
+    create: {
+      fullName: 'Ramesh Kumar',
+      email: 'kumar@gmail.com',
+      phone: '+91 98471 99001',
+      passwordHash: demoPasswordHash,
+      role: Role.CARE_REQUESTER,
+      status: AccountStatus.VERIFIED,
+      verifiedAt: new Date(),
+      verifiedById: admin.id,
+      requesterProfile: {
+        create: {
+          city: 'Kochi',
+          relationshipToElder: 'Son',
+          serviceAddress: '18B Panampilly Nagar Main Avenue, Kochi 682036',
+          latitude: 9.9672,
+          longitude: 76.2995,
+          emergencyContactName: 'Latha Kumar',
+          emergencyContactPhone: '+91 98471 99002',
+          idProofName: 'kumar-aadhaar.pdf',
+          elders: {
+            create: {
+              name: 'Kamala Devi',
+              age: 81,
+              gender: 'Female',
+              healthSummary: 'Post hip replacement recovery and mild type-2 diabetes.',
+              mobilityLevel: 'Walker Assisted',
+              medications: 'Metformin 500mg morning/night, Calcium + Vitamin D3',
+              allergies: 'Penicillin',
+              dietNotes: 'Soft warm meals, low sugar, evening warm milk',
+              preferredLanguage: 'Malayalam',
+              doctorName: 'Dr. Harish Verma',
+              doctorPhone: '+91 484 234 5500',
+              hospitalName: 'Lakeshore Hospital Kochi',
+              emergencyContact: '+91 98471 99001',
+            },
+          },
+        },
+      },
+    },
+    include: { requesterProfile: { include: { elders: true } } },
+  });
+
+  // Seed default platform settings
+  for (const [key, value] of Object.entries(DEFAULT_PLATFORM_SETTINGS)) {
+    await prisma.setting.upsert({
+      where: { key },
+      update: {},
+      create: { key, value: value as object, updatedById: admin.id },
+    });
+  }
+
+  // Seed Leave Types & 2026 Leave Balances
+  const leaveTypesData = [
+    { code: 'ANNUAL', name: 'Annual Paid Leave', yearlyQuota: 12, isPaid: true },
+    { code: 'SICK', name: 'Sick / Medical Leave', yearlyQuota: 8, isPaid: true },
+    { code: 'CASUAL', name: 'Casual Leave', yearlyQuota: 6, isPaid: true },
+    { code: 'UNPAID', name: 'Unpaid Leave', yearlyQuota: 30, isPaid: false },
+  ];
+  const leaveTypes = [];
+  for (const lt of leaveTypesData) {
+    const row = await prisma.leaveType.upsert({
+      where: { code: lt.code },
+      update: {},
+      create: lt,
+    });
+    leaveTypes.push(row);
+  }
+  const currentYear = new Date().getFullYear();
+  for (const partner of [verifiedPartner, priyaPartner, meeraPartner]) {
+    for (const lt of leaveTypes) {
+      await prisma.leaveBalance.upsert({
+        where: {
+          userId_leaveTypeId_year: {
+            userId: partner.id,
+            leaveTypeId: lt.id,
+            year: currentYear,
+          },
+        },
+        update: {},
+        create: {
+          userId: partner.id,
+          leaveTypeId: lt.id,
+          year: currentYear,
+          allocated: lt.yearlyQuota,
+          used: 0,
+        },
+      });
+    }
+  }
+
+  // Seed Service Categories, FAQs, Blog Posts if empty
+  if ((await prisma.serviceCategory.count()) === 0) {
+    const services = [
+      ['elderly-companionship', 'Elderly Companionship', 18000, 220],
+      ['personal-care-hygiene', 'Personal Care & Hygiene', 20000, 250],
+      ['mobility-fall-prevention', 'Mobility & Fall Prevention', 22000, 280],
+      ['medication-reminders', 'Medication Reminders', 19000, 240],
+      ['home-nursing-support', 'Home Nursing Support', 28000, 350],
+      ['dementia-alzheimers-care', "Dementia & Alzheimer's Care", 26000, 320],
+      ['post-surgery-recovery-care', 'Post-Surgery Recovery Care', 27000, 340],
+      ['night-attendant', 'Night Attendant', 24000, 300],
+      ['physiotherapy-assistance', 'Physiotherapy Assistance', 25000, 320],
+      ['meal-preparation-feeding', 'Meal Preparation & Feeding Help', 18000, 230],
+      ['palliative-comfort-care', 'Palliative & Comfort Care', 30000, 380],
+    ] as const;
+    await prisma.serviceCategory.createMany({
+      data: services.map(([slug, title, monthly, hourly], idx) => ({
+        slug,
+        title,
+        shortDesc: `Verified ${title.toLowerCase()} tailored for seniors at home.`,
+        fullDesc: `Admin-matched Care Partners delivering compassionate ${title.toLowerCase()} with geofenced shift attendance and daily reports.`,
+        startingMonthlyInr: monthly,
+        startingHourlyInr: hourly,
+        includedDuties: ['Daily care log', 'Vitals check', 'Family update'],
+        sortOrder: idx + 1,
+      })),
+    });
+  }
+
+  if ((await prisma.faq.count()) === 0) {
+    await prisma.faq.createMany({
       data: [
         {
-          requesterUserId: verifiedRequester.id,
-          assignedPartnerId: verifiedPartner.id,
-          elderProfileId: verifiedRequester.requesterProfile?.elders?.[0]?.id ?? null,
-          title: 'Daytime Mobility & Medication Care for Mathew Kurian',
-          serviceTypes: ['Mobility & Fall Prevention', 'Medication Reminders', 'Elderly Companionship'],
-          city: 'Thiruvananthapuram',
-          scheduleType: 'Full-Time Day Shift (8 AM – 6 PM)',
-          hoursPerDay: 10,
-          serviceAddress: 'TC 14/892, Vazhuthacaud, Thiruvananthapuram 695014',
-          latitude: 8.5008,
-          longitude: 76.9612,
-          languagePref: 'Malayalam',
-          status: CareRequestStatus.ACTIVE,
-          notes: 'Prefer morning walk at 8:30 AM and BP check before lunch.',
+          question: 'How are Care Partners verified?',
+          answer: 'Every Care Partner undergoes Aadhaar/ID verification, police clearance validation, and coordinate interview before admin approval.',
+          category: 'Trust & Safety',
+          sortOrder: 1,
         },
         {
-          requesterUserId: verifiedRequester.id,
-          elderProfileId: verifiedRequester.requesterProfile?.elders?.[0]?.id ?? null,
-          title: 'Evening Companionship Backup Slot',
-          serviceTypes: ['Elderly Companionship'],
-          city: 'Thiruvananthapuram',
-          scheduleType: 'Part-Time Evening (5 PM – 9 PM)',
-          hoursPerDay: 4,
-          serviceAddress: 'TC 14/892, Vazhuthacaud, Thiruvananthapuram 695014',
-          latitude: 8.5008,
-          longitude: 76.9612,
-          status: CareRequestStatus.SUBMITTED,
+          question: 'How does geofenced check-in work?',
+          answer: 'Care Partners must be within 100 metres of the pinned family home GPS coordinates and within the check-in window.',
+          category: 'Attendance',
+          sortOrder: 2,
+        },
+        {
+          question: 'What happens if my Care Partner requests leave?',
+          answer: 'Affected shifts automatically appear in the Admin replacement queue and nearby verified partners are suggested immediately.',
+          category: 'Scheduling',
+          sortOrder: 3,
         },
       ],
     });
   }
+
+  if ((await prisma.blogPost.count()) === 0) {
+    await prisma.blogPost.createMany({
+      data: [
+        {
+          slug: 'preparing-your-home-for-senior-safety',
+          title: 'Preparing Your Home for Senior Fall Safety',
+          category: 'Elder Safety',
+          excerpt: 'Simple grab-bar, lighting, and non-slip rug changes that prevent 70% of home falls.',
+          content: 'Practical checklist for families welcoming an in-home caregiver in India.',
+          readTime: '4 min read',
+        },
+        {
+          slug: 'supporting-parents-with-early-dementia',
+          title: 'Supporting Parents Living with Early Dementia',
+          category: 'Dementia Care',
+          excerpt: 'How calm daily routines, familiar music, and structured cues reduce sundowning.',
+          content: 'Routine-led companionship tips practised by Sanidhyam Care Partners.',
+          readTime: '5 min read',
+        },
+      ],
+    });
+  }
+
+  // Medicine schedules for seeded elders
+  const mathewElder = verifiedRequester.requesterProfile?.elders?.[0];
+  const kamalaElder = kumarRequester.requesterProfile?.elders?.[0];
+  if (mathewElder && (await prisma.medicineSchedule.count({ where: { elderProfileId: mathewElder.id } })) === 0) {
+    await prisma.medicineSchedule.createMany({
+      data: [
+        { elderProfileId: mathewElder.id, name: 'Telmisartan 40mg', dosage: '1 tablet', timesOfDay: ['08:30'], instructions: 'Before breakfast' },
+        { elderProfileId: mathewElder.id, name: 'Levopa 110mg', dosage: '1 tablet', timesOfDay: ['09:00', '20:00'], instructions: 'After meals with water' },
+      ],
+    });
+  }
+  if (kamalaElder && (await prisma.medicineSchedule.count({ where: { elderProfileId: kamalaElder.id } })) === 0) {
+    await prisma.medicineSchedule.createMany({
+      data: [
+        { elderProfileId: kamalaElder.id, name: 'Metformin 500mg', dosage: '1 tablet', timesOfDay: ['08:30', '20:30'], instructions: 'After breakfast and dinner' },
+        { elderProfileId: kamalaElder.id, name: 'Calcium + D3', dosage: '1 tablet', timesOfDay: ['13:00'], instructions: 'After lunch' },
+      ],
+    });
+  }
+
+  const existingRequests = await prisma.careRequest.count();
+  if (existingRequests <= 2) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const in10Days = new Date(today);
+    in10Days.setDate(in10Days.getDate() + 10);
+
+    // Ensure Kumar & Siddharth have realistic multi-status requests, shifts, attendance, care logs, leave, complaints & reviews
+    const kumarActiveReq = await prisma.careRequest.create({
+      data: {
+        requesterUserId: kumarRequester.id,
+        assignedPartnerId: priyaPartner.id,
+        elderProfileId: kamalaElder?.id ?? null,
+        title: 'Post-Hip Replacement Home Nursing for Kamala Devi',
+        serviceTypes: ['Home Nursing Support', 'Post-Surgery Recovery Care', 'Medication Reminders'],
+        city: 'Kochi',
+        urgency: 'URGENT',
+        scheduleType: 'Full-Time Day Shift (9 AM – 6 PM)',
+        workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        shiftStartTime: '09:00',
+        shiftEndTime: '18:00',
+        hoursPerDay: 9,
+        startDate: yesterday,
+        endDate: in10Days,
+        budgetInr: 28000,
+        serviceAddress: '18B Panampilly Nagar Main Avenue, Kochi 682036',
+        latitude: 9.9672,
+        longitude: 76.2995,
+        languagePref: 'Malayalam',
+        genderPref: 'Female',
+        status: CareRequestStatus.ACTIVE,
+        statusHistory: [{ status: 'SUBMITTED', at: yesterday.toISOString(), by: kumarRequester.id }],
+        notes: 'Check blood sugar before breakfast and supervise walker exercises.',
+      },
+    });
+
+    const assignmentPriya = await prisma.assignment.create({
+      data: {
+        careRequestId: kumarActiveReq.id,
+        partnerId: priyaPartner.id,
+        assignedById: admin.id,
+        status: AssignmentStatus.ACTIVE,
+        salaryInr: 28000,
+        offeredAt: yesterday,
+        respondedAt: yesterday,
+      },
+    });
+
+    const shiftYesterdayStart = new Date(yesterday);
+    shiftYesterdayStart.setHours(9, 0, 0, 0);
+    const shiftYesterdayEnd = new Date(yesterday);
+    shiftYesterdayEnd.setHours(18, 0, 0, 0);
+    const completedShift = await prisma.shift.create({
+      data: {
+        careRequestId: kumarActiveReq.id,
+        assignmentId: assignmentPriya.id,
+        partnerId: priyaPartner.id,
+        date: yesterday,
+        startTime: shiftYesterdayStart,
+        endTime: shiftYesterdayEnd,
+        status: ShiftStatus.COMPLETED,
+      },
+    });
+
+    await prisma.attendance.create({
+      data: {
+        shiftId: completedShift.id,
+        partnerId: priyaPartner.id,
+        checkInAt: shiftYesterdayStart,
+        checkInLat: 9.96725,
+        checkInLng: 76.29952,
+        checkInAccuracyM: 12,
+        checkInDistanceM: 6,
+        checkOutAt: shiftYesterdayEnd,
+        checkOutLat: 9.9672,
+        checkOutLng: 76.2995,
+        checkOutAccuracyM: 14,
+        checkOutDistanceM: 4,
+        status: 'ON_TIME',
+        workedMinutes: 540,
+      },
+    });
+
+    await prisma.careLog.create({
+      data: {
+        shiftId: completedShift.id,
+        careRequestId: kumarActiveReq.id,
+        elderProfileId: kamalaElder?.id ?? null,
+        partnerId: priyaPartner.id,
+        meals: { breakfast: 'Idli & sambar', lunch: 'Soft rice & rasam', dinner: 'Kanji' },
+        hydrationMl: 1650,
+        mood: 'Cheerful',
+        mobilityNotes: 'Walked 2 rounds in hallway with walker support.',
+        hygieneCompleted: true,
+        activities: 'Breathing exercises and evening reading',
+        vitals: { bpSystolic: 124, bpDiastolic: 78, sugarMgDl: 132, tempC: 36.7, pulseBpm: 74, spo2Pct: 98 },
+        notes: 'Recovering well; zero swelling at incision site.',
+        isDraft: false,
+        submittedAt: shiftYesterdayEnd,
+      },
+    });
+
+    if (kamalaElder) {
+      await prisma.vitalRecord.create({
+        data: {
+          elderProfileId: kamalaElder.id,
+          shiftId: completedShift.id,
+          partnerId: priyaPartner.id,
+          bpSystolic: 124,
+          bpDiastolic: 78,
+          sugarMgDl: 132,
+          tempC: 36.7,
+          pulseBpm: 74,
+          spo2Pct: 98,
+          isAbnormal: false,
+          abnormalFlags: [],
+        },
+      });
+    }
+
+    // Today's scheduled shift ready for demo check-in!
+    const nowHour = Math.max(8, Math.min(20, new Date().getHours()));
+    const shiftTodayStart = new Date(today);
+    shiftTodayStart.setHours(nowHour, 0, 0, 0);
+    const shiftTodayEnd = new Date(today);
+    shiftTodayEnd.setHours(Math.min(23, nowHour + 4), 0, 0, 0);
+
+    await prisma.shift.create({
+      data: {
+        careRequestId: kumarActiveReq.id,
+        assignmentId: assignmentPriya.id,
+        partnerId: priyaPartner.id,
+        date: today,
+        startTime: shiftTodayStart,
+        endTime: shiftTodayEnd,
+        status: ShiftStatus.SCHEDULED,
+      },
+    });
+
+    // Review for yesterday's completed shift
+    const reviewMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+    await prisma.review.create({
+      data: {
+        careRequestId: kumarActiveReq.id,
+        assignmentId: assignmentPriya.id,
+        requesterId: kumarRequester.id,
+        partnerId: priyaPartner.id,
+        rating: 5,
+        comment: 'Very gentle with Amma and punctual with medication timings.',
+        reviewMonth,
+      },
+    });
+
+    // Offered / Under Review / Paused / Cancelled requests for complete status coverage
+    const offeredReq = await prisma.careRequest.create({
+      data: {
+        requesterUserId: kumarRequester.id,
+        assignedPartnerId: meeraPartner.id,
+        elderProfileId: kamalaElder?.id ?? null,
+        title: 'Weekend Night Attendant Support',
+        serviceTypes: ['Night Attendant', 'Elderly Companionship'],
+        city: 'Kochi',
+        scheduleType: 'Night Shift (9 PM – 7 AM)',
+        workingDays: ['Sat', 'Sun'],
+        shiftStartTime: '21:00',
+        shiftEndTime: '07:00',
+        hoursPerDay: 10,
+        startDate: new Date(today.getTime() + 2 * 86400_000),
+        serviceAddress: '18B Panampilly Nagar Main Avenue, Kochi 682036',
+        latitude: 9.9672,
+        longitude: 76.2995,
+        status: CareRequestStatus.ASSIGNED,
+      },
+    });
+    await prisma.assignment.create({
+      data: {
+        careRequestId: offeredReq.id,
+        partnerId: meeraPartner.id,
+        assignedById: admin.id,
+        status: AssignmentStatus.OFFERED,
+        salaryInr: 12000,
+        expiresAt: new Date(Date.now() + 20 * 3600_000),
+      },
+    });
+
+    await prisma.careRequest.create({
+      data: {
+        requesterUserId: verifiedRequester.id,
+        elderProfileId: mathewElder?.id ?? null,
+        title: 'Afternoon Physiotherapy Companion',
+        serviceTypes: ['Physiotherapy Assistance', 'Mobility & Fall Prevention'],
+        city: 'Thiruvananthapuram',
+        scheduleType: 'Part-Time Afternoon (3 PM – 6 PM)',
+        hoursPerDay: 3,
+        serviceAddress: 'TC 14/892, Vazhuthacaud, Thiruvananthapuram 695014',
+        latitude: 8.5008,
+        longitude: 76.9612,
+        status: CareRequestStatus.UNDER_REVIEW,
+      },
+    });
+
+    // Leave Request (Pending)
+    const sickType = leaveTypes.find((l) => l.code === 'SICK') || leaveTypes[0];
+    if (sickType && (await prisma.leaveRequest.count()) === 0) {
+      await prisma.leaveRequest.create({
+        data: {
+          partnerId: meeraPartner.id,
+          leaveTypeId: sickType.id,
+          startDate: new Date(today.getTime() + 5 * 86400_000),
+          endDate: new Date(today.getTime() + 6 * 86400_000),
+          daysCount: 2,
+          reason: 'Routine dental follow-up appointment in Kollam.',
+          status: LeaveStatus.PENDING,
+        },
+      });
+    }
+
+    // Complaint (Open)
+    if ((await prisma.complaint.count()) === 0) {
+      await prisma.complaint.create({
+        data: {
+          careRequestId: kumarActiveReq.id,
+          filedById: kumarRequester.id,
+          againstUserId: priyaPartner.id,
+          category: 'COMMUNICATION',
+          subject: 'Request earlier evening vitals photo summary',
+          description: 'Would appreciate receiving the evening glucometer reading before 6 PM.',
+          status: ComplaintStatus.IN_REVIEW,
+        },
+      });
+    }
+
+    // Documents (one expiring soon for Needs Attention widget)
+    if ((await prisma.document.count()) === 0) {
+      await prisma.document.createMany({
+        data: [
+          {
+            ownerUserId: priyaPartner.id,
+            type: 'POLICE_CLEARANCE',
+            title: 'Kerala Police Clearance Certificate',
+            fileName: 'priya-pcc-2026.pdf',
+            storageKey: 'seed-priya-pcc.pdf',
+            mimeType: 'application/pdf',
+            sizeBytes: 245760,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60_000),
+            verified: true,
+            verifiedById: admin.id,
+            verifiedAt: new Date(),
+          },
+          {
+            ownerUserId: verifiedPartner.id,
+            type: 'ID_PROOF',
+            title: 'Aadhaar Identity Verification',
+            fileName: 'lakshmi-aadhaar.pdf',
+            storageKey: 'seed-lakshmi-aadhaar.pdf',
+            mimeType: 'application/pdf',
+            sizeBytes: 184320,
+            expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60_000),
+            verified: true,
+            verifiedById: admin.id,
+            verifiedAt: new Date(),
+          },
+        ],
+      });
+    }
+
+    // Conversation + initial message between Kumar & Priya
+    if ((await prisma.conversation.count()) === 0) {
+      const [aId, bId] = [kumarRequester.id, priyaPartner.id].sort();
+      const conv = await prisma.conversation.create({
+        data: {
+          participantAId: aId,
+          participantBId: bId,
+          careRequestId: kumarActiveReq.id,
+        },
+      });
+      await prisma.message.createMany({
+        data: [
+          {
+            conversationId: conv.id,
+            senderId: kumarRequester.id,
+            body: 'Good morning Priya, Amma took her morning tea cleanly.',
+          },
+          {
+            conversationId: conv.id,
+            senderId: priyaPartner.id,
+            body: 'Thank you sir, I will reach Panampilly Nagar before 9 AM.',
+          },
+        ],
+      });
+    }
+  }
+
+  console.log('Seed completed cleanly. Admin ID:', admin.id, '| Partner Priya:', priyaPartner.id, '| Requester Kumar:', kumarRequester.id);
 
   const existingEnquiries = await prisma.enquiry.count();
   if (existingEnquiries === 0) {

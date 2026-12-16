@@ -7,13 +7,24 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, ArrowRight, CheckCircle2, ShieldCheck, Users } from 'lucide-react';
 import { brand } from '@sanidhyam/shared';
-import { Button, Footer, Input, Navbar, PhoneInput, cn, useToast } from '@/components/ui';
-import { ApiError, apiFetch } from '@/lib/api';
+import { Button, Footer, Input, Navbar, PasswordInput, PhoneInput, cn, useToast } from '@/components/ui';
+import { ApiError, NetworkError, apiFetch } from '@/lib/api';
 
 const signupSchema = z.object({
-  fullName: z.string().min(2, 'Please enter your full name.'),
-  email: z.string().email('Please enter a valid email address.'),
-  phone: z.string().min(10, 'Enter a valid 10-digit mobile number.'),
+  fullName: z.string().trim().min(2, 'Please enter your full name.'),
+  email: z.string().trim().email('Please enter a valid email address.'),
+  phone: z
+    .string()
+    .trim()
+    .min(1, 'Please enter your phone number.')
+    .refine(
+      (val) => {
+        if (/[a-zA-Z]/.test(val)) return false;
+        const digits = val.replace(/\D/g, '');
+        return digits.length >= 10 && digits.length <= 15;
+      },
+      { message: 'Enter a valid phone number' },
+    ),
   password: z.string().min(8, 'Password must be at least 8 characters.'),
 });
 
@@ -33,6 +44,7 @@ export default function SignupPage() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<SignupValues>({ resolver: zodResolver(signupSchema) });
 
@@ -42,23 +54,60 @@ export default function SignupPage() {
       const res = await apiFetch<{ message: string }>('/auth/signup', {
         method: 'POST',
         body: JSON.stringify({
-          fullName: values.fullName,
-          email: values.email,
-          phone: values.phone,
+          fullName: values.fullName.trim(),
+          email: values.email.trim().toLowerCase(),
+          phone: values.phone.trim(),
           password: values.password,
           role,
         }),
       });
-      setSubmittedEmail(values.email);
+      setSubmittedEmail(values.email.trim().toLowerCase());
       showToast({
         title: `Account submitted (${role === 'CARE_REQUESTER' ? 'Care Requester' : 'Care Partner'})`,
         description: res.message,
         tone: 'success',
       });
     } catch (err) {
-      setSubmitError(
-        err instanceof ApiError ? err.message : 'Unable to submit signup. Please try again.',
-      );
+      if (process.env.NODE_ENV !== 'production') {
+        console.error('[Signup] Request failed:', err);
+      }
+      if (err instanceof ApiError) {
+        if (err.status === 409 || err.code === 'EMAIL_EXISTS') {
+          const msg = 'This email is already registered. Log in instead.';
+          setError('email', { type: 'server', message: msg });
+          setSubmitError(msg);
+          return;
+        }
+        const serverMessages = err.messages ?? [err.message];
+        let mappedField = false;
+        for (const msg of serverMessages) {
+          const lower = msg.toLowerCase();
+          if (lower.includes('name')) {
+            setError('fullName', { type: 'server', message: msg });
+            mappedField = true;
+          } else if (lower.includes('email')) {
+            setError('email', { type: 'server', message: msg });
+            mappedField = true;
+          } else if (lower.includes('phone')) {
+            setError('phone', { type: 'server', message: msg });
+            mappedField = true;
+          } else if (lower.includes('password')) {
+            setError('password', { type: 'server', message: msg });
+            mappedField = true;
+          }
+        }
+        if (err.status >= 500) {
+          setSubmitError('Something went wrong on our server. Please try again in a moment.');
+        } else if (!mappedField) {
+          setSubmitError(err.message);
+        }
+        return;
+      }
+      if (err instanceof NetworkError) {
+        setSubmitError('Cannot reach the server. Please try again in a moment.');
+        return;
+      }
+      setSubmitError('Unable to submit signup. Please try again.');
     }
   };
 
@@ -142,6 +191,7 @@ export default function SignupPage() {
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
                 <Input
                   label="Full Name"
+                  autoComplete="name"
                   placeholder={role === 'CARE_REQUESTER' ? 'Siddharth Menon' : 'Lakshmi Nair'}
                   error={errors.fullName?.message}
                   required
@@ -150,15 +200,16 @@ export default function SignupPage() {
                 <Input
                   label="Email Address"
                   type="email"
+                  autoComplete="email"
                   placeholder="name@example.in"
                   error={errors.email?.message}
                   required
                   {...register('email')}
                 />
-                <PhoneInput error={errors.phone?.message} required {...register('phone')} />
-                <Input
+                <PhoneInput autoComplete="tel" error={errors.phone?.message} required {...register('phone')} />
+                <PasswordInput
                   label="Password"
-                  type="password"
+                  autoComplete="new-password"
                   placeholder="Minimum 8 characters"
                   error={errors.password?.message}
                   required

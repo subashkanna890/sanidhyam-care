@@ -1,8 +1,11 @@
+import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsOptional,
   IsString,
+  Matches,
   MinLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -14,33 +17,45 @@ export enum PublicSignupRole {
 
 export class LoginDto {
   @ApiProperty({ example: 'admin@gmail.com' })
-  @IsEmail()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @IsEmail({}, { message: 'Please enter a valid email address.' })
   email!: string;
 
   @ApiProperty({ example: 'admin123' })
   @IsString()
-  @MinLength(1)
+  @MinLength(1, { message: 'Please enter your password.' })
   password!: string;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  rememberMe?: boolean;
 }
 
 export class SignupDto {
   @ApiProperty({ example: 'Meera Nair' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
-  @MinLength(2)
+  @MinLength(2, { message: 'Please enter your full name.' })
   fullName!: string;
 
   @ApiProperty({ example: 'meera@example.in' })
-  @IsEmail()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @IsEmail({}, { message: 'Please enter a valid email address.' })
   email!: string;
 
   @ApiPropertyOptional({ example: '+91 98470 11223' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() || undefined : value))
   @IsOptional()
   @IsString()
+  @Matches(/^(?=(?:.*\d){10,15}$)[\d\s+()-]{10,20}$/, {
+    message: 'Enter a valid phone number',
+  })
   phone?: string;
 
   @ApiProperty({ example: 'StrongPass@123' })
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: 'Password must be at least 8 characters.' })
   password!: string;
 
   @ApiProperty({ enum: PublicSignupRole })
@@ -68,6 +83,13 @@ export class SignupDto {
   primarySkill?: string;
 }
 
+export class RefreshTokenDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  refreshToken?: string;
+}
+
 export class ChangePasswordDto {
   @ApiProperty()
   @IsString()
@@ -78,4 +100,27 @@ export class ChangePasswordDto {
   @IsString()
   @MinLength(8)
   newPassword!: string;
+}
+
+export class UpdatePreferencesDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  fullName?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  notifEmail?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  notifPush?: boolean;
+
+  @IsOptional()
+  @IsString()
+  expoPushToken?: string;
 }

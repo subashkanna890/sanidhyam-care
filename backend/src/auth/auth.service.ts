@@ -12,13 +12,14 @@ import * as argon2 from 'argon2';
 import { createHash, randomUUID } from 'crypto';
 import { Request, Response } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
-import { ChangePasswordDto, LoginDto, PublicSignupRole, SignupDto } from './auth.dto';
+import { ChangePasswordDto, LoginDto, PublicSignupRole, SignupDto, UpdatePreferencesDto } from './auth.dto';
 
 export const ACCESS_COOKIE = 'sanidhyam_access';
 export const REFRESH_COOKIE = 'sanidhyam_refresh';
 
-const ACCESS_TTL_SEC = 15 * 60;
+const DEFAULT_ACCESS_TTL_SEC = 15 * 60;
 const REFRESH_TTL_SEC = 7 * 24 * 60 * 60;
+const REMEMBER_ME_REFRESH_TTL_SEC = 30 * 24 * 60 * 60;
 
 @Injectable()
 export class AuthService {
@@ -59,40 +60,65 @@ export class AuthService {
     this.attempts.set(key, recent);
   }
 
+  private accessTtlSec(): number {
+    const parsed = Number(process.env.JWT_ACCESS_TTL_SEC);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_ACCESS_TTL_SEC;
+  }
+
+  private cookieBaseOptions(isHttps: boolean) {
+    const domain = process.env.COOKIE_DOMAIN?.trim() || undefined;
+    return {
+      httpOnly: true,
+      sameSite: 'lax' as const,
+      secure: isHttps,
+      path: '/',
+      ...(domain ? { domain } : {}),
+    };
+  }
+
   private isHttpsRequest(req?: Request): boolean {
-    if (!req) return false;
+    if (process.env.COOKIE_SECURE === 'true') return true;
+    if (process.env.COOKIE_SECURE === 'false') return false;
+    if (!req) return process.env.NODE_ENV === 'production';
     const xfProto = req.headers['x-forwarded-proto'];
     if (typeof xfProto === 'string' && xfProto.split(',')[0].trim() === 'https') return true;
     return Boolean(req.secure);
   }
 
-  private setAuthCookies(res: Response, accessToken: string, refreshToken: string, isHttps: boolean): void {
+  private setAuthCookies(
+    res: Response,
+    accessToken: string,
+    refreshToken: string,
+    isHttps: boolean,
+    refreshTtlSec: number,
+  ): void {
+    const base = this.cookieBaseOptions(isHttps);
     res.cookie(ACCESS_COOKIE, accessToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isHttps,
-      path: '/',
-      maxAge: ACCESS_TTL_SEC * 1000,
+      ...base,
+      maxAge: this.accessTtlSec() * 1000,
     });
     res.cookie(REFRESH_COOKIE, refreshToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isHttps,
-      path: '/',
-      maxAge: REFRESH_TTL_SEC * 1000,
+      ...base,
+      maxAge: refreshTtlSec * 1000,
     });
   }
 
-  clearAuthCookies(res: Response): void {
-    res.clearCookie(ACCESS_COOKIE, { path: '/' });
-    res.clearCookie(REFRESH_COOKIE, { path: '/' });
+  clearAuthCookies(res: Response, req?: Request): void {
+    const base = this.cookieBaseOptions(this.isHttpsRequest(req));
+    res.clearCookie(ACCESS_COOKIE, base);
+    res.clearCookie(REFRESH_COOKIE, base);
   }
 
   private async issueSession(
     user: { id: string; fullName: string; email: string; phone: string | null; role: Role; status: AccountStatus },
     res: Response,
     isHttps: boolean,
+    rememberMe = false,
+    includeMobileTokens = false,
   ) {
+    const accessTtlSec = this.accessTtlSec();
+    const refreshTtlSec = rememberMe ? REMEMBER_ME_REFRESH_TTL_SEC : REFRESH_TTL_SEC;
+
     const accessToken = await this.jwtService.signAsync(
       {
         sub: user.id,
@@ -100,24 +126,24 @@ export class AuthService {
         role: user.role,
         status: user.status,
       },
-      { secret: this.accessSecret(), expiresIn: ACCESS_TTL_SEC },
+      { secret: this.accessSecret(), expiresIn: accessTtlSec },
     );
 
     const jti = randomUUID();
     const refreshToken = await this.jwtService.signAsync(
-      { sub: user.id, jti },
-      { secret: this.refreshSecret(), expiresIn: REFRESH_TTL_SEC },
+      { sub: user.id, jti, rememberMe },
+      { secret: this.refreshSecret(), expiresIn: refreshTtlSec },
     );
 
     await this.prisma.refreshToken.create({
       data: {
         userId: user.id,
         tokenHash: this.hashToken(refreshToken),
-        expiresAt: new Date(Date.now() + REFRESH_TTL_SEC * 1000),
+        expiresAt: new Date(Date.now() + refreshTtlSec * 1000),
       },
     });
 
-    this.setAuthCookies(res, accessToken, refreshToken, isHttps);
+    this.setAuthCookies(res, accessToken, refreshToken, isHttps, refreshTtlSec);
     return {
       user: {
         id: user.id,
@@ -127,6 +153,8 @@ export class AuthService {
         role: user.role,
         status: user.status,
       },
+      expiresInSec: accessTtlSec,
+      ...(includeMobileTokens ? { accessToken, refreshToken } : {}),
     };
   }
 
@@ -184,7 +212,14 @@ export class AuthService {
     }
 
     this.attempts.delete(`${ip}:${email}`);
-    return this.issueSession(user, res, this.isHttpsRequest(req));
+    const isMobile = req?.headers['x-client-type'] === 'mobile';
+    return this.issueSession(
+      user,
+      res,
+      this.isHttpsRequest(req),
+      Boolean(dto.rememberMe),
+      isMobile,
+    );
   }
 
   async signup(dto: SignupDto) {
@@ -288,24 +323,29 @@ export class AuthService {
     };
   }
 
-  async refresh(req: Request, res: Response) {
-    const raw = req.cookies?.[REFRESH_COOKIE];
+  async refresh(req: Request, res: Response, bodyRefreshToken?: string) {
+    const raw = req.cookies?.[REFRESH_COOKIE] || bodyRefreshToken;
     if (!raw) {
       throw new UnauthorizedException({ code: 'NO_REFRESH_TOKEN', message: 'Refresh token missing.' });
     }
 
-    let decoded: { sub: string; jti: string };
+    let decoded: { sub: string; jti: string; rememberMe?: boolean };
     try {
       decoded = await this.jwtService.verifyAsync(raw, { secret: this.refreshSecret() });
     } catch {
-      this.clearAuthCookies(res);
+      this.clearAuthCookies(res, req);
       throw new UnauthorizedException({ code: 'INVALID_REFRESH', message: 'Refresh token invalid.' });
     }
 
     const tokenHash = this.hashToken(raw);
     const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash } });
     if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
-      this.clearAuthCookies(res);
+      const recentlyRotated =
+        Boolean(stored?.revokedAt) &&
+        Date.now() - (stored!.revokedAt as Date).getTime() < 30_000;
+      if (!recentlyRotated) {
+        this.clearAuthCookies(res, req);
+      }
       throw new UnauthorizedException({ code: 'REFRESH_REVOKED', message: 'Session expired.' });
     }
 
@@ -316,15 +356,22 @@ export class AuthService {
 
     const user = await this.prisma.user.findUnique({ where: { id: decoded.sub } });
     if (!user || user.status !== AccountStatus.VERIFIED) {
-      this.clearAuthCookies(res);
+      this.clearAuthCookies(res, req);
       throw new ForbiddenException({ code: 'ACCOUNT_NOT_VERIFIED', message: 'Account not active.' });
     }
 
-    return this.issueSession(user, res, this.isHttpsRequest(req));
+    const isMobile = req.headers['x-client-type'] === 'mobile' || Boolean(bodyRefreshToken);
+    return this.issueSession(
+      user,
+      res,
+      this.isHttpsRequest(req),
+      Boolean(decoded.rememberMe),
+      isMobile,
+    );
   }
 
-  async logout(req: Request, res: Response) {
-    const raw = req.cookies?.[REFRESH_COOKIE];
+  async logout(req: Request, res: Response, bodyRefreshToken?: string) {
+    const raw = req.cookies?.[REFRESH_COOKIE] || bodyRefreshToken;
     if (raw) {
       const tokenHash = this.hashToken(raw);
       await this.prisma.refreshToken.updateMany({
@@ -332,7 +379,7 @@ export class AuthService {
         data: { revokedAt: new Date() },
       });
     }
-    this.clearAuthCookies(res);
+    this.clearAuthCookies(res, req);
     return { ok: true, message: 'Signed out cleanly.' };
   }
 
@@ -362,5 +409,46 @@ export class AuthService {
       },
     });
     return { ok: true, message: 'Password updated successfully.' };
+  }
+
+  async updatePreferences(userId: string, dto: UpdatePreferencesDto) {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(dto.fullName !== undefined ? { fullName: dto.fullName.trim() } : {}),
+        ...(dto.phone !== undefined ? { phone: dto.phone.trim() || null } : {}),
+        ...(dto.notifEmail !== undefined ? { notifEmail: dto.notifEmail } : {}),
+        ...(dto.notifPush !== undefined ? { notifPush: dto.notifPush } : {}),
+        ...(dto.expoPushToken !== undefined ? { expoPushToken: dto.expoPushToken } : {}),
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        role: true,
+        status: true,
+        notifEmail: true,
+        notifPush: true,
+      },
+    });
+    return { user };
+  }
+
+  async listSessions(userId: string) {
+    return this.prisma.refreshToken.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, createdAt: true, expiresAt: true },
+    });
+  }
+
+  async logoutEverywhere(userId: string, res: Response, req?: Request) {
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    this.clearAuthCookies(res, req);
+    return { ok: true, message: 'All active sessions revoked.' };
   }
 }

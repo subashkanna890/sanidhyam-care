@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useId, useRef } from 'react';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import React, { useId, useRef, useState } from 'react';
+import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { cn } from './Button';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -126,19 +126,86 @@ export interface PhoneInputProps extends Omit<InputProps, 'type'> {
   countryCode?: string;
 }
 
-export function PhoneInput({ countryCode = '+91', label = 'Mobile Number', ...props }: PhoneInputProps) {
-  return (
-    <Input
-      type="tel"
-      inputMode="numeric"
-      label={label}
-      placeholder="98470 11223"
-      leftIcon={<span className="text-body font-semibold text-text-primary">{countryCode}</span>}
-      className="pl-14"
-      {...props}
-    />
-  );
-}
+export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
+  ({ countryCode = '+91', label = 'Mobile Number', className, ...props }, ref) => {
+    return (
+      <Input
+        ref={ref}
+        type="tel"
+        inputMode="numeric"
+        label={label}
+        placeholder="98470 11223"
+        leftIcon={<span className="text-body font-semibold text-text-primary">{countryCode}</span>}
+        className={cn('pl-14', className)}
+        {...props}
+      />
+    );
+  },
+);
+PhoneInput.displayName = 'PhoneInput';
+
+export type PasswordInputProps = Omit<InputProps, 'type' | 'rightIcon'>;
+
+export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
+  ({ label = 'Password', helperText, error, className, id, disabled, ...props }, ref) => {
+    const generatedId = useId();
+    const inputId = id ?? generatedId;
+    const [visible, setVisible] = useState(false);
+
+    return (
+      <div className="w-full space-y-1.5">
+        {label && (
+          <label htmlFor={inputId} className="block text-body font-medium text-text-primary">
+            {label}
+            {props.required && <span className="text-danger-main ml-1" aria-hidden="true">*</span>}
+          </label>
+        )}
+        <div className="relative flex items-center">
+          <input
+            ref={ref}
+            id={inputId}
+            type={visible ? 'text' : 'password'}
+            disabled={disabled}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
+            className={cn(
+              'w-full min-h-[48px] rounded-none border bg-surface px-4 py-2.5 pr-12 text-body text-text-primary placeholder:text-text-muted transition-colors duration-fast',
+              'hover:border-border-strong focus:border-primary-700',
+              error ? 'border-danger-main bg-danger-light/30 focus:border-danger-main' : 'border-border',
+              disabled && 'bg-surface-elevated text-text-muted cursor-not-allowed opacity-75',
+              className,
+            )}
+            {...props}
+          />
+          <button
+            type="button"
+            onClick={() => setVisible((prev) => !prev)}
+            disabled={disabled}
+            aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-pressed={visible}
+            title={visible ? 'Hide password' : 'Show password'}
+            className="absolute right-1.5 inline-flex h-10 w-10 items-center justify-center rounded-none text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 disabled:pointer-events-none disabled:opacity-50"
+          >
+            {visible ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        </div>
+        {error ? (
+          <p id={`${inputId}-error`} className="flex items-center gap-1.5 text-caption text-danger-main" role="alert">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {error}
+          </p>
+        ) : (
+          helperText && (
+            <p id={`${inputId}-helper`} className="text-caption text-text-muted">
+              {helperText}
+            </p>
+          )
+        )}
+      </div>
+    );
+  },
+);
+PasswordInput.displayName = 'PasswordInput';
 
 export interface OtpInputProps {
   length?: number;

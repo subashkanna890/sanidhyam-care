@@ -209,19 +209,28 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
           expect(Math.abs(logoBox.x - (containerBox.x + computedPadLeft))).toBeLessThanOrEqual(1.5);
         }
 
-        // Verify Footer baseline alignment on /
+        // Verify Footer baseline alignment on / (and zero logo image inside footer)
         if (route === '/') {
           const footerCheck = await page.evaluate((logoLeft) => {
-            const footerLogo = document.querySelector('footer a');
+            const footer = document.querySelector('footer');
+            const footerImgCount = footer ? footer.querySelectorAll('img').length : -1;
+            const firstCol = footer?.querySelector('.lg\\:col-span-4 > p:first-child') ?? null;
             const headings = Array.from(document.querySelectorAll('footer h3')).map(
               (h) => h.getBoundingClientRect().top,
             );
+            const col1Top = firstCol ? firstCol.getBoundingClientRect().top : 999;
             return {
-              logoDelta: footerLogo ? Math.abs(footerLogo.getBoundingClientRect().left - logoLeft) : 999,
+              footerImgCount,
+              colDelta: firstCol ? Math.abs(firstCol.getBoundingClientRect().left - logoLeft) : 999,
               headingsSpread: headings.length ? Math.max(...headings) - Math.min(...headings) : 999,
+              col1HeadingDelta: headings.length ? Math.abs(col1Top - headings[0]) : 999,
             };
           }, logoBox.x);
-          expect(footerCheck.logoDelta, 'Footer logo aligns with header logo').toBeLessThanOrEqual(1.5);
+          expect(footerCheck.footerImgCount, 'Footer must not render logo images').toBe(0);
+          expect(footerCheck.colDelta, 'Footer first column aligns with header logo').toBeLessThanOrEqual(1.5);
+          if (vp.width >= 1024) {
+            expect(footerCheck.col1HeadingDelta, 'Footer tagline aligns with column headings').toBeLessThanOrEqual(4);
+          }
           if (vp.width >= 640) {
             expect(footerCheck.headingsSpread, 'Footer column headings share baseline').toBeLessThanOrEqual(1.5);
           }
@@ -256,5 +265,60 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
         expect(metrics.firstHeadingTop).toBeGreaterThanOrEqual(metrics.headerBottom - 0.5);
       }
     }
+  });
+
+  test('Login, Signup, and Footer contain zero logo blocks and keep header logo only', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    for (const vp of [
+      { name: '1440x900', width: 1440, height: 900 },
+      { name: '390x844', width: 390, height: 844 },
+    ] as const) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+
+      for (const route of ['/login', '/signup'] as const) {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(350);
+
+        const stats = await page.evaluate(() => {
+          const headerImgs = document.querySelectorAll('header img').length;
+          const mainImgs = document.querySelectorAll('main img').length;
+          const mainHasTagline = (document.querySelector('main')?.textContent ?? '').includes('സാന്നിധ്യം');
+          const footerImgs = document.querySelectorAll('footer img').length;
+          const footerHasTagline = (document.querySelector('footer')?.textContent ?? '').includes(
+            'സാന്നിധ്യം · the presence',
+          );
+          return { headerImgs, mainImgs, mainHasTagline, footerImgs, footerHasTagline };
+        });
+
+        expect(stats.headerImgs).toBeGreaterThan(0);
+        expect(stats.mainImgs, `${route} main must have zero logo images`).toBe(0);
+        expect(stats.mainHasTagline, `${route} main must not repeat tagline`).toBe(false);
+        expect(stats.footerImgs, `footer on ${route} must have zero logo images`).toBe(0);
+        expect(stats.footerHasTagline, 'footer must keep amber tagline').toBe(true);
+
+        const name = route === '/login' ? 'login' : 'signup';
+        await page.screenshot({
+          path: path.join(SCREENSHOTS_DIR, `after-${name}-${vp.name}.png`),
+          animations: 'disabled',
+        });
+      }
+
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => document.fonts.ready);
+      const footerEl = page.locator('footer');
+      await footerEl.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(350);
+      await footerEl.screenshot({
+        path: path.join(SCREENSHOTS_DIR, `after-footer-${vp.name}.png`),
+        animations: 'disabled',
+      });
+    }
+
+    expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join('; ')}`).toEqual([]);
   });
 });

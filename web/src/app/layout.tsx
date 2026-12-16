@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { ThemeAccessibilityProvider } from '@/components/providers/ThemeAccessibilityProvider';
 import { ToastProvider } from '@/components/ui/Feedback';
+import { AuthProvider } from '@/components/providers/AuthProvider';
 import { SmoothScrollProvider } from '@/components/providers/SmoothScrollProvider';
 
 const plusJakartaSans = localFont({
@@ -96,7 +97,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-bg text-text-primary antialiased" suppressHydrationWarning>
         <ThemeAccessibilityProvider>
           <ToastProvider>
-            <SmoothScrollProvider>{children}</SmoothScrollProvider>
+            <AuthProvider>
+              <SmoothScrollProvider>{children}</SmoothScrollProvider>
+            </AuthProvider>
           </ToastProvider>
         </ThemeAccessibilityProvider>
       </body>

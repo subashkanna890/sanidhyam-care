@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowRight, LogOut } from 'lucide-react';
-import { AuthUser, apiFetch, dashboardPathForRole } from '@/lib/api';
+import { useAuth } from '@/components/providers/AuthProvider';
+import { AuthUser, dashboardPathForRole } from '@/lib/api';
 
 export interface AccountDropdownProps {
   open: boolean;
@@ -18,43 +18,28 @@ function formatRole(role: AuthUser['role']): string {
 }
 
 export function AccountDropdown({ open, onClose }: AccountDropdownProps) {
-  const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [checking, setChecking] = useState(false);
+  const { user, status, refreshAuth, logout } = useAuth();
 
   useEffect(() => {
     if (!open) return;
-    let active = true;
-    setChecking(true);
-    apiFetch<{ user: AuthUser }>('/auth/me', {}, false)
-      .then((res) => {
-        if (active) setUser(res.user);
-      })
-      .catch(() => {
-        if (active) setUser(null);
-      })
-      .finally(() => {
-        if (active) setChecking(false);
-      });
+    if (status === 'unauthenticated') {
+      refreshAuth();
+    }
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      active = false;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, onClose, refreshAuth, status]);
 
   if (!open) return null;
 
   const handleLogout = async () => {
-    await apiFetch('/auth/logout', { method: 'POST' }, false).catch(() => {});
-    setUser(null);
     onClose();
-    router.replace('/login');
-    router.refresh();
+    await logout();
   };
 
   return (
@@ -75,7 +60,7 @@ export function AccountDropdown({ open, onClose }: AccountDropdownProps) {
           className="absolute -top-1.5 right-3.5 h-3 w-3 rotate-45 bg-white"
         />
 
-        {checking && !user ? (
+        {status === 'loading' && !user ? (
           <div className="space-y-2 py-2 px-1">
             <div className="h-4 w-32 bg-neutral-100 animate-pulse" />
             <div className="h-3 w-24 bg-neutral-100 animate-pulse" />

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const ACCESS_COOKIE = 'sanidhyam_access';
+const REFRESH_COOKIE = 'sanidhyam_refresh';
+const BACKEND_API_URL = (
+  process.env.BACKEND_API_URL || 'http://127.0.0.1:4000/api/v1'
+).replace(/\/+$/, '');
 
 type Role = 'ADMIN' | 'CARE_PARTNER' | 'CARE_REQUESTER';
 
@@ -55,8 +59,24 @@ function portalForRole(role?: Role): string {
   return '/requester';
 }
 
+function withNoStore(res: NextResponse): NextResponse {
+  res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  return res;
+}
+
+function redirectToLogin(req: NextRequest, pathname: string, search: string, clearCookies = false): NextResponse {
+  const loginUrl = new URL('/login', req.url);
+  loginUrl.searchParams.set('next', `${pathname}${search}`);
+  const res = NextResponse.redirect(loginUrl);
+  if (clearCookies) {
+    res.cookies.delete(ACCESS_COOKIE);
+    res.cookies.delete(REFRESH_COOKIE);
+  }
+  return withNoStore(res);
+}
+
 export async function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+  const { pathname, search } = req.nextUrl;
 
   let requiredRole: Role | null = null;
   if (pathname.startsWith('/admin')) requiredRole = 'ADMIN';
@@ -65,27 +85,81 @@ export async function middleware(req: NextRequest) {
 
   if (!requiredRole) return NextResponse.next();
 
-  const token = req.cookies.get(ACCESS_COOKIE)?.value;
-  if (!token) {
-    const loginUrl = new URL('/login', req.url);
-    loginUrl.searchParams.set('next', pathname);
-    return NextResponse.redirect(loginUrl);
-  }
-
+  const accessToken = req.cookies.get(ACCESS_COOKIE)?.value;
+  const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
   const secret =
     process.env.JWT_ACCESS_SECRET || 'sanidhyam-dev-access-secret-change-in-prod-32chars';
-  const payload = await verifyJwtHS256(token, secret).catch(() => null);
 
-  if (!payload || payload.status !== 'VERIFIED') {
-    const loginUrl = new URL('/login', req.url);
-    return NextResponse.redirect(loginUrl);
+  if (accessToken) {
+    const payload = await verifyJwtHS256(accessToken, secret).catch(() => null);
+    if (payload && payload.status === 'VERIFIED') {
+      if (payload.role !== requiredRole) {
+        return withNoStore(NextResponse.redirect(new URL(portalForRole(payload.role), req.url)));
+      }
+      return withNoStore(NextResponse.next());
+    }
   }
 
-  if (payload.role !== requiredRole) {
-    return NextResponse.redirect(new URL(portalForRole(payload.role), req.url));
+  // Access cookie missing or expired: check refresh cookie before redirecting
+  if (!refreshToken) {
+    return redirectToLogin(req, pathname, search);
   }
 
-  return NextResponse.next();
+  // Skip rotating refresh tokens on background Next.js RSC prefetches
+  if (
+    req.nextUrl.searchParams.has('_rsc') ||
+    req.headers.get('next-router-prefetch') ||
+    req.headers.get('purpose') === 'prefetch'
+  ) {
+    return withNoStore(NextResponse.next());
+  }
+
+  try {
+    const xfProto =
+      req.headers.get('x-forwarded-proto') ||
+      (req.nextUrl.protocol === 'https:' ? 'https' : 'http');
+
+    const refreshRes = await fetch(`${BACKEND_API_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: {
+        cookie: `${REFRESH_COOKIE}=${refreshToken}`,
+        'x-forwarded-proto': xfProto,
+        'content-type': 'application/json',
+      },
+      body: '{}',
+    });
+
+    if (!refreshRes.ok) {
+      return redirectToLogin(req, pathname, search, true);
+    }
+
+    const body = (await refreshRes.json().catch(() => null)) as {
+      user?: { role?: Role; status?: string };
+    } | null;
+    const user = body?.user;
+
+    if (!user || user.status !== 'VERIFIED') {
+      return redirectToLogin(req, pathname, search, true);
+    }
+
+    const res =
+      user.role !== requiredRole
+        ? NextResponse.redirect(new URL(portalForRole(user.role), req.url))
+        : NextResponse.next();
+
+    const setCookies =
+      typeof refreshRes.headers.getSetCookie === 'function'
+        ? refreshRes.headers.getSetCookie()
+        : [];
+    for (const sc of setCookies) {
+      res.headers.append('set-cookie', sc);
+    }
+
+    return withNoStore(res);
+  } catch {
+    // Allow page load so client AuthProvider can retry/restore session cleanly
+    return withNoStore(NextResponse.next());
+  }
 }
 
 export const config = {
