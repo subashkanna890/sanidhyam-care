@@ -8,7 +8,7 @@ export function GradientOrbSection() {
       data-nav-theme="dark"
       className="relative overflow-hidden bg-black text-white"
     >
-      <div className="relative mx-auto max-w-[1480px] px-6 lg:px-20 py-[72px] lg:py-[140px] flex items-center justify-center">
+      <div className="site-container section-pad relative flex items-center justify-center">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute h-[340px] w-[340px] sm:h-[520px] sm:w-[520px] rounded-full border border-secondary-400/25 bg-[radial-gradient(circle_at_35%_30%,rgba(246,180,68,0.20),rgba(19,70,63,0.42)_48%,rgba(0,0,0,0.96)_78%)] shadow-[0_0_120px_rgba(246,180,68,0.16)]"

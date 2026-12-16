@@ -20,9 +20,9 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
     <div className="min-h-screen flex flex-col bg-bg text-text-primary">
       <Navbar variant="overlay" />
       <main className="flex-1">
-        <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-5">
+        <section data-nav-theme="dark" className="bg-black text-white pt-[calc(var(--header-h)+48px)]">
+          <div className="site-container pb-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-7 space-y-6">
               <Breadcrumb
                 items={[
                   { label: 'Home', href: '/' },
@@ -32,7 +32,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               />
               <Badge tone="primary">{service.partnerCount} Verified Care Partners</Badge>
               <h1 className="font-display text-h1 sm:text-display font-extralight text-white">{service.title}</h1>
-              <p className="text-body-lg font-light text-neutral-300 leading-relaxed">{service.fullDesc}</p>
+              <p className="text-body-lg font-light text-neutral-300 max-w-[65ch] leading-relaxed">{service.fullDesc}</p>
               <div className="flex flex-wrap gap-8 pt-2">
                 <div>
                   <span className="block text-caption text-neutral-400">Monthly plans from</span>
@@ -75,7 +75,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-16 grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="site-container section-pad grid grid-cols-1 lg:grid-cols-12 gap-12">
             <div className="lg:col-span-7 space-y-5">
               <h2 className="font-display text-h2 font-light text-neutral-950">What is included in {service.title}</h2>
               <ul className="space-y-3">
@@ -112,12 +112,12 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
             </div>
           </div>
 
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 pb-20 space-y-8 border-t border-neutral-200 pt-14">
+          <div className="site-container pb-20 space-y-8 border-t border-neutral-200 pt-16">
             <h2 className="font-display text-h3 font-light text-neutral-950">Other Senior Care Services</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
               {related.map((item) => (
-                <Link key={item.id} href={`/services/${item.slug}`} className="group block space-y-3">
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100">
+                <Link key={item.id} href={`/services/${item.slug}`} className="group flex h-full flex-col space-y-3">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100 shrink-0">
                     <Image
                       src={item.imageUrl}
                       alt={item.title}

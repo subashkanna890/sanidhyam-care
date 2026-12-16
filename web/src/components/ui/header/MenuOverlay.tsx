@@ -390,8 +390,8 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
       </button>
 
       {/* Desktop two-column layout */}
-      <div className="relative z-10 hidden lg:flex min-h-screen w-full items-center px-20 py-20">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-12">
+      <div className="site-container relative z-10 hidden lg:flex min-h-screen items-center py-20">
+        <div className="flex w-full items-center justify-between gap-12">
           {/* LEFT column (~55% width): active panel content */}
           <div
             className={cn(
@@ -461,7 +461,7 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
       </div>
 
       {/* Mobile accordion layout (< 1024px) */}
-      <div className="relative z-10 flex lg:hidden min-h-screen flex-col justify-between px-6 pt-24 pb-10">
+      <div className="site-container relative z-10 flex lg:hidden min-h-screen flex-col justify-between pt-24 pb-10">
         <div className="space-y-2">
           {onOpenSearch && (
             <button

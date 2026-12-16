@@ -48,7 +48,7 @@ export function ScrollRevealStatement() {
       data-nav-theme="dark"
       className="bg-black text-white border-t border-white/10"
     >
-      <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-[72px] lg:py-[140px]">
+      <div className="site-container section-pad">
         <p className="max-w-5xl font-display text-[clamp(32px,4.2vw,60px)] font-extralight leading-[1.18] tracking-[-0.02em] text-white">
           {statementWords.map((word, idx) => (
             <span

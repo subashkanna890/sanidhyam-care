@@ -50,7 +50,7 @@ const partnerSteps = [
 export function HowItWorksSection() {
   return (
     <section data-header-theme="light" data-nav-theme="light" className="bg-white text-black border-t border-black/10">
-      <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-[72px] lg:py-[136px] space-y-16">
+      <div className="site-container section-pad space-y-16">
         <div data-anim="heading" className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <p className="text-caption uppercase tracking-[0.2em] text-primary-700 font-medium">How It Works</p>

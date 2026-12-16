@@ -152,7 +152,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
           visible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0',
         )}
       >
-        <div className="mx-auto flex h-20 max-w-[1480px] items-center gap-4 sm:gap-8 px-6 lg:px-20">
+        <div className="site-container flex h-[var(--header-h)] items-center gap-4 sm:gap-8">
           <Link
             href="/"
             onClick={onClose}
@@ -193,7 +193,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         {/* Live grouped results panel */}
         {showResultsPanel && (
           <div id="site-search-results" className="border-t border-black/10 bg-white">
-            <div className="mx-auto max-w-[1480px] max-h-[70vh] overflow-y-auto px-6 lg:px-20 py-6">
+            <div className="site-container max-h-[70vh] overflow-y-auto py-6">
               {grouped.total === 0 ? (
                 <div className="py-10 text-center space-y-2">
                   <p className="text-[18px] font-normal text-black">No results found</p>

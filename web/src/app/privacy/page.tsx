@@ -5,7 +5,9 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-screen flex flex-col bg-bg text-text-primary">
       <Navbar />
-      <main data-nav-theme="light" className="flex-1 mx-auto max-w-4xl w-full px-4 sm:px-8 pt-28 pb-14 space-y-8 bg-white text-neutral-950">
+      <main data-nav-theme="light" className="flex-1 bg-white text-neutral-950 pt-[calc(var(--header-h)+48px)] pb-16">
+        <div className="site-container space-y-8">
+        <div className="max-w-[68ch] space-y-8">
         <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Privacy Policy' }]} />
         <h1 className="font-display text-h1 font-light text-neutral-950">Privacy Policy</h1>
         <p className="text-caption text-neutral-500">Effective Date: 15 December 2026 · {brand.legalName}</p>
@@ -35,6 +37,8 @@ export default function PrivacyPage() {
               for data export or deletion.
             </p>
           </section>
+        </div>
+        </div>
         </div>
       </main>
       <Footer />

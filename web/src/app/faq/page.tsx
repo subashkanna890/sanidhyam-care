@@ -21,20 +21,21 @@ export default function FaqPage() {
     <div className="min-h-screen flex flex-col bg-bg text-text-primary">
       <Navbar variant="overlay" />
       <main className="flex-1">
-        <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 space-y-4">
+        <section data-nav-theme="dark" className="bg-black text-white pt-[calc(var(--header-h)+48px)]">
+          <div className="site-container pb-16 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'FAQ' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white">
               Frequently Asked Questions
             </h1>
-            <p className="text-body-lg font-light text-neutral-300 max-w-2xl">
+            <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
               Clear answers on Care Partner verification, admin assignment, geofenced attendance, and daily elder care logs.
             </p>
           </div>
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-4xl px-4 sm:px-8 py-14 space-y-8">
+          <div className="site-container section-pad">
+            <div className="max-w-4xl space-y-8">
             <div className="flex flex-wrap gap-2">
               {categories.map((cat) => (
                 <button
@@ -71,6 +72,7 @@ export default function FaqPage() {
               <Link href="/contact">
                 <Button>Contact Sanidhyam</Button>
               </Link>
+            </div>
             </div>
           </div>
         </section>

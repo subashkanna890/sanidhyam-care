@@ -133,13 +133,11 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
     return () => ctx.revert();
   }, [active, reducedMotion]);
 
-  const current = slides[active] ?? slides[0];
-
   return (
     <section
       data-header-theme="dark"
       data-nav-theme="dark"
-      className="relative h-screen min-h-[640px] w-full overflow-hidden bg-black text-white flex flex-col justify-end"
+      className="hero-stage relative w-full overflow-hidden bg-black text-white flex flex-col"
     >
       {/* Background slides with crossfade & compositor slow zoom */}
       <div className="absolute inset-0">
@@ -191,59 +189,106 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
         {/* Soft top gradient for transparent navbar readability (160px tall, no hard edge) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-40 bg-gradient-to-b from-black/55 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[160px]"
+          style={{
+            background: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, transparent 100%)',
+          }}
         />
 
-        {/* Light left-to-right gradient only so video faces remain bright & warm */}
+        {/* Soft left-to-right gradient behind hero copy for WCAG AA contrast on bright video frames */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/45 via-black/15 to-transparent"
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{
+            background: 'linear-gradient(to right, rgba(0, 0, 0, 0.55) 0%, transparent 65%)',
+          }}
         />
       </div>
 
-      {/* Foreground Copy & Bottom-Right Progress Indicators aligned to page grid */}
-      <div className="relative z-20 mx-auto w-full max-w-[1480px] px-6 lg:px-20 pb-14 sm:pb-20 pt-32 flex flex-col justify-end">
-        <div ref={copyGroupRef} className="max-w-4xl space-y-6">
-          <p
-            data-hero-line=""
-            className="text-caption uppercase tracking-[0.22em] font-medium text-secondary-400"
-          >
-            {current.eyebrow}
-          </p>
-          <h1
-            data-hero-line=""
-            className="font-display text-[clamp(40px,6vw,92px)] font-extralight leading-[1.08] tracking-[-0.02em] text-white"
-          >
-            {current.headline}
-          </h1>
-          <p
-            data-hero-line=""
-            className="text-[16px] sm:text-body-lg font-normal text-[#BDBDBD] max-w-2xl leading-[1.6]"
-          >
-            {current.subtext}
-          </p>
+      {/* Single vertically centered foreground wrapper clearing header (top) and progress lines (bottom) */}
+      <div className="site-container hero-content-wrap relative z-20 flex-1 grid content-center">
+        <div ref={copyGroupRef} className="grid w-full">
+          {slides.map((slide, idx) => {
+            const isVisible = idx === active;
+            return (
+              <div
+                key={slide.id}
+                aria-hidden={!isVisible}
+                className={`col-start-1 row-start-1 flex h-full flex-col items-start transition-opacity duration-500 ease-out ${
+                  isVisible ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none select-none z-0'
+                }`}
+              >
+                <p
+                  {...(isVisible ? { 'data-hero-line': '' } : {})}
+                  className="hero-eyebrow uppercase font-medium text-secondary-400"
+                >
+                  {slide.eyebrow}
+                </p>
+                {idx === 0 ? (
+                  <h1
+                    {...(isVisible ? { 'data-hero-line': '' } : {})}
+                    className="hero-heading font-display text-white"
+                  >
+                    {slide.headline}
+                  </h1>
+                ) : (
+                  <p
+                    role="heading"
+                    aria-level={2}
+                    {...(isVisible ? { 'data-hero-line': '' } : {})}
+                    className="hero-heading font-display text-white"
+                  >
+                    {slide.headline}
+                  </p>
+                )}
+                <p
+                  {...(isVisible ? { 'data-hero-line': '' } : {})}
+                  className="hero-subtext font-normal"
+                >
+                  {slide.subtext}
+                </p>
 
-          <div data-hero-line="" className="flex flex-wrap items-center gap-8 pt-4">
-            <Link
-              href="/signup?role=requester"
-              className="group wac-link-underline min-h-[48px] text-body-lg font-normal text-secondary-400 hover:text-white transition-colors"
-            >
-              <span>Request Care</span>
-              <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/signup?role=partner"
-              className="group wac-link-underline min-h-[48px] text-body-lg font-normal text-white/95 hover:text-secondary-400 transition-colors"
-            >
-              <span>Become a Care Partner</span>
-              <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />
-            </Link>
-          </div>
+                <div
+                  {...(isVisible ? { 'data-hero-line': '' } : {})}
+                  className="hero-cta-row"
+                >
+                  <Link
+                    href="/signup?role=requester"
+                    tabIndex={isVisible ? undefined : -1}
+                    className="group wac-link-underline min-h-[48px] items-center text-body-lg font-normal text-secondary-400 hover:text-white transition-colors"
+                  >
+                    <span>Request Care</span>
+                    <ArrowRight
+                      className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                  <Link
+                    href="/signup?role=partner"
+                    tabIndex={isVisible ? undefined : -1}
+                    className="group wac-link-underline min-h-[48px] items-center text-body-lg font-normal text-white/95 hover:text-secondary-400 transition-colors"
+                  >
+                    <span>Become a Care Partner</span>
+                    <ArrowRight
+                      className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
         </div>
+      </div>
 
-        {/* Only hero slide control: thin clickable progress lines filling over slide duration */}
-        <div className="mt-10 flex justify-end pr-16 sm:pr-4">
-          <div className="flex items-center gap-2.5" role="tablist" aria-label="Hero slides">
+      {/* Progress lines anchored on the right gutter line, always clear of CTAs and floating assistant */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[72px] min-[1440px]:bottom-[56px] z-30">
+        <div className="site-container flex justify-end">
+          <div
+            className="pointer-events-auto flex items-center gap-3"
+            role="tablist"
+            aria-label="Hero slides"
+          >
             {slides.map((slide, idx) => {
               const isActive = idx === active;
               return (
@@ -254,7 +299,7 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
                   aria-selected={isActive}
                   aria-label={`Show slide ${idx + 1}: ${slide.eyebrow}`}
                   onClick={() => setActive(idx)}
-                  className="group py-4 px-1 focus-visible:outline-none"
+                  className="group inline-flex h-6 items-center focus-visible:outline-none"
                 >
                   <span className="relative block h-[2px] w-8 sm:w-12 overflow-hidden bg-white/30 group-hover:bg-white/60">
                     <span

@@ -39,7 +39,7 @@ export function SanidhyamAssistant() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-40">
+    <div className="fixed bottom-2 right-[var(--gutter)] min-[1440px]:bottom-6 min-[1440px]:right-2 min-[1560px]:right-6 z-40">
       {open && (
         <div
           role="dialog"
@@ -124,9 +124,9 @@ export function SanidhyamAssistant() {
         onClick={() => setOpen((v) => !v)}
         aria-label="Open Sanidhyam Assistant"
         aria-expanded={open}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-[radial-gradient(circle_at_30%_25%,#F6B444_0%,#13463F_55%,#051715_100%)] text-white shadow-[0_0_24px_rgba(246,180,68,0.45),0_8px_24px_rgba(0,0,0,0.35)] ring-1 ring-white/20 hover:scale-105 transition-transform duration-200"
+        className="flex h-12 w-12 items-center justify-center rounded-full bg-[radial-gradient(circle_at_30%_25%,#F6B444_0%,#13463F_55%,#051715_100%)] text-white shadow-[0_0_24px_rgba(246,180,68,0.45),0_8px_24px_rgba(0,0,0,0.35)] ring-1 ring-white/20 hover:scale-105 transition-transform duration-200"
       >
-        <Sparkles className="h-6 w-6 text-white" strokeWidth={1.75} aria-hidden="true" />
+        <Sparkles className="h-5 w-5 text-white" strokeWidth={1.75} aria-hidden="true" />
       </button>
     </div>
   );

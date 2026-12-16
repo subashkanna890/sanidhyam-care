@@ -50,8 +50,8 @@ function SearchResultsContent() {
 
   return (
     <>
-      <section data-header-theme="dark" data-nav-theme="dark" className="bg-black text-white pt-24">
-        <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 space-y-6">
+      <section data-header-theme="dark" data-nav-theme="dark" className="bg-black text-white pt-[calc(var(--header-h)+48px)]">
+        <div className="site-container pb-16 space-y-6">
           <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Search' }]} />
           <h1 className="font-display text-h1 sm:text-display font-extralight text-white">
             {initialQuery.trim() ? `Search results for “${initialQuery.trim()}”` : 'Search Sanidhyam'}
@@ -77,7 +77,7 @@ function SearchResultsContent() {
       </section>
 
       <section data-header-theme="light" data-nav-theme="light" className="bg-white text-black flex-1">
-        <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 space-y-12">
+        <div className="site-container section-pad space-y-12">
           {initialQuery.trim().length < 2 ? (
             <p className="text-[16px] text-[#6B6B6B]">
               Enter at least 2 characters to search services, blog insights, pages, and FAQs.

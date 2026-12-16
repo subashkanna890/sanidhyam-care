@@ -205,7 +205,7 @@ export function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
 export function BlogCard({ post, onRead, href }: { post: BlogPost; onRead?: (slug: string) => void; href?: string }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-none border border-border bg-surface transition-all hover:-translate-y-1 hover:border-neutral-950">
-      <div className="relative aspect-[16/10] overflow-hidden bg-surface-elevated">
+      <div className="relative aspect-[4/3] overflow-hidden bg-surface-elevated">
         <Image
           src={post.coverImageUrl}
           alt={post.title}
@@ -214,12 +214,12 @@ export function BlogCard({ post, onRead, href }: { post: BlogPost; onRead?: (slu
           className="object-cover transition-transform duration-slow group-hover:scale-105"
         />
       </div>
-      <div className="flex flex-1 flex-col p-5 space-y-3">
+      <div className="flex flex-1 flex-col p-6 space-y-3">
         <div className="flex items-center justify-between text-caption">
           <span className="font-semibold uppercase tracking-wider text-primary-700">{post.category}</span>
           <span className="text-text-muted">{post.readTimeMin} min read</span>
         </div>
-        <h3 className="text-h4 font-display text-text-primary group-hover:text-primary-700 transition-colors">
+        <h3 className="text-h4 font-display line-clamp-2 text-text-primary group-hover:text-primary-700 transition-colors">
           {post.title}
         </h3>
         <p className="text-body text-text-secondary line-clamp-2">{post.excerpt}</p>

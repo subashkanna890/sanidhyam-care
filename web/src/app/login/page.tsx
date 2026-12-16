@@ -88,9 +88,10 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex flex-col bg-neutral-50 text-neutral-950">
       <Navbar />
-      <main data-nav-theme="light" className="flex-1 flex items-center justify-center px-4 pt-28 pb-14">
-        <div className="w-full max-w-md border border-neutral-200 bg-white px-8 pt-7 pb-8 space-y-6 rounded-none">
-          <div className="space-y-2 text-center">
+      <main data-nav-theme="light" className="flex-1 pt-[calc(var(--header-h)+48px)] pb-16 flex items-center">
+        <div className="site-container flex justify-center">
+        <div className="w-full max-w-md border border-neutral-200 bg-white p-8 space-y-6 rounded-none">
+          <div className="space-y-2 text-left">
             <h1 className="font-display text-h3 font-light text-neutral-950">Sign in to {brand.name}</h1>
             <p className="text-body font-light text-neutral-600">
               Care Requester, Care Partner, and Admin access.
@@ -212,12 +213,13 @@ export default function LoginPage() {
             </form>
           )}
 
-          <p className="text-center text-body text-neutral-600">
+          <p className="text-left text-body text-neutral-600">
             New to {brand.name}?{' '}
             <Link href="/signup" className="font-semibold text-primary-700 hover:underline">
               Create an account
             </Link>
           </p>
+        </div>
         </div>
       </main>
       <Footer />

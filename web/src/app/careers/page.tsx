@@ -31,13 +31,13 @@ export default function CareersPage() {
     <div className="min-h-screen flex flex-col bg-bg text-text-primary">
       <Navbar variant="overlay" />
       <main className="flex-1">
-        <section data-nav-theme="dark" className="bg-black text-white pt-24 pb-20">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 space-y-5">
+        <section data-nav-theme="dark" className="bg-black text-white pt-[calc(var(--header-h)+48px)] pb-20">
+          <div className="site-container space-y-5">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Careers' }]} />
             <h1 className="font-display text-[40px] sm:text-[60px] font-extralight tracking-[-0.03em] text-white max-w-3xl">
               Build a respected career caring for seniors at home.
             </h1>
-            <p className="text-body-lg font-light text-neutral-300 max-w-2xl">
+            <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
               Care Partners join free of charge, receive verified shift assignments from our care coordinators, and are
               supported by clear guidelines and SOS backing.
             </p>
@@ -45,7 +45,7 @@ export default function CareersPage() {
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 space-y-10">
+          <div className="site-container section-pad space-y-12">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {openings.map((job) => (
                 <article key={job.title} className="border border-neutral-200 p-6 space-y-4 rounded-none">

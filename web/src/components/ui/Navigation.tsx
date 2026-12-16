@@ -380,7 +380,7 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
 
   const iconBtnClass = (isActive: boolean) =>
     cn(
-      'inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200',
+      'inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-200',
       isDark
         ? cn('text-white hover:bg-white/[0.12]', isActive && 'bg-white/[0.12]')
         : cn('text-black hover:bg-[#F0F0F0]', isActive && 'bg-[#F0F0F0]'),
@@ -392,13 +392,13 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
         ref={headerRef}
         data-theme-mode={isDark ? 'dark' : 'light'}
         className={cn(
-          'fixed inset-x-0 top-0 z-50 h-20 transition-[background-color,color,border-color] duration-250 ease-out',
+          'fixed inset-x-0 top-0 z-50 h-[var(--header-h)] transition-[background-color,color,border-color] duration-250 ease-out',
           isDark
             ? 'bg-transparent text-white border-b border-transparent shadow-none'
             : 'bg-white text-black border-b border-black/[0.08]',
         )}
       >
-        <div className="mx-auto flex h-full max-w-[1480px] items-center justify-between gap-4 px-6 xl:px-20">
+        <div className="site-container flex h-full items-center justify-between gap-4">
           {/* Left Logo (single traced SVG lockup, flush with left content edge) */}
           <Link
             href="/"
@@ -411,13 +411,13 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
               theme={isDark ? 'dark' : 'light'}
               height={0}
               priority
-              className="h-[40px] sm:h-[42px] xl:h-[56px]"
+              className="h-[40px] sm:h-[42px] xl:h-[52px]"
             />
           </Link>
 
           {/* Desktop Navigation + Right Utility Icons */}
           <div className="flex items-center min-w-0">
-            <nav aria-label="Primary navigation" className="hidden lg:flex items-center lg:gap-5 xl:gap-10">
+            <nav aria-label="Primary navigation" className="hidden lg:flex items-center lg:gap-4 xl:gap-9">
               {navLinks.map((item) => (
                 <Link
                   key={item.href}
@@ -442,7 +442,7 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
             </nav>
 
             {/* Right icons: Phone, Search (desktop), Account (desktop), 2-line Hamburger */}
-            <div className="flex shrink-0 items-center gap-2 lg:gap-1.5 xl:gap-5 lg:ml-4 xl:ml-8">
+            <div className="flex shrink-0 items-center gap-3 lg:ml-4 xl:ml-8">
               <div className="relative">
                 <button
                   ref={phoneBtnRef}
@@ -528,9 +528,9 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
 export function Footer() {
   return (
     <footer data-header-theme="dark" data-nav-theme="dark" className="bg-black text-white border-t border-white/10">
-      <div className="mx-auto max-w-[1480px] px-6 py-20 lg:px-20">
-        <div className="grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-4 space-y-5">
+      <div className="site-container py-16 lg:py-24">
+        <div className="grid gap-12 lg:grid-cols-12 items-start">
+          <div className="lg:col-span-4 space-y-6">
             <Link href="/" aria-label={brand.name} className="inline-flex items-center m-0 p-0">
               <Logo variant="full" theme="dark" height={64} />
             </Link>
@@ -540,10 +540,10 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="lg:col-span-8 grid grid-cols-2 gap-10 sm:grid-cols-4">
-            <div>
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.2em] text-neutral-500">Services</h3>
-              <ul className="mt-5 space-y-3 text-[15px] text-neutral-300">
+          <div className="lg:col-span-8 grid grid-cols-2 gap-8 sm:grid-cols-4 items-start">
+            <div className="space-y-4">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.2em] leading-none text-neutral-500">Services</h3>
+              <ul className="space-y-3 text-[15px] leading-snug text-neutral-300">
                 {serviceCategories.slice(0, 6).map((s) => (
                   <li key={s.slug}>
                     <Link href={`/services/${s.slug}`} className="hover:text-secondary-400 transition-colors">
@@ -554,9 +554,9 @@ export function Footer() {
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.2em] text-neutral-500">Company</h3>
-              <ul className="mt-5 space-y-3 text-[15px] text-neutral-300">
+            <div className="space-y-4">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.2em] leading-none text-neutral-500">Company</h3>
+              <ul className="space-y-3 text-[15px] leading-snug text-neutral-300">
                 <li>
                   <Link href="/about" className="hover:text-secondary-400 transition-colors">
                     About Sanidhyam
@@ -585,9 +585,9 @@ export function Footer() {
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.2em] text-neutral-500">Portals</h3>
-              <ul className="mt-5 space-y-3 text-[15px] text-neutral-300">
+            <div className="space-y-4">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.2em] leading-none text-neutral-500">Portals</h3>
+              <ul className="space-y-3 text-[15px] leading-snug text-neutral-300">
                 <li>
                   <Link href="/login" className="hover:text-secondary-400 transition-colors">
                     Login
@@ -616,9 +616,9 @@ export function Footer() {
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.2em] text-neutral-500">Connect</h3>
-              <ul className="mt-5 space-y-3 text-[15px] text-neutral-300">
+            <div className="space-y-4">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.2em] leading-none text-neutral-500">Connect</h3>
+              <ul className="space-y-3 text-[15px] leading-snug text-neutral-300">
                 <li>
                   <a
                     href={`tel:${brand.supportPhone.replace(/\s+/g, '')}`}

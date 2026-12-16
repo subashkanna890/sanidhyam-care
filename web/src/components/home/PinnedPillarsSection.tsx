@@ -195,7 +195,7 @@ export function PinnedPillarsSection() {
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_68%_48%,rgba(19,70,63,0.34),transparent_50%)]"
         />
 
-        <div className="relative mx-auto w-full max-w-[1480px] px-6 lg:px-20">
+        <div className="site-container relative">
           {pillars.map((pillar, idx) => (
             <div
               key={pillar.word}
@@ -203,7 +203,7 @@ export function PinnedPillarsSection() {
                 slideRefs.current[idx] = el;
               }}
               aria-hidden={idx !== activeIndex}
-              className="absolute inset-x-6 lg:inset-x-20 top-1/2 -translate-y-1/2 grid grid-cols-12 items-center gap-8"
+              className="absolute inset-x-[var(--gutter)] top-1/2 -translate-y-1/2 grid grid-cols-12 items-center gap-8"
             >
               <div className="col-span-7 space-y-6">
                 <h2
@@ -231,7 +231,7 @@ export function PinnedPillarsSection() {
             </div>
           ))}
 
-          <div className="absolute right-6 lg:right-20 top-1/2 -translate-y-1/2 flex flex-col gap-2.5">
+          <div className="absolute right-[var(--gutter)] top-1/2 -translate-y-1/2 flex flex-col gap-2.5">
             {pillars.map((p, idx) => (
               <span
                 key={p.word}
@@ -247,7 +247,7 @@ export function PinnedPillarsSection() {
       {/* Mobile stacked pillars (unpinned, no heavy blur) */}
       <div className="lg:hidden divide-y divide-white/10 overflow-x-hidden">
         {pillars.map((pillar) => (
-          <div key={pillar.word} className="px-6 py-[72px] space-y-6">
+          <div key={pillar.word} className="site-container py-[72px] space-y-6">
             <div className="flex items-center justify-between gap-4">
               <h2 className="font-display text-[48px] sm:text-[72px] font-extralight leading-none tracking-[-0.02em] text-white min-w-0">
                 {pillar.word}

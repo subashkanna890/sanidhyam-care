@@ -17,8 +17,9 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
   return (
     <div className="min-h-screen flex flex-col bg-bg text-text-primary">
       <Navbar />
-      <main data-nav-theme="light" className="flex-1 pt-24 bg-white text-neutral-950">
-        <article className="mx-auto max-w-4xl px-4 sm:px-8 py-14 space-y-8">
+      <main data-nav-theme="light" className="flex-1 pt-[calc(var(--header-h)+48px)] bg-white text-neutral-950">
+        <article className="site-container pb-20 space-y-8">
+          <div className="max-w-4xl space-y-8">
           <Breadcrumb
             items={[
               { label: 'Home', href: '/' },
@@ -50,7 +51,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
             />
           </div>
 
-          <div className="space-y-5 text-body-lg font-light text-neutral-800 leading-relaxed">
+          <div className="max-w-[68ch] space-y-5 text-body-lg font-light text-neutral-800 leading-relaxed">
             <p className="font-normal text-neutral-700">{post.excerpt}</p>
             {post.content.map((para, idx) => (
               <p key={idx}>{para}</p>
@@ -65,6 +66,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
               <ArrowLeft className="h-4 w-4" />
               <span>Back to all Senior Care Insights</span>
             </Link>
+          </div>
           </div>
         </article>
       </main>

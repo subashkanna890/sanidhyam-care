@@ -82,13 +82,13 @@ export default function ContactPage() {
     <div className="min-h-screen flex flex-col bg-bg text-text-primary">
       <Navbar variant="overlay" />
       <main className="flex-1">
-        <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 space-y-4">
+        <section data-nav-theme="dark" className="bg-black text-white pt-[calc(var(--header-h)+48px)]">
+          <div className="site-container pb-16 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Contact' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white">
               Talk to a Sanidhyam Coordinator
             </h1>
-            <p className="text-body-lg font-light text-neutral-300 max-w-2xl">
+            <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
               Need help arranging elderly companionship, dementia care, or home nursing for your parents? Send an
               enquiry and our coordinator will guide you.
             </p>
@@ -96,7 +96,7 @@ export default function ContactPage() {
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="site-container section-pad grid grid-cols-1 lg:grid-cols-12 gap-12">
             <div className="lg:col-span-5 space-y-6">
               <div className="border border-neutral-200 bg-neutral-50 p-6 space-y-5">
                 <h2 className="font-display text-h3 font-light text-neutral-950">Care Coordination Desk</h2>
@@ -146,7 +146,7 @@ export default function ContactPage() {
                   />
                 )}
 
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Input
                       label="Full Name"

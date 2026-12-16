@@ -9,13 +9,13 @@ export default function ServicesPage() {
     <div className="min-h-screen flex flex-col bg-bg text-text-primary">
       <Navbar variant="overlay" />
       <main className="flex-1">
-        <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 sm:py-20 space-y-4">
+        <section data-nav-theme="dark" className="bg-black text-white pt-[calc(var(--header-h)+48px)]">
+          <div className="site-container pb-16 sm:pb-20 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Services' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white max-w-4xl">
               11 specialized old-age care services, right at home.
             </h1>
-            <p className="text-body-lg font-light text-neutral-300 max-w-2xl">
+            <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
               Every service is delivered by an admin-verified Care Partner matched to your parent’s health needs,
               schedule, and spoken language.
             </p>
@@ -23,13 +23,13 @@ export default function ServicesPage() {
         </section>
 
         <section data-nav-theme="light" className="bg-white text-neutral-950">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="site-container section-pad grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-stretch">
             {serviceCategories.map((svc) => (
               <article
                 key={svc.id}
-                className="group flex flex-col overflow-hidden rounded-none border border-neutral-200 bg-white transition-all hover:border-neutral-950"
+                className="group flex h-full flex-col overflow-hidden rounded-none border border-neutral-200 bg-white transition-all hover:border-neutral-950"
               >
-                <div className="relative aspect-[16/10] overflow-hidden bg-neutral-100">
+                <div className="relative aspect-[4/3] overflow-hidden bg-neutral-100 shrink-0">
                   <Image
                     src={svc.imageUrl}
                     alt={svc.title}

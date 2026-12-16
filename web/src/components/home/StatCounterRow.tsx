@@ -45,15 +45,24 @@ export function StatCounterRow() {
       data-nav-theme="light"
       className="bg-white text-black border-y border-black/10 overflow-hidden"
     >
-      <div className="mx-auto max-w-[1480px] px-6 lg:px-20">
+      <div className="site-container">
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/10">
-          {platformStats.map((stat) => {
+          {platformStats.map((stat, idx) => {
             const currentVal = stat.decimals
               ? (stat.value * progress).toFixed(stat.decimals)
               : Math.round(stat.value * progress).toLocaleString('en-IN');
 
             return (
-              <div key={stat.label} className="py-14 lg:py-20 px-4 sm:px-8 space-y-2 min-w-0">
+              <div
+                key={stat.label}
+                className={`py-14 lg:py-20 space-y-2 min-w-0 ${
+                  idx === 0
+                    ? 'pr-4 sm:pr-8 lg:pr-8 pl-0'
+                    : idx === 2
+                      ? 'pr-4 sm:pr-8 lg:px-8 pl-0'
+                      : 'pl-4 sm:pl-8 lg:px-8'
+                }`}
+              >
                 <p className="font-display text-[clamp(36px,4.5vw,68px)] font-extralight leading-none tracking-[-0.02em] text-black">
                   {currentVal}
                   <span className="text-primary-700">{stat.suffix}</span>

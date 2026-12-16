@@ -27,13 +27,13 @@ export default function HowItWorksPage() {
     <div className="min-h-screen flex flex-col bg-bg text-text-primary">
       <Navbar variant="overlay" />
       <main className="flex-1">
-        <section data-nav-theme="dark" className="bg-black text-white pt-24">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-16 sm:py-20 space-y-4">
+        <section data-nav-theme="dark" className="bg-black text-white pt-[calc(var(--header-h)+48px)]">
+          <div className="site-container pb-16 sm:pb-20 space-y-4">
             <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'How it Works' }]} />
             <h1 className="font-display text-h1 sm:text-display font-extralight text-white max-w-4xl">
               From Care Request to daily GPS-verified peace of mind.
             </h1>
-            <p className="text-body-lg font-light text-neutral-300 max-w-2xl">
+            <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
               Our care coordinators personally review every elder Care Request, assign a verified Care Partner, and
               monitor every shift.
             </p>
@@ -43,7 +43,7 @@ export default function HowItWorksPage() {
         <HowItWorksSection />
 
         <section data-nav-theme="light" className="bg-neutral-50 text-neutral-950 border-t border-neutral-200">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-20 space-y-10">
+          <div className="site-container section-pad space-y-12">
             <div className="space-y-2 max-w-2xl">
               <span className="text-caption uppercase tracking-widest font-semibold text-primary-700">
                 Verification & Geofence Standard

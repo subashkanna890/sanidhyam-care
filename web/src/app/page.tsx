@@ -94,20 +94,20 @@ export default function HomePage() {
 
         {/* 4. Our Services (Old-Age Care Only) */}
         <section data-header-theme="light" data-nav-theme="light" className="bg-[#F5F5F5] text-black border-t border-black/10">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-[72px] lg:py-[136px] space-y-16">
-            <div data-anim="heading" className="space-y-3">
+          <div className="site-container section-pad space-y-16">
+            <div data-anim="heading" className="space-y-4">
               <h2 className="font-display text-[clamp(40px,5.2vw,80px)] font-extralight leading-[1.1] tracking-[-0.02em] text-black">
                 Our Senior Care Services
               </h2>
-              <p className="text-[16px] sm:text-body-lg font-normal text-[#6B6B6B] max-w-2xl leading-[1.6]">
+              <p className="text-[16px] sm:text-body-lg font-normal text-[#6B6B6B] max-w-[65ch] leading-[1.6]">
                 11 dedicated old-age home care services—personally matched and assigned by our care coordinators.
               </p>
             </div>
 
-            <div data-anim="first-row" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div data-anim="first-row" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 items-stretch">
               {featuredServices.map((svc) => (
-                <Link key={svc.id} href={`/services/${svc.slug}`} data-anim="clip-card" className="group block space-y-4">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-200 rounded-none">
+                <Link key={svc.id} href={`/services/${svc.slug}`} data-anim="clip-card" className="group flex h-full flex-col space-y-4">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-200 rounded-none shrink-0">
                     <Image
                       src={svc.imageUrl}
                       alt={svc.title}
@@ -116,11 +116,11 @@ export default function HomePage() {
                       className="object-cover rounded-none transition-transform duration-[600ms] ease-out group-hover:scale-105"
                     />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2 flex-1">
                     <span className="block text-caption uppercase tracking-wider text-primary-700 font-medium">
                       {svc.title}
                     </span>
-                    <h3 className="font-display text-h4 font-normal text-black group-hover:text-primary-700 transition-colors">
+                    <h3 className="font-display text-h4 font-normal text-black line-clamp-3 group-hover:text-primary-700 transition-colors">
                       {svc.shortDesc}
                     </h3>
                   </div>
@@ -151,23 +151,23 @@ export default function HomePage() {
 
         {/* 8. Featured Stories + Insights */}
         <section data-header-theme="light" data-nav-theme="light" className="bg-[#F5F5F5] text-black border-t border-black/10">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-[72px] lg:py-[136px] space-y-24">
+          <div className="site-container section-pad space-y-24">
             <div className="space-y-12">
-              <div data-anim="heading" className="space-y-3">
+              <div data-anim="heading" className="space-y-4">
                 <h2 className="font-display text-[clamp(38px,5vw,76px)] font-extralight leading-[1.1] tracking-[-0.02em] text-black">
                   Featured Stories
                 </h2>
-                <p className="text-[16px] sm:text-body-lg font-normal text-[#6B6B6B] leading-[1.6]">
+                <p className="text-[16px] sm:text-body-lg font-normal text-[#6B6B6B] max-w-[65ch] leading-[1.6]">
                   Real experiences from sons, daughters, and Care Partners caring for aging parents across India.
                 </p>
               </div>
 
-              <div data-anim="card-grid" className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div data-anim="card-grid" className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
                 {testimonials.map((t) => (
                   <article
                     key={t.id}
                     data-anim="card"
-                    className="flex flex-col justify-between border border-black/10 bg-white p-8 rounded-none space-y-6"
+                    className="flex h-full flex-col justify-between border border-black/10 bg-white p-8 rounded-none space-y-6"
                   >
                     <div className="space-y-4">
                       <span className="inline-block text-caption uppercase tracking-widest text-primary-700 font-medium">
@@ -204,10 +204,10 @@ export default function HomePage() {
                 </h2>
               </div>
 
-              <div data-anim="card-grid" className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div data-anim="card-grid" className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
                 {blogPosts.map((post) => (
-                  <Link key={post.id} href={`/blog/${post.slug}`} data-anim="card" className="group block space-y-4">
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-200 rounded-none">
+                  <Link key={post.id} href={`/blog/${post.slug}`} data-anim="card" className="group flex h-full flex-col space-y-4">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-200 rounded-none shrink-0">
                       <Image
                         src={post.coverImageUrl}
                         alt={post.title}
@@ -216,13 +216,13 @@ export default function HomePage() {
                         className="object-cover rounded-none transition-transform duration-[600ms] ease-out group-hover:scale-105"
                       />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 flex-1">
                       <div className="flex items-center gap-3 text-caption text-[#6B6B6B]">
                         <span className="text-primary-700 font-medium">{post.category}</span>
                         <span>· {post.readTimeMin} mins read</span>
                         <span>{post.publishedAt}</span>
                       </div>
-                      <h3 className="font-display text-h4 font-normal text-black group-hover:text-primary-700 transition-colors">
+                      <h3 className="font-display text-h4 font-normal text-black line-clamp-3 group-hover:text-primary-700 transition-colors">
                         {post.title}
                       </h3>
                     </div>
@@ -245,7 +245,7 @@ export default function HomePage() {
 
         {/* 9. "Get started in less than a minute" Band */}
         <section data-header-theme="dark" data-nav-theme="dark" className="bg-black text-white border-t border-white/10">
-          <div className="mx-auto max-w-[1480px] px-6 lg:px-20 py-[72px] lg:py-[140px] flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div className="site-container section-pad flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div data-anim="heading" className="space-y-3 max-w-2xl">
               <h2 className="font-display text-[clamp(38px,5.5vw,84px)] font-extralight leading-[1.08] tracking-[-0.02em] text-white">
                 Get started in less than a minute
