@@ -92,10 +92,10 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
       const subtextBox = await mustBox(subtext, 'hero subtext');
       const ctaRowBox = await mustBox(ctaRow, 'hero ctaRow');
       const progressBox = await mustBox(page.getByRole('tablist', { name: 'Hero slides' }), 'progress lines');
-      const assistantBox = await mustBox(
-        page.getByRole('button', { name: 'Open Sanidhyam Assistant' }),
-        'assistant button',
-      );
+      const floatingBtnCount = await page
+        .locator('button[aria-label*="Call Back" i], button[aria-label*="Sanidhyam Assistant" i]')
+        .count();
+      expect(floatingBtnCount, `floating bottom-right button must be removed at ${vp.name}`).toBe(0);
 
       // 1. All hero foreground elements fully inside viewport
       for (const [label, box] of [
@@ -109,20 +109,13 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
         expect(box.x, `${label} left inside viewport at ${vp.name}`).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width, `${label} right inside viewport at ${vp.name}`).toBeLessThanOrEqual(vp.width);
 
-        // 2. Zero collision with header, progress lines, or floating assistant button
+        // 2. Zero collision with header or progress lines
         expect(
           box.y,
           `${label} (y=${box.y}) must clear header bottom (${headerBox.y + headerBox.height}) at ${vp.name}`,
         ).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 0.5);
         expect(intersects(box, progressBox), `${label} must not intersect progress lines at ${vp.name}`).toBe(false);
-        expect(intersects(box, assistantBox), `${label} must not intersect assistant button at ${vp.name}`).toBe(false);
       }
-
-      // 3. Progress lines and floating assistant button must never intersect each other
-      expect(
-        intersects(progressBox, assistantBox),
-        `progress lines must not intersect assistant button at ${vp.name}`,
-      ).toBe(false);
 
       // 4. Shared left X within 1px across logo, eyebrow, heading, subtext, CTAs
       expect(Math.abs(logoBox.x - eyebrowBox.x)).toBeLessThanOrEqual(1);
@@ -154,8 +147,10 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
     await page.waitForTimeout(900);
 
     const tabs = page.getByRole('tablist', { name: 'Hero slides' }).getByRole('tab');
+    const slideCount = await tabs.count();
+    expect(slideCount).toBe(4);
     const positions: number[] = [];
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < slideCount; i += 1) {
       await tabs.nth(i).click();
       await page.waitForTimeout(850);
       const ctaBox = await mustBox(page.locator('main section').first().locator('[data-hero-line]').nth(3), `cta slide ${i}`);

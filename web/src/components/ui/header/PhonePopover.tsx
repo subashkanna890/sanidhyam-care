@@ -112,7 +112,6 @@ export function PhonePopover({ open, onClose }: PhonePopoverProps) {
         )}
       >
         <CallBackPanelContent
-          variant="header"
           isOpen={open}
           onClose={onClose}
           firstInputRef={firstInputRef}

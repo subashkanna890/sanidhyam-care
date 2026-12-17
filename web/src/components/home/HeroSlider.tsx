@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { ArrowRight } from 'lucide-react';
@@ -12,7 +11,6 @@ export interface HeroSlideItem {
   headline: string;
   subtext: string;
   posterUrl: string;
-  posterAlt?: string;
   videoUrl: string;
   videoWebmUrl?: string;
   hasVideo: boolean;
@@ -36,11 +34,11 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
 
   useEffect(() => {
     if (reducedMotion || slides.length <= 1) return;
-    const timer = setInterval(() => {
+    const timer = window.setTimeout(() => {
       setActive((prev) => (prev + 1) % slides.length);
     }, 8000);
-    return () => clearInterval(timer);
-  }, [reducedMotion, slides.length]);
+    return () => window.clearTimeout(timer);
+  }, [active, reducedMotion, slides.length]);
 
   useEffect(() => {
     let cleanupRetry: (() => void) | null = null;
@@ -157,55 +155,49 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
                 ref={(el) => {
                   mediaLayerRefs.current[idx] = el;
                 }}
-                className="relative h-full w-full will-change-transform"
+                className="relative h-full w-full will-change-transform bg-neutral-950"
               >
-                <Image
-                  src={slide.posterUrl}
-                  alt={slide.posterAlt ?? slide.headline}
-                  fill
-                  priority={idx === 0}
-                  quality={85}
-                  sizes="100vw"
-                  className="object-cover"
-                />
-                {slide.hasVideo && !reducedMotion && (
-                  <video
-                    ref={(el) => {
-                      videoRefs.current[idx] = el;
-                    }}
-                    muted
-                    autoPlay={idx === 0}
-                    loop
-                    playsInline
-                    preload={idx === 0 ? 'auto' : 'none'}
-                    poster={slide.posterUrl}
-                    aria-hidden="true"
-                    className="absolute inset-0 h-full w-full object-cover"
-                  >
-                    {slide.videoWebmUrl && <source src={slide.videoWebmUrl} type="video/webm" />}
-                    <source src={slide.videoUrl} type="video/mp4" />
-                  </video>
-                )}
+                <video
+                  ref={(el) => {
+                    videoRefs.current[idx] = el;
+                  }}
+                  muted
+                  autoPlay={!reducedMotion && idx === 0}
+                  loop
+                  playsInline
+                  preload={idx === 0 ? 'auto' : 'metadata'}
+                  poster={slide.posterUrl}
+                  onEnded={() => {
+                    if (!reducedMotion && isVisible && slides.length > 1) {
+                      setActive((prev) => (prev + 1) % slides.length);
+                    }
+                  }}
+                  aria-hidden="true"
+                  className="absolute inset-0 h-full w-full object-cover"
+                >
+                  {slide.videoWebmUrl && <source src={slide.videoWebmUrl} type="video/webm" />}
+                  <source src={slide.videoUrl} type="video/mp4" />
+                </video>
               </div>
             </div>
           );
         })}
 
-        {/* Soft top gradient for transparent navbar readability (160px tall, no hard edge) */}
+        {/* Light top gradient for transparent navbar readability (no heavy tint or blur) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[160px]"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[120px]"
           style={{
-            background: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, transparent 100%)',
+            background: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0%, transparent 100%)',
           }}
         />
 
-        {/* Soft left-to-right gradient behind hero copy for WCAG AA contrast on bright video frames */}
+        {/* Light left-to-right gradient behind hero copy for text legibility */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-10"
           style={{
-            background: 'linear-gradient(to right, rgba(0, 0, 0, 0.55) 0%, transparent 65%)',
+            background: 'linear-gradient(to right, rgba(0, 0, 0, 0.34) 0%, transparent 56%)',
           }}
         />
       </div>
@@ -286,8 +278,8 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
         </div>
       </div>
 
-      {/* Progress lines anchored on the right gutter line, always clear of CTAs and floating assistant */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-[72px] min-[1440px]:bottom-[56px] z-30">
+      {/* Progress lines anchored on the right gutter line */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[56px] z-30">
         <div className="site-container flex justify-end">
           <div
             className="pointer-events-auto flex items-center gap-3"

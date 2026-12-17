@@ -10,7 +10,6 @@ export interface CallBackPanelContentProps {
   onClose: () => void;
   firstInputRef?: React.RefObject<HTMLInputElement | null>;
   closeBtnRef?: React.RefObject<HTMLButtonElement | null>;
-  variant?: 'floating' | 'header';
   isOpen?: boolean;
 }
 
@@ -26,7 +25,6 @@ export function CallBackPanelContent({
   onClose,
   firstInputRef,
   closeBtnRef,
-  variant = 'floating',
   isOpen = true,
 }: CallBackPanelContentProps) {
   const { companyProfile } = usePublicContent();
@@ -120,25 +118,23 @@ export function CallBackPanelContent({
         )}
       </div>
 
-      {variant === 'header' && (
-        <div className="border-b border-neutral-200 bg-white px-4 py-2 flex items-center justify-between gap-2">
-          <span className="text-caption font-medium text-neutral-600">Coordinator Desk</span>
-          {hasValidPhone ? (
-            <a
-              href={`tel:${companyProfile.phone.replace(/\s+/g, '')}`}
-              className="inline-flex items-center gap-1.5 text-caption font-semibold text-primary-700 hover:underline"
-            >
-              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{companyProfile.phone}</span>
-            </a>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-caption font-semibold text-primary-700">
-              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{companyProfile.phone}</span>
-            </span>
-          )}
-        </div>
-      )}
+      <div className="border-b border-neutral-200 bg-white px-4 py-2 flex items-center justify-between gap-2">
+        <span className="text-caption font-medium text-neutral-600">Coordinator Desk</span>
+        {hasValidPhone ? (
+          <a
+            href={`tel:${companyProfile.phone.replace(/\s+/g, '')}`}
+            className="inline-flex items-center gap-1.5 text-caption font-semibold text-primary-700 hover:underline"
+          >
+            <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{companyProfile.phone}</span>
+          </a>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-caption font-semibold text-primary-700">
+            <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{companyProfile.phone}</span>
+          </span>
+        )}
+      </div>
 
       {/* Main Content Body */}
       <div className="p-4 space-y-3 bg-neutral-50">

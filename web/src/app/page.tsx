@@ -11,7 +11,6 @@ import { PinnedPillarsSection } from '@/components/home/PinnedPillarsSection';
 import { StatCounterRow } from '@/components/home/StatCounterRow';
 import { GradientOrbSection } from '@/components/home/GradientOrbSection';
 import { HowItWorksSection } from '@/components/home/HowItWorksSection';
-import { SanidhyamAssistant } from '@/components/home/SanidhyamAssistant';
 import { HomeScrollAnimations } from '@/components/home/HomeScrollAnimations';
 
 const rawSlides = [
@@ -22,7 +21,6 @@ const rawSlides = [
     subtext:
       'Same Sanidhyam Companion visiting twice a week—sharing tea, stories, hobbies, and warm reminders while you live abroad.',
     posterUrl: '/images/hero-1.webp',
-    posterAlt: 'Smiling South Indian grandfather wearing spectacles alongside a warm younger family companion outdoors',
     videoFile: 'hero-1.mp4',
     webmFile: 'hero-1.webm',
   },
@@ -33,7 +31,6 @@ const rawSlides = [
     subtext:
       'Add scheduled doctor reviews, nurse BP/sugar visits, nutrition guidance, or yoga & physiotherapy sessions as needed.',
     posterUrl: '/images/hero-2.webp',
-    posterAlt: 'Clinician measuring the blood pressure of a senior Indian woman wearing a glass bangle',
     videoFile: 'hero-2.mp4',
     webmFile: 'hero-2.webm',
   },
@@ -44,7 +41,6 @@ const rawSlides = [
     subtext:
       '15-family pilot launching in Thiruvananthapuram with police-verified nursing students trained and signed off before every home visit.',
     posterUrl: '/images/hero-3.webp',
-    posterAlt: 'South Indian nurse gently attending an elderly man in a white mundu while a family member sits nearby',
     videoFile: 'hero-3.mp4',
     webmFile: 'hero-3.webm',
   },
@@ -55,7 +51,6 @@ const rawSlides = [
     subtext:
       'GPS check-in/out on every visit, nurse-written weekly family updates with elder consent, and zero touching of cash, OTPs, or medicines.',
     posterUrl: '/images/hero-4.webp',
-    posterAlt: 'Sunlit white and terracotta tiled Kerala home framed by tall coconut palms and a green lawn',
     videoFile: 'hero-4.mp4',
     webmFile: 'hero-4.webm',
   },
@@ -72,7 +67,6 @@ export default function HomePage() {
       headline: slide.headline,
       subtext: slide.subtext,
       posterUrl: slide.posterUrl,
-      posterAlt: slide.posterAlt,
       videoUrl: `/videos/${slide.videoFile}`,
       videoWebmUrl: hasWebm ? `/videos/${slide.webmFile}` : undefined,
       hasVideo: hasMp4 || hasWebm,
@@ -268,9 +262,6 @@ export default function HomePage() {
 
       {/* 10. Black 4-Column Footer */}
       <Footer />
-
-      {/* 11. Floating Round Assistant Button */}
-      <SanidhyamAssistant />
     </div>
   );
 }
