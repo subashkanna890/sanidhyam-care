@@ -40,12 +40,13 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
             </p>
           </div>
 
-          <div className="relative aspect-[16/9] w-full overflow-hidden border border-neutral-200">
+          <div className="relative aspect-[4/3] w-full overflow-hidden border border-neutral-200 bg-neutral-100">
             <Image
               src={post.coverImageUrl}
-              alt={post.title}
+              alt={post.imageAlt ?? post.title}
               fill
               priority
+              quality={85}
               sizes="(max-width: 1024px) 100vw, 896px"
               className="object-cover"
             />

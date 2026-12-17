@@ -12,7 +12,9 @@ export interface HeroSlideItem {
   headline: string;
   subtext: string;
   posterUrl: string;
+  posterAlt?: string;
   videoUrl: string;
+  videoWebmUrl?: string;
   hasVideo: boolean;
 }
 
@@ -159,9 +161,10 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
               >
                 <Image
                   src={slide.posterUrl}
-                  alt={slide.headline}
+                  alt={slide.posterAlt ?? slide.headline}
                   fill
                   priority={idx === 0}
+                  quality={85}
                   sizes="100vw"
                   className="object-cover"
                 />
@@ -170,7 +173,6 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
                     ref={(el) => {
                       videoRefs.current[idx] = el;
                     }}
-                    src={slide.videoUrl}
                     muted
                     autoPlay={idx === 0}
                     loop
@@ -179,7 +181,10 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
                     poster={slide.posterUrl}
                     aria-hidden="true"
                     className="absolute inset-0 h-full w-full object-cover"
-                  />
+                  >
+                    {slide.videoWebmUrl && <source src={slide.videoWebmUrl} type="video/webm" />}
+                    <source src={slide.videoUrl} type="video/mp4" />
+                  </video>
                 )}
               </div>
             </div>

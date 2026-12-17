@@ -18,6 +18,7 @@ export interface ServiceCategory {
   shortDesc: string;
   fullDesc: string;
   imageUrl: string;
+  imageAlt?: string;
   startingMonthlyInr: number;
   startingHourlyInr: number;
   includedDuties: string[];
@@ -158,7 +159,7 @@ export interface Testimonial {
   personName: string;
   roleLabel: string;
   city: string;
-  avatarUrl: string;
+  avatarUrl?: string;
   category: 'Family Story' | 'Companion Story';
 }
 
@@ -170,6 +171,7 @@ export interface BlogPost {
   excerpt: string;
   content: string[];
   coverImageUrl: string;
+  imageAlt?: string;
   authorName: string;
   authorRole: string;
   publishedAt: string;

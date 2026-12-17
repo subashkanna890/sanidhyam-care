@@ -23,7 +23,8 @@ const avatarSizes = {
 
 export function Avatar({ src, name, size = 'md', online }: AvatarProps) {
   const initials = name
-    .split(' ')
+    .split(/\s+/)
+    .filter((p) => /^[A-Za-z0-9]/.test(p))
     .map((p) => p[0])
     .join('')
     .slice(0, 2)

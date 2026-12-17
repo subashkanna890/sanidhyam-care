@@ -690,6 +690,9 @@ export function Footer() {
             <Link href="/terms" className="hover:text-white transition-colors">
               Terms
             </Link>
+            <Link href="/credits" className="hover:text-white transition-colors">
+              Photo credits
+            </Link>
           </div>
 
           <div className="flex items-center gap-2">

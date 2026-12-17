@@ -205,11 +205,12 @@ export function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
 export function BlogCard({ post, onRead, href }: { post: BlogPost; onRead?: (slug: string) => void; href?: string }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-none border border-border bg-surface transition-all hover:-translate-y-1 hover:border-neutral-950">
-      <div className="relative aspect-[4/3] overflow-hidden bg-surface-elevated">
+      <div className="relative aspect-[4/3] overflow-hidden border-b border-border bg-neutral-100">
         <Image
           src={post.coverImageUrl}
-          alt={post.title}
+          alt={post.imageAlt ?? post.title}
           fill
+          quality={85}
           sizes="(max-width: 768px) 100vw, 33vw"
           className="object-cover transition-transform duration-slow group-hover:scale-105"
         />

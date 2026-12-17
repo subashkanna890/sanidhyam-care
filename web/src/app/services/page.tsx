@@ -29,11 +29,12 @@ export default function ServicesPage() {
                 key={svc.id}
                 className="group flex h-full flex-col overflow-hidden rounded-none border border-neutral-200 bg-white transition-all hover:border-neutral-950"
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-neutral-100 shrink-0">
+                <div className="relative aspect-[4/3] overflow-hidden border-b border-neutral-200 bg-neutral-100 shrink-0">
                   <Image
                     src={svc.imageUrl}
-                    alt={svc.title}
+                    alt={svc.imageAlt ?? svc.title}
                     fill
+                    quality={85}
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     className="object-cover transition-transform duration-slow group-hover:scale-105"
                   />

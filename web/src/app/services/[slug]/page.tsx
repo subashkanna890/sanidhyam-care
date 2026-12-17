@@ -67,9 +67,10 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               <div className="relative aspect-[4/3] w-full overflow-hidden border border-white/15">
                 <Image
                   src={service.imageUrl}
-                  alt={service.title}
+                  alt={service.imageAlt ?? service.title}
                   fill
                   priority
+                  quality={85}
                   sizes="(max-width: 1024px) 100vw, 42vw"
                   className="object-cover"
                 />
@@ -121,11 +122,12 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
               {related.map((item) => (
                 <Link key={item.id} href={`/services/${item.slug}`} className="group flex h-full flex-col space-y-3">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100 shrink-0">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border border-neutral-200 bg-neutral-100 shrink-0">
                     <Image
                       src={item.imageUrl}
-                      alt={item.title}
+                      alt={item.imageAlt ?? item.title}
                       fill
+                      quality={85}
                       sizes="(max-width: 768px) 100vw, 33vw"
                       className="object-cover transition-transform duration-slow group-hover:scale-105"
                     />

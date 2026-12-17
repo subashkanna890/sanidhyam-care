@@ -30,7 +30,8 @@ export const serviceCategories: ServiceCategory[] = [
     shortDesc: 'Two scheduled 75-minute visits every week from the same trained, police-verified companion.',
     fullDesc:
       'The heart of Sanidhyam: ₹750 a visit, twice a week at fixed days and times (₹6,500/month). Includes tea and conversation, shared hobbies, hydration & medicine reminders, a weekly family photo & voice update, monthly Sanidhyam Circle, and a yearly memory book.',
-    imageUrl: '/images/elderly-care-companionship.webp',
+    imageUrl: '/images/companion-visits.webp',
+    imageAlt: 'Smiling senior woman in Kerala wearing a traditional white neriyathu shawl outdoors among green plants',
     startingMonthlyInr: 6500,
     startingHourlyInr: 750,
     includedDuties: [
@@ -48,7 +49,8 @@ export const serviceCategories: ServiceCategory[] = [
     shortDesc: 'Plan 1 companionship plus scheduled doctor, nurse, nutrition, or yoga/physiotherapy home visits.',
     fullDesc:
       'Starts with everything in Plan 1 (₹6,500/month) and adds on-demand specialist home visits: Doctor home visit (₹1,000–₹1,500), Nurse visit (₹600–₹800), Nutrition consultation (₹500), and Yoga or Physiotherapy (₹600–₹800). Rates finalised with local practitioners prior to launch.',
-    imageUrl: '/images/physiotherapy-assistance.webp',
+    imageUrl: '/images/customisable-care.webp',
+    imageAlt: 'Clinician measuring an older patient’s blood pressure using a stethoscope and sphygmomanometer',
     startingMonthlyInr: 9000,
     startingHourlyInr: 600,
     includedDuties: [
@@ -66,7 +68,8 @@ export const serviceCategories: ServiceCategory[] = [
     shortDesc: 'Day shift (from ₹28,000/mo) and 24-hour live-in (from ₹38,000/mo) supervised care.',
     fullDesc:
       'For parents needing daily hands-on personal care and prescribed medicine administration supervised by our Supervising Nurse, with guaranteed backup cover when a caregiver takes leave.',
-    imageUrl: '/images/home-nursing-support.webp',
+    imageUrl: '/images/home-nurse-assistance.webp',
+    imageAlt: 'Close-up of a clinical blood pressure cuff check and written care sheet during an Indian check-up',
     startingMonthlyInr: 28000,
     startingHourlyInr: 1200,
     includedDuties: [
@@ -84,7 +87,8 @@ export const serviceCategories: ServiceCategory[] = [
     shortDesc: 'A Sanidhyam Companion or nurse stays with your parent at the hospital while updating you by phone.',
     fullDesc:
       'At ₹1,200/day, a trusted Sanidhyam Companion or nurse accompanies your parent to the hospital, stays by their side, and keeps family abroad updated by phone throughout admission.',
-    imageUrl: '/images/mobility-fall-prevention.webp',
+    imageUrl: '/images/emergency-hospital-escort.webp',
+    imageAlt: 'Ananthapuri Hospitals entrance in Thiruvananthapuram with Malayalam and English Accident and Emergency Care sign',
     startingMonthlyInr: 1200,
     startingHourlyInr: 1200,
     includedDuties: [
@@ -101,7 +105,8 @@ export const serviceCategories: ServiceCategory[] = [
     shortDesc: 'Accompanied check-ups, lab tests, and planned clinic visits for up to 3 hours (₹600).',
     fullDesc:
       'Scheduled clinic, lab, and planned follow-up escorts (₹600 up to 3 hours) arranged in advance with the family so parents never travel to appointments alone.',
-    imageUrl: '/images/medication-reminders.webp',
+    imageUrl: '/images/doctor-appointment-escort.webp',
+    imageAlt: 'Seated outpatient receiving a blood pressure check alongside consultation notes at a clinic desk',
     startingMonthlyInr: 600,
     startingHourlyInr: 600,
     includedDuties: [
@@ -118,7 +123,8 @@ export const serviceCategories: ServiceCategory[] = [
     shortDesc: 'Special Onam, Vishu, Christmas, Eid, or birthday visit (₹750) with video call to family abroad.',
     fullDesc:
       'Make milestones less lonely for ₹750 per special visit: festive tea or payasam, warm celebration company, and a coordinated video call with children and grandchildren abroad.',
-    imageUrl: '/images/meal-preparation-feeding.webp',
+    imageUrl: '/images/festival-birthday-visit.webp',
+    imageAlt: 'Traditional circular Kerala Onam pookalam arranged with fresh yellow, magenta, and white flower petals',
     startingMonthlyInr: 750,
     startingHourlyInr: 750,
     includedDuties: [
@@ -135,7 +141,8 @@ export const serviceCategories: ServiceCategory[] = [
     shortDesc: 'Included free monthly neighborhood meet-up for 4 to 6 seniors over tea and conversation.',
     fullDesc:
       'Included at zero extra charge on all plans: a small monthly neighborhood gathering in Thiruvananthapuram where four to six local seniors share tea, songs, and peer friendship.',
-    imageUrl: '/images/hero-tea-companionship.webp',
+    imageUrl: '/images/sanidhyam-circle.webp',
+    imageAlt: 'Sunny traditional Kerala tiled-roof courtyard home with small groups conversing beneath coconut palms',
     startingMonthlyInr: 0,
     startingHourlyInr: 0,
     includedDuties: [
@@ -152,7 +159,8 @@ export const serviceCategories: ServiceCategory[] = [
     shortDesc: 'Included free printed recipe book and life-story anthology of what your parent chooses to share.',
     fullDesc:
       'Included free each year: stories, family memories, and traditional recipes collected gently during companion visits—compiled only from what your parent chooses to share, exportable as PDF and printable as a keepsake.',
-    imageUrl: '/images/personal-care-hygiene.webp',
+    imageUrl: '/images/yearly-memory-book.webp',
+    imageAlt: 'Traditional Kerala banana-leaf sadya meal with rice, vegetable dishes, pickle, and crisp pappadam in Kozhikode',
     startingMonthlyInr: 0,
     startingHourlyInr: 0,
     includedDuties: [
@@ -169,7 +177,8 @@ export const serviceCategories: ServiceCategory[] = [
     shortDesc: 'Planned Year-1 transition pack: two weeks of daily companion visits plus a nurse check (~₹10,000).',
     fullDesc:
       'Designed for post-discharge settling back at home (~₹10,000): two weeks of daily Sanidhyam Companion visits paired with a Supervising Nurse home check to establish safe routines.',
-    imageUrl: '/images/night-attendant-care.webp',
+    imageUrl: '/images/hospital-to-home-pack.webp',
+    imageAlt: 'Calm whitewashed Kerala verandah house surrounded by lush coconut trees beside peaceful water',
     startingMonthlyInr: 10000,
     startingHourlyInr: 700,
     includedDuties: [
@@ -198,7 +207,6 @@ export const testimonials: Testimonial[] = [
     personName: 'Continuity of Care Promise',
     roleLabel: 'Same Companion + Backup Rule',
     city: 'Thiruvananthapuram Pilot',
-    avatarUrl: '/images/story-family-1.webp',
     category: 'Family Story',
   },
   {
@@ -208,7 +216,6 @@ export const testimonials: Testimonial[] = [
     personName: 'Money & Medicine Boundary',
     roleLabel: 'Strict Safety Rule',
     city: 'Thiruvananthapuram Pilot',
-    avatarUrl: '/images/story-partner-1.webp',
     category: 'Companion Story',
   },
   {
@@ -218,7 +225,6 @@ export const testimonials: Testimonial[] = [
     personName: 'Weekly Nurse Update',
     roleLabel: 'Transparent Reporting',
     city: 'Thiruvananthapuram Pilot',
-    avatarUrl: '/images/story-family-2.webp',
     category: 'Family Story',
   },
 ];
@@ -235,7 +241,8 @@ export const blogPosts: BlogPost[] = [
       'Most preventable home injuries among older parents happen between the bedroom and bathroom after dusk.',
       'During Step 3 of joining Sanidhyam, our Operations Manager conducts a full Home Safety Check covering non-slip mats, night lighting, gas cylinder safety, and trip hazards before visits begin.',
     ],
-    coverImageUrl: '/images/blog-fall-prevention.webp',
+    coverImageUrl: '/images/blog-home-safety-kerala.webp',
+    imageAlt: 'Traditional Kerala tiled-roof wooden pavilion with open courtyard steps surrounded by coconut palms',
     authorName: 'Sanidhyam Nursing Team',
     authorRole: 'Thiruvananthapuram Pilot Desk',
     publishedAt: '2026-12-04',
@@ -252,7 +259,8 @@ export const blogPosts: BlogPost[] = [
       'When children work in Dubai, London, or Canada, parents routinely say everything is fine even when skipping meals or feeling isolated.',
       'A Sanidhyam Companion arrives like a caring grandchild—sharing tea, cooking familiar recipes, reminding gently on hydration and medicines, and helping set up warm video calls.',
     ],
-    coverImageUrl: '/images/hero-tea-companionship.webp',
+    coverImageUrl: '/images/blog-companionship-tea.webp',
+    imageAlt: 'Smiling older South Indian man wearing a white shirt standing indoors beside a bright window',
     authorName: 'Sanidhyam Operations',
     authorRole: 'Thiruvananthapuram Pilot Desk',
     publishedAt: '2026-12-08',
@@ -269,7 +277,8 @@ export const blogPosts: BlogPost[] = [
       'Trust is the foundation of in-home elder care. Every Sanidhyam Companion signs our Code of Conduct agreeing never to handle bank cards, UPI, OTPs, PINs, cash, or medication dosing.',
       'Only qualified nurses under Plan 3 administer medicines as prescribed, while companions focus on safe warmth, observation, and weekly nurse-supervised reporting.',
     ],
-    coverImageUrl: '/images/blog-post-stroke-care.webp',
+    coverImageUrl: '/images/blog-boundaries-trust.webp',
+    imageAlt: 'Smiling older South Indian woman wearing a soft green saree and orange blouse outdoors',
     authorName: 'Sanidhyam Supervising Nurse',
     authorRole: 'Clinical Oversight',
     publishedAt: '2026-12-12',

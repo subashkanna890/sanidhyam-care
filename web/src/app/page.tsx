@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { blogPosts, serviceCategories, testimonials } from '@sanidhyam/shared';
-import { Footer, Navbar } from '@/components/ui';
+import { Avatar, Footer, Navbar } from '@/components/ui';
 import { HeroSlider, type HeroSlideItem } from '@/components/home/HeroSlider';
 import { ScrollRevealStatement } from '@/components/home/ScrollRevealStatement';
 import { PinnedPillarsSection } from '@/components/home/PinnedPillarsSection';
@@ -22,7 +22,9 @@ const rawSlides = [
     subtext:
       'Same Sanidhyam Companion visiting twice a week—sharing tea, stories, hobbies, and warm reminders while you live abroad.',
     posterUrl: '/images/hero-1.webp',
+    posterAlt: 'Smiling South Indian grandfather wearing spectacles alongside a warm younger family companion outdoors',
     videoFile: 'hero-1.mp4',
+    webmFile: 'hero-1.webm',
   },
   {
     id: 'customisable-care',
@@ -31,7 +33,9 @@ const rawSlides = [
     subtext:
       'Add scheduled doctor reviews, nurse BP/sugar visits, nutrition guidance, or yoga & physiotherapy sessions as needed.',
     posterUrl: '/images/hero-2.webp',
+    posterAlt: 'Clinician measuring the blood pressure of a senior Indian woman wearing a glass bangle',
     videoFile: 'hero-2.mp4',
+    webmFile: 'hero-2.webm',
   },
   {
     id: 'tea-companionship',
@@ -40,7 +44,9 @@ const rawSlides = [
     subtext:
       '15-family pilot launching in Thiruvananthapuram with police-verified nursing students trained and signed off before every home visit.',
     posterUrl: '/images/hero-3.webp',
+    posterAlt: 'South Indian nurse gently attending an elderly man in a white mundu while a family member sits nearby',
     videoFile: 'hero-3.mp4',
+    webmFile: 'hero-3.webm',
   },
   {
     id: 'weekly-nurse-report',
@@ -49,21 +55,29 @@ const rawSlides = [
     subtext:
       'GPS check-in/out on every visit, nurse-written weekly family updates with elder consent, and zero touching of cash, OTPs, or medicines.',
     posterUrl: '/images/hero-4.webp',
+    posterAlt: 'Sunlit white and terracotta tiled Kerala home framed by tall coconut palms and a green lawn',
     videoFile: 'hero-4.mp4',
+    webmFile: 'hero-4.webm',
   },
 ];
 
 export default function HomePage() {
   const videosDir = path.join(process.cwd(), 'public', 'videos');
-  const heroSlides: HeroSlideItem[] = rawSlides.map((slide) => ({
-    id: slide.id,
-    eyebrow: slide.eyebrow,
-    headline: slide.headline,
-    subtext: slide.subtext,
-    posterUrl: slide.posterUrl,
-    videoUrl: `/videos/${slide.videoFile}`,
-    hasVideo: fs.existsSync(path.join(videosDir, slide.videoFile)),
-  }));
+  const heroSlides: HeroSlideItem[] = rawSlides.map((slide) => {
+    const hasMp4 = fs.existsSync(path.join(videosDir, slide.videoFile));
+    const hasWebm = fs.existsSync(path.join(videosDir, slide.webmFile));
+    return {
+      id: slide.id,
+      eyebrow: slide.eyebrow,
+      headline: slide.headline,
+      subtext: slide.subtext,
+      posterUrl: slide.posterUrl,
+      posterAlt: slide.posterAlt,
+      videoUrl: `/videos/${slide.videoFile}`,
+      videoWebmUrl: hasWebm ? `/videos/${slide.webmFile}` : undefined,
+      hasVideo: hasMp4 || hasWebm,
+    };
+  });
 
   const featuredServices = serviceCategories.slice(0, 6);
 
@@ -98,11 +112,12 @@ export default function HomePage() {
             <div data-anim="first-row" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 items-stretch">
               {featuredServices.map((svc) => (
                 <Link key={svc.id} href={`/services/${svc.slug}`} data-anim="clip-card" className="group flex h-full flex-col space-y-4">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-200 rounded-none shrink-0">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border border-neutral-200 bg-neutral-100 rounded-none shrink-0">
                     <Image
                       src={svc.imageUrl}
-                      alt={svc.title}
+                      alt={svc.imageAlt ?? svc.title}
                       fill
+                      quality={85}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       className="object-cover rounded-none transition-transform duration-[600ms] ease-out group-hover:scale-105"
                     />
@@ -169,13 +184,7 @@ export default function HomePage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-4 border-t border-black/10 pt-5">
-                      <Image
-                        src={t.avatarUrl}
-                        alt={t.personName}
-                        width={48}
-                        height={48}
-                        className="h-12 w-12 object-cover rounded-none shrink-0"
-                      />
+                      <Avatar src={t.avatarUrl} name={t.personName} size="md" />
                       <div>
                         <p className="text-body font-medium text-black">{t.personName}</p>
                         <p className="text-caption text-[#6B6B6B]">
@@ -198,11 +207,12 @@ export default function HomePage() {
               <div data-anim="card-grid" className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
                 {blogPosts.map((post) => (
                   <Link key={post.id} href={`/blog/${post.slug}`} data-anim="card" className="group flex h-full flex-col space-y-4">
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-200 rounded-none shrink-0">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden border border-neutral-200 bg-neutral-100 rounded-none shrink-0">
                       <Image
                         src={post.coverImageUrl}
-                        alt={post.title}
+                        alt={post.imageAlt ?? post.title}
                         fill
+                        quality={85}
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover rounded-none transition-transform duration-[600ms] ease-out group-hover:scale-105"
                       />
