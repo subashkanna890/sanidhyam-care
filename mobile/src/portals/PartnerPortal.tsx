@@ -63,6 +63,12 @@ export function PartnerPortal({
   const [spo2, setSpo2] = useState('98');
   const [notes, setNotes] = useState('');
   const [oneThingSaid, setOneThingSaid] = useState('');
+  const [medAction, setMedAction] = useState<'REMINDED' | 'OBSERVED'>('REMINDED');
+  const [shiftChecklist, setShiftChecklist] = useState<{ id: string; title: string; status: string; carryOverCount: number }[]>([]);
+  const [medSchedules, setMedSchedules] = useState<{ id: string; name: string; dosage: string }[]>([]);
+  const [conductSigned, setConductSigned] = useState(true);
+  const [conductSignName, setConductSignName] = useState(user.fullName);
+  const [concernSub, setConcernSub] = useState('');
 
   const loadOfflineCount = useCallback(async () => {
     const raw = await AsyncStorage.getItem(OFFLINE_LOG_QUEUE_KEY);
@@ -73,14 +79,25 @@ export function PartnerPortal({
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [d, off] = await Promise.all([
+      const [d, off, avail] = await Promise.all([
         mobileApiFetch<PartnerDashboard>('/partner/dashboard'),
         mobileApiFetch<OfferRow[]>('/partner/offers'),
+        mobileApiFetch<{ profile: { codeOfConductAcceptedAt?: string | null } | null }>('/partner/availability').catch(() => ({ profile: null })),
       ]);
       setDash(d);
       setOffers(off);
+      setConductSigned(Boolean(avail.profile?.codeOfConductAcceptedAt));
       if (d.activeAssignments.length > 0 && !selectedReqId) {
         setSelectedReqId(d.activeAssignments[0].careRequest.id);
+      }
+      const firstShift = d.todayShifts[0];
+      if (firstShift) {
+        const [cl, detail] = await Promise.all([
+          mobileApiFetch<{ id: string; title: string; status: string; carryOverCount: number }[]>(`/partner/shifts/${firstShift.id}/checklist`).catch(() => []),
+          mobileApiFetch<{ careRequest?: { elderProfile?: { medicineSchedules?: { id: string; name: string; dosage: string }[] } | null } } | null>(`/partner/shifts/${firstShift.id}/care-log`).catch(() => null),
+        ]);
+        setShiftChecklist(cl);
+        setMedSchedules(detail?.careRequest?.elderProfile?.medicineSchedules || []);
       }
       await loadOfflineCount();
     } catch (err) {
@@ -158,6 +175,11 @@ export function PartnerPortal({
           hydrationMl: payload.hydrationMl,
           notes: payload.notes,
           oneThingSaid: payload.oneThingSaid,
+          medicines: medSchedules.map((m) => ({
+            scheduleId: m.id,
+            name: m.name,
+            status: medAction,
+          })),
         }),
       });
       setStatusBanner('Daily Care Log & vitals synced to Sanidhyam.');
@@ -279,6 +301,52 @@ export function PartnerPortal({
                   </Text>
                 </View>
               </MobileCard>
+
+              {!conductSigned && (
+                <MobileCard>
+                  <MobileBadge label="Annual Code of Conduct Required" tone="warning" />
+                  <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary, marginTop: 6 }}>
+                    Confirm that you will never handle family cash, OTPs, PINs, or medicines (Plan 1/2 remind/observe only).
+                  </Text>
+                  <TextInput value={conductSignName} onChangeText={setConductSignName} style={[styles.input, { marginTop: 8, marginBottom: 8 }]} />
+                  <MobileButton
+                    label="Sign Companion Code of Conduct"
+                    largeText={largeText}
+                    onPress={async () => {
+                      await mobileApiFetch('/partner/code-of-conduct/sign', {
+                        method: 'POST',
+                        body: JSON.stringify({ signedName: conductSignName.trim() || user.fullName, acceptedAllRules: true }),
+                      });
+                      setConductSigned(true);
+                      setStatusBanner('Code of Conduct signed.');
+                    }}
+                  />
+                </MobileCard>
+              )}
+
+              <MobileCard>
+                <Text style={[styles.heading, { fontSize: theme.typeScale.h3 }]}>Confidential Safety Concern (To Manager)</Text>
+                <TextInput
+                  value={concernSub}
+                  onChangeText={setConcernSub}
+                  placeholder="Describe unsafe environment or boundary issue..."
+                  style={[styles.input, { marginTop: 8, marginBottom: 8 }]}
+                />
+                <MobileButton
+                  label="Send Private Concern"
+                  variant="danger"
+                  largeText={largeText}
+                  onPress={async () => {
+                    if (concernSub.trim().length < 3) return;
+                    await mobileApiFetch('/concerns', {
+                      method: 'POST',
+                      body: JSON.stringify({ category: 'SAFETY', subject: concernSub.trim(), details: 'Reported privately via Mobile App.' }),
+                    });
+                    setConcernSub('');
+                    setStatusBanner('Confidential concern sent directly to Operations Manager.');
+                  }}
+                />
+              </MobileCard>
             </>
           )}
 
@@ -357,6 +425,54 @@ export function PartnerPortal({
                 placeholder="One memorable story or quote..."
                 style={styles.input}
               />
+              {medSchedules.length > 0 && (
+                <View style={{ marginTop: 10 }}>
+                  <Text style={styles.lbl}>Medicine Rule (Companions Never Administer)</Text>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {(['REMINDED', 'OBSERVED'] as const).map((opt) => (
+                      <Pressable
+                        key={opt}
+                        onPress={() => setMedAction(opt)}
+                        style={{
+                          flex: 1,
+                          minHeight: 40,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderWidth: 1,
+                          borderColor: medAction === opt ? '#13463F' : '#D4D4D8',
+                          backgroundColor: medAction === opt ? '#ECFDF5' : '#FFFFFF',
+                        }}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: '600', color: '#13463F' }}>{opt}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              )}
+              {shiftChecklist.length > 0 && (
+                <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#E4E4E7', paddingTop: 8 }}>
+                  <Text style={styles.lbl}>Family Checklist ({shiftChecklist.length})</Text>
+                  {shiftChecklist.map((c) => (
+                    <View key={c.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <Text style={{ fontSize: 13, flex: 1 }}>
+                        {c.title} ({c.status})
+                      </Text>
+                      {c.status !== 'DONE' && (
+                        <MobileButton
+                          label="Tick Done"
+                          variant="secondary"
+                          largeText={largeText}
+                          onPress={async () => {
+                            await mobileApiFetch(`/partner/checklist/${c.id}/complete`, { method: 'POST', body: '{}' });
+                            setStatusBanner(`Completed checklist item: ${c.title}`);
+                            await load();
+                          }}
+                        />
+                      )}
+                    </View>
+                  ))}
+                </View>
+              )}
               <Text style={[styles.lbl, { marginTop: 8 }]}>Daily Notes</Text>
               <TextInput
                 value={notes}

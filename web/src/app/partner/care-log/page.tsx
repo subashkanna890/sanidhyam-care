@@ -13,8 +13,11 @@ interface ShiftForLog {
   careRequest: {
     id: string;
     title: string;
+    planCode?: string | null;
+    serviceTypes?: string[];
     elderProfile?: {
       name: string;
+      consentRecord?: { allowPhoto: boolean; allowVoiceNote: boolean } | null;
       medicineSchedules: { id: string; name: string; dosage: string; timesOfDay: string[] }[];
     } | null;
   };
@@ -29,6 +32,7 @@ interface ShiftForLog {
     notes?: string;
     oneThingSaid?: string | null;
     voiceSummaryUrl?: string | null;
+    photoUrls?: string[];
     isDraft?: boolean;
   } | null;
 }
@@ -68,8 +72,10 @@ function PartnerCareLogContent() {
   const [pulseBpm, setPulseBpm] = useState('76');
   const [spo2Pct, setSpo2Pct] = useState('98');
   const [notes, setNotes] = useState('');
+  const [unusualNotes, setUnusualNotes] = useState('');
   const [oneThingSaid, setOneThingSaid] = useState('');
   const [voiceSummaryUrl, setVoiceSummaryUrl] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [checklist, setChecklist] = useState<ChecklistTask[]>([]);
   const [medStatuses, setMedStatuses] = useState<Record<string, 'REMINDED' | 'OBSERVED' | 'ADMINISTERED_AS_PRESCRIBED' | 'REFUSED'>>({});
 
@@ -103,6 +109,7 @@ function PartnerCareLogContent() {
       setNotes(d.careLog.notes || '');
       setOneThingSaid(d.careLog.oneThingSaid || '');
       setVoiceSummaryUrl(d.careLog.voiceSummaryUrl || '');
+      setPhotoUrl(d.careLog.photoUrls?.[0] || '');
       if (d.careLog.vitals) {
         if (d.careLog.vitals.bpSystolic) setBpSystolic(String(d.careLog.vitals.bpSystolic));
         if (d.careLog.vitals.bpDiastolic) setBpDiastolic(String(d.careLog.vitals.bpDiastolic));
@@ -143,11 +150,21 @@ function PartnerCareLogContent() {
       name: m.name,
       status: medStatuses[m.id] || 'REMINDED',
     })),
-    notes,
+    notes: [notes.trim(), unusualNotes.trim() ? `Anything Unusual: ${unusualNotes.trim()}` : ''].filter(Boolean).join('\n'),
     oneThingSaid: oneThingSaid.trim() || undefined,
-    voiceSummaryUrl: voiceSummaryUrl.trim() || undefined,
+    voiceSummaryUrl: shiftDetail?.careRequest.elderProfile?.consentRecord?.allowVoiceNote ? voiceSummaryUrl.trim() || undefined : undefined,
+    photoUrls: shiftDetail?.careRequest.elderProfile?.consentRecord?.allowPhoto && photoUrl.trim() ? [photoUrl.trim()] : [],
     checklistSnapshot: checklist.filter((c) => c.status === 'DONE').map((c) => ({ id: c.id, title: c.title })),
   });
+
+  const isPlan3NurseShift =
+    shiftDetail?.careRequest.planCode === 'HOME_NURSE_DAY' ||
+    shiftDetail?.careRequest.planCode === 'HOME_NURSE_LIVE_IN' ||
+    (shiftDetail?.careRequest.serviceTypes || []).some(
+      (s) => s.toLowerCase().includes('nurse assistance') || s.toLowerCase().includes('plan 3'),
+    );
+  const allowPhoto = Boolean(shiftDetail?.careRequest.elderProfile?.consentRecord?.allowPhoto);
+  const allowVoice = Boolean(shiftDetail?.careRequest.elderProfile?.consentRecord?.allowVoiceNote);
 
   const completeChecklistTask = async (itemId: string) => {
     await apiFetch(`/partner/checklist/${itemId}/complete`, {
@@ -244,7 +261,9 @@ function PartnerCareLogContent() {
                   >
                     <option value="REMINDED">Reminded</option>
                     <option value="OBSERVED">Observed Taken</option>
-                    <option value="ADMINISTERED_AS_PRESCRIBED">Administered as Prescribed (Plan 3 Nurse Only)</option>
+                    {isPlan3NurseShift && (
+                      <option value="ADMINISTERED_AS_PRESCRIBED">Administered as Prescribed (Plan 3 Nurse)</option>
+                    )}
                     <option value="REFUSED">Refused</option>
                   </select>
                 </div>
@@ -295,7 +314,33 @@ function PartnerCareLogContent() {
           )}
 
           <Input label="One Thing Elder Shared Today (Warm Story for Family)" value={oneThingSaid} onChange={(e) => setOneThingSaid(e.target.value)} placeholder="e.g. Enjoyed listening to old classical songs over evening tea" />
-          <Input label="Optional Voice Summary Reference (if consented by Elder)" value={voiceSummaryUrl} onChange={(e) => setVoiceSummaryUrl(e.target.value)} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border border-neutral-200 bg-neutral-50 p-4">
+            <div>
+              <Input
+                label="Visit Photo URL (DPDP Consent Gate)"
+                value={photoUrl}
+                disabled={!allowPhoto}
+                onChange={(e) => setPhotoUrl(e.target.value)}
+                placeholder={allowPhoto ? 'https://... or /uploads/...' : 'Blocked — elder photo consent not granted'}
+              />
+              <p className="text-caption text-neutral-500 mt-1">
+                Photo Consent: <strong>{allowPhoto ? 'GRANTED' : 'DENIED (locked)'}</strong>
+              </p>
+            </div>
+            <div>
+              <Input
+                label="Weekly Voice Summary Reference (DPDP Consent Gate)"
+                value={voiceSummaryUrl}
+                disabled={!allowVoice}
+                onChange={(e) => setVoiceSummaryUrl(e.target.value)}
+                placeholder={allowVoice ? 'https://... or /uploads/...' : 'Blocked — elder voice consent not granted'}
+              />
+              <p className="text-caption text-neutral-500 mt-1">
+                Voice Consent: <strong>{allowVoice ? 'GRANTED (Summary Only)' : 'DENIED (locked)'}</strong>
+              </p>
+            </div>
+          </div>
+          <Input label="Anything Unusual? (Scam call, fall risk, appetite drop, or mood shift)" value={unusualNotes} onChange={(e) => setUnusualNotes(e.target.value)} placeholder="Leave blank if visit was routine; describe any safety concern otherwise" />
           <Textarea label="Clinical & Shift Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
 
           <div className="flex flex-wrap gap-3">

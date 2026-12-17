@@ -17,6 +17,7 @@ interface EscalationRow {
   actionsTaken?: { note: string; at: string }[] | null;
   resolutionNote?: string | null;
   resolvedAt?: string | null;
+  dueAt?: string | null;
   createdAt: string;
   raisedBy: { fullName: string; role: string };
 }
@@ -66,6 +67,7 @@ export default function AdminEscalationsPage() {
   const [spotScore, setSpotScore] = useState('8');
   const [spotFindings, setSpotFindings] = useState('');
   const [spotMedOk, setSpotMedOk] = useState(true);
+  const [escFilter, setEscFilter] = useState<'ALL' | 'OPEN' | 'OVERDUE'>('ALL');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -163,49 +165,76 @@ export default function AdminEscalationsPage() {
         <TableSkeleton rows={5} />
       ) : (
         <div className="space-y-8">
-          <section className="space-y-3">
-            <h2 className="font-display text-h5 font-semibold flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-danger-main" /> Unified Escalation Log ({escalations.length})
-            </h2>
-            {escalations.length === 0 ? (
-              <EmptyState title="No escalations logged" description="SOS, safety exits, late checkouts, low spot-visit scores, and 2-visit switches appear here." />
-            ) : (
-              <div className="border border-neutral-200 bg-white divide-y divide-neutral-200">
-                {escalations.map((esc) => (
-                  <div key={esc.id} className="p-5 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge tone={esc.severity === 'HIGH' || esc.severity === 'CRITICAL' ? 'danger' : 'warning'}>{esc.severity}</Badge>
-                        <StatusBadge status={esc.status} />
-                        <span className="font-semibold text-neutral-950">{esc.title}</span>
-                      </div>
-                      <div className="flex gap-2">
-                        {esc.status !== 'RESOLVED' && (
-                          <>
-                            <Button size="md" variant="secondary" onClick={() => setAckTarget(esc)}>Log Who Was Told</Button>
-                            <Button size="md" leftIcon={<CheckCircle2 className="h-4 w-4" />} onClick={() => setResTarget(esc)}>Resolve</Button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <p className="text-body-sm text-neutral-700">{esc.description}</p>
-                    <p className="text-caption text-neutral-500">
-                      Raised by {esc.raisedBy.fullName} ({esc.raisedBy.role}) at {new Date(esc.createdAt).toLocaleString('en-IN')}
-                      {esc.resolvedAt ? ` · Resolved at ${new Date(esc.resolvedAt).toLocaleString('en-IN')}` : ''}
-                    </p>
-                    <div className="bg-neutral-50 border border-neutral-200 p-2.5 text-caption text-neutral-700">
-                      <strong>Who was told & when:</strong>{' '}
-                      {(Array.isArray(esc.whoWasTold) ? esc.whoWasTold : []).map((w, idx) => (
-                        <span key={idx} className="inline-block mr-3">
-                          {w.name ? `${w.name} (${w.role})` : w.role} via {w.channel || 'SYSTEM'} @ {new Date(w.toldAt).toLocaleTimeString('en-IN')}
-                        </span>
-                      ))}
-                    </div>
+          {(() => {
+            const nowMs = Date.now();
+            const isOverdue = (e: EscalationRow) => e.status !== 'RESOLVED' && Boolean(e.dueAt) && new Date(e.dueAt!).getTime() < nowMs;
+            const openCount = escalations.filter((e) => e.status !== 'RESOLVED').length;
+            const overdueCount = escalations.filter(isOverdue).length;
+            const shownEsc = escalations.filter((e) =>
+              escFilter === 'OPEN' ? e.status !== 'RESOLVED' : escFilter === 'OVERDUE' ? isOverdue(e) : true,
+            );
+            return (
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-display text-h5 font-semibold flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-danger-main" /> Unified Escalation Log ({escalations.length} · Open {openCount} · Overdue {overdueCount})
+                  </h2>
+                  <div className="flex gap-2 text-caption">
+                    {(['ALL', 'OPEN', 'OVERDUE'] as const).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setEscFilter(f)}
+                        className={`px-3 py-1.5 border font-semibold ${escFilter === f ? 'bg-primary-700 text-white border-primary-700' : 'bg-white border-neutral-300'}`}
+                      >
+                        {f === 'ALL' ? 'All' : f === 'OPEN' ? `Open (${openCount})` : `Overdue (${overdueCount})`}
+                      </button>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
+                </div>
+                {shownEsc.length === 0 ? (
+                  <EmptyState title="No escalations in this filter" description="SOS, safety exits, late checkouts, low spot-visit scores, and 2-visit switches appear here." />
+                ) : (
+                  <div className="border border-neutral-200 bg-white divide-y divide-neutral-200">
+                    {shownEsc.map((esc) => (
+                      <div key={esc.id} className="p-5 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge tone={esc.severity === 'HIGH' || esc.severity === 'CRITICAL' ? 'danger' : 'warning'}>{esc.severity}</Badge>
+                            <StatusBadge status={esc.status} />
+                            {isOverdue(esc) && <Badge tone="danger">OVERDUE</Badge>}
+                            <span className="font-semibold text-neutral-950">{esc.title}</span>
+                          </div>
+                          <div className="flex gap-2">
+                            {esc.status !== 'RESOLVED' && (
+                              <>
+                                <Button size="md" variant="secondary" onClick={() => setAckTarget(esc)}>Log Who Was Told</Button>
+                                <Button size="md" leftIcon={<CheckCircle2 className="h-4 w-4" />} onClick={() => setResTarget(esc)}>Resolve</Button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-body-sm text-neutral-700">{esc.description}</p>
+                        <p className="text-caption text-neutral-500">
+                          Raised by {esc.raisedBy.fullName} ({esc.raisedBy.role}) at {new Date(esc.createdAt).toLocaleString('en-IN')}
+                          {esc.dueAt && esc.status !== 'RESOLVED' ? ` · Target SLA: ${new Date(esc.dueAt).toLocaleTimeString('en-IN')}` : ''}
+                          {esc.resolvedAt ? ` · Resolved at ${new Date(esc.resolvedAt).toLocaleString('en-IN')}` : ''}
+                        </p>
+                        <div className="bg-neutral-50 border border-neutral-200 p-2.5 text-caption text-neutral-700">
+                          <strong>Who was told & when:</strong>{' '}
+                          {(Array.isArray(esc.whoWasTold) ? esc.whoWasTold : []).map((w, idx) => (
+                            <span key={idx} className="inline-block mr-3">
+                              {w.name ? `${w.name} (${w.role})` : w.role} via {w.channel || 'SYSTEM'} @ {new Date(w.toldAt).toLocaleTimeString('en-IN')}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })()}
 
           <section className="border border-neutral-200 bg-white p-6 space-y-4">
             <h2 className="font-display text-h5 font-semibold flex items-center gap-2">

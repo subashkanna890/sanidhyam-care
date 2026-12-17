@@ -402,3 +402,22 @@ export class CareOpsController {
     return this.service.getPilotKpis();
   }
 }
+
+@ApiTags('Overseas Family Access')
+@Controller('public/family-invite')
+export class PublicFamilyInviteController {
+  constructor(private readonly service: CareOpsService) {}
+
+  @Get(':inviteId')
+  getInviteView(@Param('inviteId') inviteId: string) {
+    return this.service.getPublicFamilyInviteView(inviteId);
+  }
+
+  @Post(':inviteId/checklist')
+  addChecklistItem(
+    @Param('inviteId') inviteId: string,
+    @Body() body: { title: string; category?: string },
+  ) {
+    return this.service.addPublicFamilyChecklistItem(inviteId, body.title, body.category);
+  }
+}

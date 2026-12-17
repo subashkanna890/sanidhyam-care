@@ -45,6 +45,16 @@ interface CareRequestRow {
   requester: { fullName: string };
 }
 
+interface PilotKpiSnapshot {
+  activeFamilies: number;
+  breakEvenTargetFamilies: number;
+  onTimeVisitPct: number;
+  avgFamilyScoreOutOf10: number;
+  companionRetentionPct: number;
+  seriousSafetyIncidents: number;
+  mrrInr: number;
+}
+
 export function AdminPortal({
   user,
   largeText,
@@ -59,6 +69,7 @@ export function AdminPortal({
   const theme = getMobileTheme('light', largeText);
   const [tab, setTab] = useState<AdminTab>('overview');
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [pilotKpis, setPilotKpis] = useState<PilotKpiSnapshot | null>(null);
   const [sosList, setSosList] = useState<SosAlertRow[]>([]);
   const [queue, setQueue] = useState<PendingUser[]>([]);
   const [requests, setRequests] = useState<CareRequestRow[]>([]);
@@ -68,13 +79,15 @@ export function AdminPortal({
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [ov, sos, q, reqs] = await Promise.all([
+      const [ov, pk, sos, q, reqs] = await Promise.all([
         mobileApiFetch<AdminOverview>('/admin/overview'),
+        mobileApiFetch<PilotKpiSnapshot>('/admin/pilot-kpis').catch(() => null),
         mobileApiFetch<SosAlertRow[]>('/admin/sos'),
         mobileApiFetch<{ users: PendingUser[] }>('/admin/verifications?status=PENDING_VERIFICATION'),
         mobileApiFetch<{ items: CareRequestRow[] }>('/admin/care-requests?limit=20'),
       ]);
       setOverview(ov);
+      setPilotKpis(pk);
       setSosList(sos.filter((s) => s.status === 'OPEN'));
       setQueue(q.users || []);
       setRequests(reqs.items || []);
@@ -139,7 +152,7 @@ export function AdminPortal({
                 </View>
                 <View style={styles.kpiBox}>
                   <Text style={styles.kpiVal}>{overview.kpis.partnersOnDutyToday}</Text>
-                  <Text style={styles.kpiLbl}>Partners On Duty</Text>
+                  <Text style={styles.kpiLbl}>Companions On Duty</Text>
                 </View>
                 <View style={styles.kpiBox}>
                   <Text style={[styles.kpiVal, { color: overview.kpis.openSos > 0 ? '#B91C1C' : '#13463F' }]}>
@@ -148,6 +161,16 @@ export function AdminPortal({
                   <Text style={styles.kpiLbl}>Open SOS</Text>
                 </View>
               </View>
+              {pilotKpis && (
+                <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: '#E4E4E7', paddingTop: 10 }}>
+                  <Text style={{ fontSize: theme.typeScale.h3, fontWeight: '600', marginBottom: 6 }}>
+                    Thiruvananthapuram Pilot Scorecard
+                  </Text>
+                  <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary }}>
+                    Active Families: {pilotKpis.activeFamilies}/{pilotKpis.breakEvenTargetFamilies} break-even · On-Time: {pilotKpis.onTimeVisitPct}% · Score: {pilotKpis.avgFamilyScoreOutOf10}/10 · Retention: {pilotKpis.companionRetentionPct}% · Incidents: {pilotKpis.seriousSafetyIncidents}
+                  </Text>
+                </View>
+              )}
             </MobileCard>
           )}
 

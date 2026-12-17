@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ClipboardList, FileText, Home, MessageSquare, Settings } from 'lucide-react-native';
 import { getMobileTheme } from '../theme';
 import { MobileAuthUser, mobileApiFetch } from '../lib/auth';
@@ -12,6 +12,34 @@ interface RequesterDashboard {
   elders: { id: string; name: string; age: number; mobilityLevel?: string | null }[];
   requests: { id: string; title: string; status: string; city: string; assignedPartner?: { fullName: string } | null }[];
   upcomingShifts: { id: string; date: string; startTime: string; endTime: string; status: string; partner?: { fullName: string } | null }[];
+  addonBookings?: { id: string; scheduledAt: string; status: string; paymentStatus: string; totalInr: number; addon: { name: string }; provider?: { fullName: string } | null }[];
+}
+
+interface SubscriptionSnapshot {
+  id: string;
+  billingCycle: string;
+  status: string;
+  totalPayableInr: number;
+  nextBillingDate?: string | null;
+  plan: { name: string };
+}
+
+interface WeeklyReportItem {
+  id: string;
+  weekStart: string;
+  weekEnd: string;
+  summaryText: string;
+  oneThingSheSaid?: string | null;
+  whatsappShareUrl?: string | null;
+  elderProfile: { name: string };
+  authorNurse: { fullName: string };
+}
+
+interface ChecklistRow {
+  id: string;
+  title: string;
+  status: string;
+  carryOverCount: number;
 }
 
 interface ReportsData {
@@ -36,22 +64,36 @@ export function RequesterPortal({
   const [tab, setTab] = useState<RequesterTab>('home');
   const [dash, setDash] = useState<RequesterDashboard | null>(null);
   const [reports, setReports] = useState<ReportsData | null>(null);
+  const [subs, setSubs] = useState<SubscriptionSnapshot[]>([]);
+  const [weeklyReports, setWeeklyReports] = useState<WeeklyReportItem[]>([]);
+  const [checklist, setChecklist] = useState<ChecklistRow[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const [newTitle, setNewTitle] = useState('');
   const [newCity, setNewCity] = useState('Thiruvananthapuram');
   const [newAddress, setNewAddress] = useState('');
+  const [newTask, setNewTask] = useState('');
+  const [ratingScore, setRatingScore] = useState('9');
+  const [ratingComment, setRatingComment] = useState('');
+  const [concernSub, setConcernSub] = useState('');
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [d, rep] = await Promise.all([
+      const [d, rep, subList, wrList] = await Promise.all([
         mobileApiFetch<RequesterDashboard>('/requester/dashboard'),
         mobileApiFetch<ReportsData>('/requester/reports'),
+        mobileApiFetch<SubscriptionSnapshot[]>('/requester/subscriptions').catch(() => []),
+        mobileApiFetch<WeeklyReportItem[]>('/requester/weekly-reports').catch(() => []),
       ]);
       setDash(d);
       setReports(rep);
+      setSubs(subList);
+      setWeeklyReports(wrList);
+      if (d.elders[0]?.id) {
+        setChecklist(await mobileApiFetch<ChecklistRow[]>(`/requester/elders/${d.elders[0].id}/checklist`).catch(() => []));
+      }
     } catch (err) {
       setMsg(err instanceof Error ? err.message : 'Unable to load family data.');
     } finally {
@@ -62,6 +104,62 @@ export function RequesterPortal({
   useEffect(() => {
     load();
   }, [load]);
+
+  const addChecklistItem = async () => {
+    const elderId = dash?.elders[0]?.id;
+    if (!elderId || newTask.trim().length < 2) return;
+    await mobileApiFetch(`/requester/elders/${elderId}/checklist`, {
+      method: 'POST',
+      body: JSON.stringify({ title: newTask.trim(), category: 'FAMILY_TASK' }),
+    });
+    setNewTask('');
+    setMsg('Checklist item added for companion visit.');
+    await load();
+  };
+
+  const requestDifferentCompanion = async (requestId: string) => {
+    try {
+      await mobileApiFetch(`/requester/requests/${requestId}/request-different-companion`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      setMsg('Companion change request sent to Operations Manager.');
+      await load();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Available after 2 completed visits.');
+    }
+  };
+
+  const submitScore = async () => {
+    const reqId = dash?.requests[0]?.id;
+    if (!reqId) return;
+    const score = Math.min(10, Math.max(1, Number(ratingScore) || 9));
+    try {
+      await mobileApiFetch('/requester/reviews', {
+        method: 'POST',
+        body: JSON.stringify({ careRequestId: reqId, rating: score, comment: ratingComment.trim() || undefined }),
+      });
+      setRatingComment('');
+      setMsg(`Thank you! ${score}/10 satisfaction feedback recorded.`);
+      await load();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Unable to submit score.');
+    }
+  };
+
+  const submitConcern = async () => {
+    if (concernSub.trim().length < 3) return;
+    await mobileApiFetch('/concerns', {
+      method: 'POST',
+      body: JSON.stringify({
+        category: 'SAFETY',
+        subject: concernSub.trim(),
+        details: 'Submitted confidentially via Sanidhyam Mobile Family App.',
+      }),
+    });
+    setConcernSub('');
+    setMsg('Confidential concern sent directly to Operations Manager.');
+  };
 
   const submitRequest = async () => {
     if (!newTitle.trim() || !newAddress.trim()) {
@@ -121,26 +219,70 @@ export function RequesterPortal({
                 ))}
               </MobileCard>
 
+              {subs[0] && (
+                <MobileCard>
+                  <MobileBadge label={`Plan ${subs[0].status}`} tone="primary" />
+                  <Text style={[styles.heading, { fontSize: theme.typeScale.h3 }]}>{subs[0].plan.name}</Text>
+                  <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary, marginTop: 4 }}>
+                    ₹{subs[0].totalPayableInr.toLocaleString('en-IN')} ({subs[0].billingCycle})
+                    {subs[0].nextBillingDate ? ` · Next Due: ${new Date(subs[0].nextBillingDate).toLocaleDateString()}` : ''}
+                  </Text>
+                </MobileCard>
+              )}
+
               <MobileCard>
                 <Text style={[styles.heading, { fontSize: theme.typeScale.h3 }]}>
-                  Upcoming Visits ({dash.upcomingShifts.length})
+                  Upcoming Visits & Clinical Add-Ons ({dash.upcomingShifts.length + (dash.addonBookings?.length || 0)})
                 </Text>
-                {dash.upcomingShifts.length === 0 ? (
+                {dash.upcomingShifts.length === 0 && (dash.addonBookings?.length || 0) === 0 ? (
                   <Text style={{ fontSize: theme.typeScale.body, color: theme.colors.textSecondary, marginTop: 6 }}>
                     No upcoming shifts scheduled.
                   </Text>
                 ) : (
-                  dash.upcomingShifts.slice(0, 5).map((s) => (
-                    <View key={s.id} style={styles.rowItem}>
-                      <Text style={{ fontSize: theme.typeScale.body, fontWeight: '600' }}>
-                        {new Date(s.date).toLocaleDateString()} · {s.startTime}–{s.endTime}
-                      </Text>
-                      <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary }}>
-                        Sanidhyam Companion: {s.partner?.fullName || 'Assigned'} · {s.status}
-                      </Text>
-                    </View>
-                  ))
+                  <>
+                    {dash.upcomingShifts.slice(0, 5).map((s) => (
+                      <View key={s.id} style={styles.rowItem}>
+                        <Text style={{ fontSize: theme.typeScale.body, fontWeight: '600' }}>
+                          {new Date(s.date).toLocaleDateString()} · {s.startTime}–{s.endTime}
+                        </Text>
+                        <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary }}>
+                          Sanidhyam Companion: {s.partner?.fullName || 'Assigned'} · {s.status}
+                        </Text>
+                      </View>
+                    ))}
+                    {(dash.addonBookings || []).slice(0, 4).map((b) => (
+                      <View key={b.id} style={styles.rowItem}>
+                        <Text style={{ fontSize: theme.typeScale.body, fontWeight: '600' }}>
+                          {b.addon.name} · ₹{b.totalInr.toLocaleString('en-IN')}
+                        </Text>
+                        <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary }}>
+                          {new Date(b.scheduledAt).toLocaleDateString()} · {b.provider?.fullName || 'Provider Pending'} ({b.status})
+                        </Text>
+                      </View>
+                    ))}
+                  </>
                 )}
+              </MobileCard>
+
+              <MobileCard>
+                <Text style={[styles.heading, { fontSize: theme.typeScale.h3 }]}>
+                  Family Visit Checklist ({checklist.length})
+                </Text>
+                <TextInput
+                  value={newTask}
+                  onChangeText={setNewTask}
+                  placeholder="Add request (e.g. Check gas cylinder, eye drops)"
+                  style={[styles.input, { marginTop: 8, marginBottom: 8 }]}
+                />
+                <MobileButton label="Add Checklist Request" largeText={largeText} onPress={addChecklistItem} />
+                {checklist.slice(0, 5).map((c) => (
+                  <View key={c.id} style={styles.rowItem}>
+                    <Text style={{ fontSize: theme.typeScale.body, fontWeight: '600' }}>{c.title}</Text>
+                    <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary }}>
+                      Status: {c.status} {c.carryOverCount > 0 ? `(Carried over ${c.carryOverCount}x)` : ''}
+                    </Text>
+                  </View>
+                ))}
               </MobileCard>
             </>
           )}
@@ -174,9 +316,17 @@ export function RequesterPortal({
                 <MobileCard key={r.id}>
                   <MobileBadge label={r.status} tone={r.status === 'ACTIVE' ? 'success' : 'primary'} />
                   <Text style={{ fontSize: theme.typeScale.h3, fontWeight: '600', marginTop: 6 }}>{r.title}</Text>
-                  <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary }}>
+                  <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary, marginBottom: 8 }}>
                     {r.city} · Sanidhyam Companion: {r.assignedPartner?.fullName || 'Pending Assignment'}
                   </Text>
+                  {r.status === 'ACTIVE' && (
+                    <MobileButton
+                      label="Request Different Companion (2+ Visits)"
+                      variant="secondary"
+                      largeText={largeText}
+                      onPress={() => requestDifferentCompanion(r.id)}
+                    />
+                  )}
                 </MobileCard>
               ))}
             </>
@@ -198,6 +348,25 @@ export function RequesterPortal({
                   </Text>
                 </MobileCard>
               ))}
+              {weeklyReports.slice(0, 3).map((w) => (
+                <MobileCard key={w.id}>
+                  <MobileBadge label={`Weekly Nurse Report · ${w.elderProfile.name}`} tone="primary" />
+                  <Text style={{ fontSize: theme.typeScale.caption, color: theme.colors.textSecondary, marginTop: 4 }}>
+                    By {w.authorNurse.fullName} ({new Date(w.weekStart).toLocaleDateString()})
+                  </Text>
+                  <Text style={{ fontSize: theme.typeScale.body, marginTop: 6 }}>{w.summaryText}</Text>
+                  {w.oneThingSheSaid && (
+                    <Text style={{ fontSize: theme.typeScale.caption, color: '#13463F', fontStyle: 'italic', marginTop: 4 }}>
+                      &ldquo;{w.oneThingSheSaid}&rdquo;
+                    </Text>
+                  )}
+                  {w.whatsappShareUrl && (
+                    <View style={{ marginTop: 8 }}>
+                      <MobileButton label="Share Summary via WhatsApp" variant="secondary" largeText={largeText} onPress={() => Linking.openURL(w.whatsappShareUrl!)} />
+                    </View>
+                  )}
+                </MobileCard>
+              ))}
               {reports.logs.slice(0, 5).map((l) => (
                 <MobileCard key={l.id}>
                   <Text style={{ fontSize: theme.typeScale.h3, fontWeight: '600' }}>
@@ -208,6 +377,17 @@ export function RequesterPortal({
                   </Text>
                 </MobileCard>
               ))}
+              <MobileCard>
+                <Text style={[styles.heading, { fontSize: theme.typeScale.h3 }]}>Family Satisfaction Score (1–10)</Text>
+                <TextInput value={ratingScore} onChangeText={setRatingScore} keyboardType="numeric" placeholder="Score (1–10)" style={[styles.input, { marginTop: 8 }]} />
+                <TextInput value={ratingComment} onChangeText={setRatingComment} placeholder="Short feedback for Sanidhyam Team..." style={[styles.input, { marginTop: 8, marginBottom: 8 }]} />
+                <MobileButton label="Submit 1–10 Rating" largeText={largeText} onPress={submitScore} />
+              </MobileCard>
+              <MobileCard>
+                <Text style={[styles.heading, { fontSize: theme.typeScale.h3 }]}>Confidential Concern (Operations Manager)</Text>
+                <TextInput value={concernSub} onChangeText={setConcernSub} placeholder="Subject (boundaries, safety, conduct)" style={[styles.input, { marginTop: 8, marginBottom: 8 }]} />
+                <MobileButton label="Report Confidentially" variant="danger" largeText={largeText} onPress={submitConcern} />
+              </MobileCard>
             </>
           )}
         </ScrollView>

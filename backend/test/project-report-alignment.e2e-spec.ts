@@ -87,6 +87,7 @@ describe('Sanidhyam Project Report Alignment End-to-End (e2e)', () => {
       await prisma.escalationRecord.deleteMany({ where: { careRequestId: { in: cleanupRequestIds } } });
       await prisma.privateConcern.deleteMany({ where: { careRequestId: { in: cleanupRequestIds } } });
       await prisma.weeklyReport.deleteMany({ where: { careRequestId: { in: cleanupRequestIds } } });
+      await prisma.addonBooking.deleteMany({ where: { careRequestId: { in: cleanupRequestIds } } });
       await prisma.subscription.deleteMany({ where: { careRequestId: { in: cleanupRequestIds } } });
       await prisma.careRequest.deleteMany({ where: { id: { in: cleanupRequestIds } } });
     }
@@ -246,6 +247,12 @@ describe('Sanidhyam Project Report Alignment End-to-End (e2e)', () => {
     const onboarding = board.body.find((o: { careRequestId?: string }) => o.careRequestId === cr.body.id);
     expect(onboarding).toBeTruthy();
 
+    // First Visit / Matching BEFORE Home Safety Check fails with 400
+    await managerAdminAgent
+      .patch(`/api/v1/admin/pipeline/${onboarding.id}/stage`)
+      .send({ stage: 'FIRST_VISIT_DONE' })
+      .expect(400);
+
     // Home safety check + deny photo/voice consent in DPDP ConsentRecord
     await managerAdminAgent
       .post(`/api/v1/admin/pipeline/${onboarding.id}/home-safety`)
@@ -335,11 +342,56 @@ describe('Sanidhyam Project Report Alignment End-to-End (e2e)', () => {
       })
       .expect(400);
 
+    // Plan 1 companion CANNOT attach photos or voice reference when elder DPDP consent is false
+    await partnerAgent
+      .post(`/api/v1/partner/shifts/${shift!.id}/care-log/submit`)
+      .send({
+        photoUrls: ['/uploads/denied-photo.jpg'],
+        medicines: [{ scheduleId: med.body.id, name: 'Calcium D3', status: 'REMINDED' }],
+      })
+      .expect(400);
+
+    await partnerAgent
+      .post(`/api/v1/partner/shifts/${shift!.id}/care-log/submit`)
+      .send({
+        voiceSummaryUrl: '/uploads/denied-voice.mp3',
+        medicines: [{ scheduleId: med.body.id, name: 'Calcium D3', status: 'REMINDED' }],
+      })
+      .expect(400);
+
     // Plan 1 companion CAN record REMINDED + complete family checklist item + oneThingSaid
     await partnerAgent
       .post(`/api/v1/partner/checklist/${task.body.id}/complete`)
       .send({ shiftId: shift!.id, partnerNote: 'Read together happily' })
       .expect(200);
+
+    // Overseas Family Invite link works & Booked Clinical Add-On appears in requester dashboard
+    const inviteRes = await requesterAgent
+      .post(`/api/v1/requester/elders/${elder.body.id}/family-members`)
+      .send({
+        fullName: 'Deepa Overseas',
+        email: `deepa.${suffix}@example.com`,
+        relationship: 'Daughter Abroad',
+        accessLevel: 'VIEW_AND_CHECKLIST',
+      })
+      .expect(201);
+    const publicInvite = await request(app.getHttpServer())
+      .get(`/api/v1/public/family-invite/${inviteRes.body.id}`)
+      .expect(200);
+    expect(publicInvite.body.elder.id).toBe(elder.body.id);
+
+    await requesterAgent
+      .post('/api/v1/requester/addon-bookings')
+      .send({
+        addonCode: 'DOCTOR_ESCORT',
+        elderProfileId: elder.body.id,
+        careRequestId: cr.body.id,
+        scheduledAt: new Date(Date.now() + 2 * 86400_000).toISOString(),
+      })
+      .expect(201);
+    const reqDash = await requesterAgent.get('/api/v1/requester/dashboard').expect(200);
+    expect(Array.isArray(reqDash.body.addonBookings)).toBe(true);
+    expect(reqDash.body.addonBookings.length).toBeGreaterThanOrEqual(1);
 
     await partnerAgent
       .post(`/api/v1/partner/shifts/${shift!.id}/care-log/submit`)

@@ -102,6 +102,18 @@ export class NotificationsService {
     }
   }
 
+  async sendExternalEmail(toEmail: string, toName: string, title: string, body: string): Promise<void> {
+    if (!toEmail) return;
+    await this.transporter
+      .sendMail({
+        from: process.env.MAIL_FROM || 'Sanidhyam <care@sanidhyamcare.com>',
+        to: toEmail,
+        subject: `[Sanidhyam] ${title}`,
+        text: `Hello ${toName || 'Family Member'},\n\n${body}\n\n— Sanidhyam Team`,
+      })
+      .catch((err) => this.logger.warn(`External email skipped: ${String(err)}`));
+  }
+
   async notifyAdmins(opts: Omit<NotifyOptions, 'userIds'>): Promise<void> {
     const admins = await this.prisma.user.findMany({
       where: { role: Role.ADMIN, status: AccountStatus.VERIFIED, deletedAt: null },

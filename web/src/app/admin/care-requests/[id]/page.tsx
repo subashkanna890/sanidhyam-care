@@ -270,9 +270,9 @@ export default function AdminCareRequestDetailPage() {
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-h5 font-semibold flex items-center gap-2">
                   <UserCheck className="h-5 w-5 text-primary-700" />
-                  {req.assignedPartner ? 'Reassign / Suggested Care Partners' : 'Assign Care Partner (Ranked)'}
+                  {req.assignedPartner ? 'Reassign / Suggested Sanidhyam Companions' : 'Assign Sanidhyam Companion (Ranked)'}
                 </h2>
-                <span className="text-caption text-neutral-500">{candidates.length} verified partners evaluated</span>
+                <span className="text-caption text-neutral-500">{candidates.length} verified companions evaluated</span>
               </div>
 
               <div className="divide-y divide-neutral-200">
@@ -288,7 +288,7 @@ export default function AdminCareRequestDetailPage() {
                           </Badge>
                           <span className="text-caption text-neutral-500">
                             {cand.city} · {cand.distanceKm !== null ? `${cand.distanceKm} km away` : 'Distance N/A'} ·{' '}
-                            {cand.ratingAvg} ★ · Clients: {cand.activeClients}
+                            {cand.ratingAvg}/10 · Clients: {cand.activeClients}
                           </span>
                         </div>
                         <p className="text-caption text-neutral-600">
@@ -405,7 +405,7 @@ export default function AdminCareRequestDetailPage() {
       <ConfirmDialog
         open={Boolean(assignWarningTarget)}
         title={`Preference Warnings for ${assignWarningTarget?.fullName || ''}`}
-        description={`Warnings: ${assignWarningTarget?.warnings.join('; ')}. Do you want to proceed with assigning this Care Partner?`}
+        description={`Warnings: ${assignWarningTarget?.warnings.join('; ')}. Do you want to proceed with assigning this Sanidhyam Companion?`}
         confirmLabel="Assign Anyway"
         loading={busy}
         onCancel={() => setAssignWarningTarget(null)}

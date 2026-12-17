@@ -134,7 +134,13 @@ export class PortalsController {
     const shift = await this.prisma.shift.findUnique({
       where: { id },
       include: {
-        careRequest: { include: { elderProfile: { include: { medicineSchedules: { where: { active: true } } } } } },
+        careRequest: {
+          include: {
+            elderProfile: {
+              include: { medicineSchedules: { where: { active: true } }, consentRecord: true },
+            },
+          },
+        },
         careLog: true,
       },
     });

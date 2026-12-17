@@ -27,8 +27,19 @@ interface ShiftAttendanceRow {
   } | null;
 }
 
+interface AddonVisitRow {
+  id: string;
+  scheduledAt: string;
+  status: string;
+  paymentStatus: string;
+  totalInr: number;
+  addon: { name: string; unitLabel: string };
+  provider?: { fullName: string; specialty: string } | null;
+}
+
 export default function RequesterAttendancePage() {
   const [shifts, setShifts] = useState<ShiftAttendanceRow[]>([]);
+  const [addonVisits, setAddonVisits] = useState<AddonVisitRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState('ALL');
@@ -37,7 +48,12 @@ export default function RequesterAttendancePage() {
     setLoading(true);
     setError(null);
     try {
-      setShifts(await apiFetch<ShiftAttendanceRow[]>('/requester/attendance'));
+      const [s, ab] = await Promise.all([
+        apiFetch<ShiftAttendanceRow[]>('/requester/attendance'),
+        apiFetch<AddonVisitRow[]>('/requester/addon-bookings').catch(() => []),
+      ]);
+      setShifts(s);
+      setAddonVisits(ab);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load shift attendance.');
     } finally {
@@ -167,6 +183,25 @@ export default function RequesterAttendancePage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {addonVisits.length > 0 && (
+            <div className="border border-neutral-200 bg-white p-5 space-y-3">
+              <h2 className="font-display text-h5 font-semibold">Scheduled Clinical Add-Ons & Escort Visits ({addonVisits.length})</h2>
+              <div className="divide-y divide-neutral-200">
+                {addonVisits.map((v) => (
+                  <div key={v.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-body-sm">
+                    <div>
+                      <p className="font-semibold text-neutral-950">{v.addon.name}</p>
+                      <p className="text-caption text-neutral-600">
+                        {new Date(v.scheduledAt).toLocaleString('en-IN')} · {v.provider ? `${v.provider.fullName} (${v.provider.specialty})` : 'Coordinator assigning provider'}
+                      </p>
+                    </div>
+                    <Badge tone={v.status === 'COMPLETED' ? 'success' : 'neutral'}>{v.status} · {v.paymentStatus}</Badge>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

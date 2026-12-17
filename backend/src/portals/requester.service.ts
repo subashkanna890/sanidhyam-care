@@ -45,7 +45,7 @@ export class RequesterService {
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today.getTime() + 86400_000);
 
-    const [elders, requests, todayShifts, upcomingShifts, latestLogs, incidents, notifications] =
+    const [elders, requests, todayShifts, upcomingShifts, addonBookings, latestLogs, incidents, notifications] =
       await Promise.all([
         this.prisma.elderProfile.findMany({
           where: { requesterId: profile.id, archivedAt: null },
@@ -84,6 +84,12 @@ export class RequesterService {
           take: 6,
           include: { careRequest: { select: { id: true, title: true } }, partner: { select: { fullName: true } } },
         }),
+        this.prisma.addonBooking.findMany({
+          where: { requesterUserId: requesterId, status: { not: 'CANCELLED' } },
+          orderBy: { scheduledAt: 'asc' },
+          take: 10,
+          include: { addon: true, provider: true, elderProfile: { select: { name: true } } },
+        }),
         this.prisma.careLog.findMany({
           where: { careRequest: { requesterUserId: requesterId }, isDraft: false },
           orderBy: { submittedAt: 'desc' },
@@ -121,6 +127,7 @@ export class RequesterService {
       requests: safeRequests,
       todayShifts,
       upcomingShifts,
+      addonBookings,
       latestLogs,
       openIncidents: incidents,
       notifications,

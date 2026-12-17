@@ -80,14 +80,34 @@ export class PipelineService {
   }
 
   async advanceStage(id: string, dto: AdvancePipelineStageDto, adminId: string) {
-    const row = await this.prisma.familyOnboarding.findUnique({ where: { id } });
+    const row = await this.prisma.familyOnboarding.findUnique({
+      where: { id },
+      include: { homeSafetyChecks: true, careRequest: { select: { elderProfileId: true } } },
+    });
     if (!row) throw new NotFoundException('Onboarding record not found.');
+
+    if (
+      (dto.stage === 'FIRST_VISIT_DONE' || dto.stage === 'MATCHED') &&
+      !row.homeSafetyChecks.some((c) => c.passed)
+    ) {
+      throw new BadRequestException(
+        'A passed Home Safety Check is required before the First Visit or Companion Matching.',
+      );
+    }
 
     const now = new Date();
     const history = Array.isArray(row.stageHistory) ? row.stageHistory : [];
+    const structuredFirstVisit = [
+      dto.notes?.trim(),
+      dto.planAgreed?.trim() ? `Plan Agreed: ${dto.planAgreed.trim()}` : '',
+      dto.emergencyContacts?.trim() ? `Emergency Contacts: ${dto.emergencyContacts.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
     const data: Record<string, unknown> = {
       stage: dto.stage,
-      stageHistory: [...history, { stage: dto.stage, at: now.toISOString(), by: adminId, note: dto.notes || '' }],
+      stageHistory: [...history, { stage: dto.stage, at: now.toISOString(), by: adminId, note: structuredFirstVisit || dto.notes || '' }],
     };
 
     if (dto.stage === 'INTRO_CALL_DONE') {
@@ -95,7 +115,7 @@ export class PipelineService {
       if (dto.notes) data.introCallNotes = dto.notes;
     } else if (dto.stage === 'FIRST_VISIT_DONE') {
       data.firstVisitAt = now;
-      if (dto.notes) data.firstVisitNotes = dto.notes;
+      if (structuredFirstVisit) data.firstVisitNotes = structuredFirstVisit;
     } else if (dto.stage === 'MATCHED') {
       data.matchedAt = now;
     } else if (dto.stage === 'ACTIVE') {
@@ -112,6 +132,36 @@ export class PipelineService {
       where: { id },
       data,
     });
+
+    if (
+      dto.stage === 'FIRST_VISIT_DONE' &&
+      row.careRequest?.elderProfileId &&
+      (dto.photoConsentObtained !== undefined || dto.voiceNoteConsentObtained !== undefined)
+    ) {
+      const existing = await this.prisma.consentRecord.findUnique({
+        where: { elderProfileId: row.careRequest.elderProfileId },
+      });
+      const prevHist = Array.isArray(existing?.history) ? (existing!.history as object[]) : [];
+      const allowPhoto = dto.photoConsentObtained ?? existing?.allowPhoto ?? false;
+      const allowVoiceNote = dto.voiceNoteConsentObtained ?? existing?.allowVoiceNote ?? false;
+      await this.prisma.consentRecord.upsert({
+        where: { elderProfileId: row.careRequest.elderProfileId },
+        update: {
+          allowPhoto,
+          allowVoiceNote,
+          recordedByUserId: adminId,
+          history: [...prevHist, { at: now.toISOString(), by: adminId, source: 'FIRST_VISIT', allowPhoto, allowVoiceNote }],
+        },
+        create: {
+          elderProfileId: row.careRequest.elderProfileId,
+          allowPhoto,
+          allowVoiceNote,
+          allowFamilySharing: true,
+          recordedByUserId: adminId,
+          history: [{ at: now.toISOString(), by: adminId, source: 'FIRST_VISIT', allowPhoto, allowVoiceNote }],
+        },
+      });
+    }
 
     await this.prisma.auditLog.create({
       data: {

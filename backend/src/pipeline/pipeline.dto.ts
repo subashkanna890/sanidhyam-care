@@ -58,6 +58,22 @@ export class AdvancePipelineStageDto {
   @IsOptional()
   @IsString()
   closedReason?: string;
+
+  @IsOptional()
+  @IsString()
+  planAgreed?: string;
+
+  @IsOptional()
+  @IsString()
+  emergencyContacts?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  photoConsentObtained?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  voiceNoteConsentObtained?: boolean;
 }
 
 export class HomeSafetyChecklistItemsDto {

@@ -208,7 +208,7 @@ export class CareOpsService {
       include: { requester: true },
     });
     if (!elder || elder.requester.userId !== userId) throw new NotFoundException('Elder profile not found.');
-    return this.prisma.familyMemberInvite.upsert({
+    const savedInvite = await this.prisma.familyMemberInvite.upsert({
       where: { elderProfileId_email: { elderProfileId: elderId, email: dto.email.trim().toLowerCase() } },
       update: { fullName: dto.fullName.trim(), relationship: dto.relationship.trim(), accessLevel: dto.accessLevel, active: true },
       create: {
@@ -218,6 +218,79 @@ export class CareOpsService {
         email: dto.email.trim().toLowerCase(),
         relationship: dto.relationship.trim(),
         accessLevel: dto.accessLevel,
+      },
+    });
+
+    await this.notifications.sendExternalEmail(
+      savedInvite.email,
+      savedInvite.fullName,
+      `Overseas Family Access Granted for ${elder.name}`,
+      `You have been granted ${savedInvite.accessLevel.replace(/_/g, ' ')} access for ${elder.name}.\nOpen your family access link: /family/${savedInvite.id}`,
+    );
+
+    return savedInvite;
+  }
+
+  async getPublicFamilyInviteView(inviteId: string) {
+    const invite = await this.prisma.familyMemberInvite.findUnique({
+      where: { id: inviteId },
+      include: {
+        elderProfile: {
+          include: {
+            consentRecord: true,
+            checklistItems: { orderBy: [{ status: 'asc' }, { createdAt: 'desc' }], take: 20 },
+            weeklyReports: {
+              where: { status: 'PUBLISHED' },
+              orderBy: { publishedAt: 'desc' },
+              take: 6,
+              include: { authorNurse: { select: { fullName: true } } },
+            },
+          },
+        },
+      },
+    });
+    if (!invite || !invite.active) {
+      throw new NotFoundException('Family access invite is invalid or has been revoked.');
+    }
+    const allowShare = invite.elderProfile.consentRecord?.allowFamilySharing ?? true;
+    const reports = allowShare
+      ? invite.elderProfile.weeklyReports.map((r) => filterWeeklyReportByConsent(r, invite.elderProfile.consentRecord))
+      : [];
+    return {
+      invite: {
+        id: invite.id,
+        fullName: invite.fullName,
+        relationship: invite.relationship,
+        accessLevel: invite.accessLevel,
+      },
+      elder: {
+        id: invite.elderProfile.id,
+        name: invite.elderProfile.name,
+        age: invite.elderProfile.age,
+      },
+      allowFamilySharing: allowShare,
+      checklistItems: invite.elderProfile.checklistItems,
+      weeklyReports: reports,
+    };
+  }
+
+  async addPublicFamilyChecklistItem(inviteId: string, title: string, category?: string) {
+    const invite = await this.prisma.familyMemberInvite.findUnique({ where: { id: inviteId } });
+    if (!invite || !invite.active) {
+      throw new NotFoundException('Family invite not found.');
+    }
+    if (invite.accessLevel === 'VIEW_ONLY') {
+      throw new ForbiddenException('Your family access level is Read-Only.');
+    }
+    if (!title || title.trim().length < 2) {
+      throw new BadRequestException('Checklist item title is required.');
+    }
+    return this.prisma.familyChecklistItem.create({
+      data: {
+        elderProfileId: invite.elderProfileId,
+        addedByUserId: invite.requesterUserId,
+        title: `${title.trim()} (${invite.fullName})`,
+        category: category?.trim() || 'ROUTINE',
       },
     });
   }
@@ -343,15 +416,27 @@ export class CareOpsService {
       },
     });
 
+    const allowShare = Boolean(rep.elderProfile.consentRecord?.allowFamilySharing ?? true);
     await this.notifications.notify({
       userIds: [rep.careRequest.requesterUserId],
       type: 'WEEKLY_REPORT_PUBLISHED',
       title: `Weekly Care Report Ready: ${rep.elderProfile.name}`,
       body: `${rep.oneThingSheSaid ? `"${rep.oneThingSheSaid}" — ` : ''}${rep.summaryText.slice(0, 120)}`,
       link: '/requester/reports',
-      sendEmail: Boolean(rep.elderProfile.consentRecord?.allowFamilySharing ?? true),
+      sendEmail: allowShare,
       sendPush: true,
     });
+
+    if (allowShare && rep.elderProfile.familyMembers.length > 0) {
+      for (const fm of rep.elderProfile.familyMembers) {
+        await this.notifications.sendExternalEmail(
+          fm.email,
+          fm.fullName,
+          `Weekly Care Report: ${rep.elderProfile.name}`,
+          `${rep.summaryText}\n${rep.oneThingSheSaid ? `One thing shared: "${rep.oneThingSheSaid}"\n` : ''}\nView online: /family/${fm.id}`,
+        );
+      }
+    }
 
     await this.prisma.auditLog.create({
       data: {

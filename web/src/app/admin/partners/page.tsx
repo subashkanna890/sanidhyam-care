@@ -145,8 +145,8 @@ export default function AdminPartnersPage() {
                   <StatusBadge status={p.status} />
                 </div>
                 <p className="text-caption text-neutral-600">
-                  {p.partnerProfile?.city || 'City N/A'} · {p.partnerProfile?.experienceYears ?? 0} yrs · Rating{' '}
-                  {p.partnerProfile?.ratingAvg ?? 0} ★ · ₹{p.partnerProfile?.monthlyRateInr ?? 18000}/mo
+                  {p.partnerProfile?.city || 'Thiruvananthapuram'} · {p.partnerProfile?.experienceYears ?? 0} yrs · Score{' '}
+                  {p.partnerProfile?.ratingAvg ?? 0}/10 · ₹{p.partnerProfile?.monthlyRateInr ?? 6500}/mo
                 </p>
                 <p className="text-caption text-neutral-500">
                   Skills: {p.partnerProfile?.skills.join(', ') || 'None listed'} · Languages:{' '}
@@ -280,7 +280,7 @@ export default function AdminPartnersPage() {
               <h3 className="font-semibold mb-2">Reviews ({detail.reviewsReceived.length})</h3>
               {detail.reviewsReceived.map((r) => (
                 <div key={r.id} className="border-b border-neutral-100 py-2 text-caption">
-                  <span className="font-semibold text-secondary-700">{r.rating} ★</span> — {r.comment || 'No comment'}
+                  <span className="font-semibold text-secondary-700">{r.rating}/10</span> — {r.comment || 'No comment'}
                 </div>
               ))}
             </div>

@@ -50,11 +50,22 @@ interface ReferralRow {
   freeVisitsEarned: number;
 }
 
+interface AddonInvoiceRow {
+  id: string;
+  scheduledAt: string;
+  status: string;
+  paymentStatus: string;
+  totalInr: number;
+  addon: { name: string; unitLabel: string };
+  provider?: { fullName: string } | null;
+}
+
 export default function RequesterPlanBillingPage() {
   const { showToast } = useToast();
   const [plans, setPlans] = useState<PlanOpt[]>([]);
   const [subs, setSubs] = useState<SubRow[]>([]);
   const [referrals, setReferrals] = useState<ReferralRow[]>([]);
+  const [addonBookings, setAddonBookings] = useState<AddonInvoiceRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [selectedCode, setSelectedCode] = useState('BASIC_COMPANION');
@@ -76,14 +87,16 @@ export default function RequesterPlanBillingPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [cat, s, r] = await Promise.all([
+      const [cat, s, r, ab] = await Promise.all([
         apiFetch<{ plans: PlanOpt[] }>('/plans'),
         apiFetch<SubRow[]>('/requester/subscriptions'),
         apiFetch<ReferralRow[]>('/requester/referrals'),
+        apiFetch<AddonInvoiceRow[]>('/requester/addon-bookings').catch(() => []),
       ]);
       setPlans(cat.plans);
       setSubs(s);
       setReferrals(r);
+      setAddonBookings(ab);
       if (s[0] && !splitTargetId) setSplitTargetId(s[0].id);
     } finally {
       setLoading(false);
@@ -275,6 +288,7 @@ export default function RequesterPlanBillingPage() {
                     </div>
                     <p className="text-caption text-neutral-600">
                       {s.billingCycle} · Total: ₹{s.totalPayableInr.toLocaleString('en-IN')} (GST ₹{s.gstAmountInr})
+                      {s.nextBillingDate ? ` · Next Due Date: ${new Date(s.nextBillingDate).toLocaleDateString('en-IN')}` : ''}
                     </p>
                   </div>
                   {s.status !== 'ACTIVE' && (
@@ -323,6 +337,26 @@ export default function RequesterPlanBillingPage() {
               </div>
             ))}
           </section>
+
+          {addonBookings.length > 0 && (
+            <section className="border border-neutral-200 bg-white p-6 space-y-3">
+              <h2 className="font-display text-h5 font-semibold">Clinical Add-Ons, Escorts & Pack Invoices ({addonBookings.length})</h2>
+              <div className="divide-y divide-neutral-200">
+                {addonBookings.map((b) => (
+                  <div key={b.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-body-sm">
+                    <div>
+                      <p className="font-semibold text-neutral-950">{b.addon.name} — ₹{b.totalInr.toLocaleString('en-IN')}</p>
+                      <p className="text-caption text-neutral-600">
+                        Scheduled: {new Date(b.scheduledAt).toLocaleString('en-IN')}
+                        {b.provider ? ` · Assigned Provider: ${b.provider.fullName}` : ' · Provider assignment pending'}
+                      </p>
+                    </div>
+                    <StatusBadge status={b.paymentStatus} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <form onSubmit={saveSplits} className="border border-neutral-200 bg-white p-5 space-y-3">

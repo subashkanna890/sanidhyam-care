@@ -148,11 +148,16 @@ export default function PartnerDocumentsPage() {
               <li>Never handle family cash, ATM cards, bank OTPs, or PINs under any circumstance.</li>
               <li>Complete GPS check-in within the family geofence, submit Visit Note before checkout, and respect DPDP elder privacy.</li>
             </ul>
-            {data?.profile?.codeOfConductAcceptedAt ? (
+            {data?.profile?.codeOfConductAcceptedAt && (
               <p className="text-caption font-semibold text-emerald-700">
-                Signed by {data.profile.codeOfConductSignedName} on {new Date(data.profile.codeOfConductAcceptedAt).toLocaleDateString('en-IN')}.
+                Signed by {data.profile.codeOfConductSignedName} on{' '}
+                {new Date(data.profile.codeOfConductAcceptedAt).toLocaleDateString('en-IN')} · Annual renewal due{' '}
+                {new Date(new Date(data.profile.codeOfConductAcceptedAt).getTime() + 365 * 86400_000).toLocaleDateString('en-IN')}
+                {Date.now() - new Date(data.profile.codeOfConductAcceptedAt).getTime() > 365 * 86400_000 ? ' (RENEWAL OVERDUE)' : ''}.
               </p>
-            ) : (
+            )}
+            {(!data?.profile?.codeOfConductAcceptedAt ||
+              Date.now() - new Date(data.profile.codeOfConductAcceptedAt).getTime() > 365 * 86400_000) && (
               <div className="space-y-3 pt-2 border-t border-neutral-200">
                 <label className="flex items-center gap-2 text-body-sm cursor-pointer">
                   <input type="checkbox" checked={conductAgreed} onChange={(e) => setConductAgreed(e.target.checked)} className="h-4 w-4 accent-primary-700" />
@@ -160,7 +165,7 @@ export default function PartnerDocumentsPage() {
                 </label>
                 <div className="flex flex-wrap items-end gap-3">
                   <Input label="Type Full Legal Name to Sign" value={conductName} onChange={(e) => setConductName(e.target.value)} required />
-                  <Button type="submit">Sign Code of Conduct</Button>
+                  <Button type="submit">Sign Annual Code of Conduct</Button>
                 </div>
               </div>
             )}

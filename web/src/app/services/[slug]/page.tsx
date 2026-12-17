@@ -100,7 +100,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               <h3 className="font-display text-h4 font-normal text-neutral-950">Admin-Assigned Care Guarantee</h3>
               <p className="text-body font-light text-neutral-600">
                 Sanidhyam does not leave families searching through unverified listings. Submit your parent’s Care
-                Request and our coordinator assigns an Aadhaar & police-verified Care Partner with GPS-checked attendance.
+                Request and our coordinator assigns an Aadhaar & police-verified Sanidhyam Companion with GPS-checked attendance.
               </p>
               <div className="flex items-start gap-2.5 text-caption text-neutral-600">
                 <MapPin className="h-4 w-4 text-primary-700 shrink-0 mt-0.5" />

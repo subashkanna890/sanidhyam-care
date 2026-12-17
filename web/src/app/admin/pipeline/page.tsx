@@ -72,6 +72,12 @@ export default function AdminPipelinePage() {
   const [agreementTarget, setAgreementTarget] = useState<OnboardingRow | null>(null);
   const [planSummary, setPlanSummary] = useState('Plan 1: Basic Companion Visits (2x/week · 3 hrs)');
   const [monthlyFee, setMonthlyFee] = useState('6500');
+  const [firstVisitTarget, setFirstVisitTarget] = useState<OnboardingRow | null>(null);
+  const [fvPlanAgreed, setFvPlanAgreed] = useState('Plan 1: Basic Companion Visits (₹6,500/mo)');
+  const [fvEmergencyContacts, setFvEmergencyContacts] = useState('');
+  const [fvNotes, setFvNotes] = useState('');
+  const [fvPhotoConsent, setFvPhotoConsent] = useState(false);
+  const [fvVoiceConsent, setFvVoiceConsent] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -184,6 +190,34 @@ export default function AdminPipelinePage() {
     }
   };
 
+  const submitFirstVisit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firstVisitTarget) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/admin/pipeline/${firstVisitTarget.id}/stage`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          stage: 'FIRST_VISIT_DONE',
+          planAgreed: fvPlanAgreed,
+          emergencyContacts: fvEmergencyContacts,
+          notes: fvNotes,
+          photoConsentObtained: fvPhotoConsent,
+          voiceNoteConsentObtained: fvVoiceConsent,
+        }),
+      });
+      setFirstVisitTarget(null);
+      setFvNotes('');
+      setFvEmergencyContacts('');
+      showToast({ title: 'First Visit Details & DPDP Consent Recorded', tone: 'success' });
+      load();
+    } catch (err) {
+      showToast({ title: 'First Visit Blocked', description: err instanceof Error ? err.message : 'Ensure Safety Check is passed first.', tone: 'danger' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const filtered = stageFilter === 'ALL' ? items : items.filter((i) => i.stage === stageFilter);
 
   return (
@@ -285,6 +319,13 @@ export default function AdminPipelinePage() {
                 <Button
                   size="md"
                   variant="secondary"
+                  onClick={() => setFirstVisitTarget(item)}
+                >
+                  First Visit Form
+                </Button>
+                <Button
+                  size="md"
+                  variant="secondary"
                   leftIcon={<FileSignature className="h-4 w-4" />}
                   onClick={() => {
                     setAgreementTarget(item);
@@ -373,6 +414,25 @@ export default function AdminPipelinePage() {
             Includes Sanidhyam Companion No-Medicine / No-Cash / No-OTP Rule, 2-visit companion switch guarantee, 90-day review notice, and DPDP Privacy clause (to be reviewed by lawyer).
           </p>
           <Button type="submit" loading={busy}>Generate & Send for E-Signature</Button>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(firstVisitTarget)} onClose={() => setFirstVisitTarget(null)} title="First Visit Form (Plan, Emergency Contacts & Permissions)">
+        <form onSubmit={submitFirstVisit} className="space-y-4">
+          <Input label="Plan Agreed With Family" value={fvPlanAgreed} onChange={(e) => setFvPlanAgreed(e.target.value)} required />
+          <Input label="Verified Emergency Contacts (Doctor / Neighbour / Family)" value={fvEmergencyContacts} onChange={(e) => setFvEmergencyContacts(e.target.value)} required placeholder="e.g. Neighbour Mrs. Latha +91 98470..., Physician Dr. Kurup" />
+          <Textarea label="Elder Personality, Language & First Visit Notes" value={fvNotes} onChange={(e) => setFvNotes(e.target.value)} />
+          <div className="border-t border-neutral-200 pt-3 space-y-2">
+            <label className="flex items-center gap-2 text-body-sm cursor-pointer">
+              <input type="checkbox" checked={fvPhotoConsent} onChange={(e) => setFvPhotoConsent(e.target.checked)} className="h-4 w-4 accent-primary-700" />
+              <span>Elder consented to optional visit photos in Weekly Reports</span>
+            </label>
+            <label className="flex items-center gap-2 text-body-sm cursor-pointer">
+              <input type="checkbox" checked={fvVoiceConsent} onChange={(e) => setFvVoiceConsent(e.target.checked)} className="h-4 w-4 accent-primary-700" />
+              <span>Elder consented to Nurse Weekly Voice Summary</span>
+            </label>
+          </div>
+          <Button type="submit" loading={busy}>Save First Visit & Advance Stage</Button>
         </form>
       </Modal>
     </AdminShell>

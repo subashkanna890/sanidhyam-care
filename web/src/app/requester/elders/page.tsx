@@ -22,6 +22,15 @@ interface FamilyInviteRow {
   accessLevel: string;
 }
 
+interface ConsentPayload {
+  allowPhoto: boolean;
+  allowVoiceNote: boolean;
+  allowFamilySharing: boolean;
+  allowMemoryBook: boolean;
+  allowCircleGallery: boolean;
+  history?: { at: string; source?: string; allowPhoto?: boolean; allowVoiceNote?: boolean; allowFamilySharing?: boolean }[] | null;
+}
+
 interface ElderRow {
   id: string;
   name: string;
@@ -57,6 +66,7 @@ export default function RequesterEldersPage() {
   const [medDrafts, setMedDrafts] = useState<Record<string, { name: string; dosage: string; time: string }>>({});
   const [checklistsByElder, setChecklistsByElder] = useState<Record<string, ChecklistRow[]>>({});
   const [invitesByElder, setInvitesByElder] = useState<Record<string, FamilyInviteRow[]>>({});
+  const [consentsByElder, setConsentsByElder] = useState<Record<string, ConsentPayload>>({});
   const [taskDrafts, setTaskDrafts] = useState<Record<string, string>>({});
   const [inviteDrafts, setInviteDrafts] = useState<
     Record<string, { fullName: string; email: string; relationship: string; accessLevel: 'VIEW_ONLY' | 'VIEW_AND_CHECKLIST' | 'BILLING_SPLIT' }>
@@ -70,18 +80,29 @@ export default function RequesterEldersPage() {
       setElders(list);
       const clMap: Record<string, ChecklistRow[]> = {};
       const invMap: Record<string, FamilyInviteRow[]> = {};
+      const conMap: Record<string, ConsentPayload> = {};
       await Promise.all(
         list.map(async (el) => {
-          const [cl, inv] = await Promise.all([
+          const [cl, inv, con] = await Promise.all([
             apiFetch<ChecklistRow[]>(`/requester/elders/${el.id}/checklist`).catch(() => []),
             apiFetch<FamilyInviteRow[]>(`/requester/elders/${el.id}/family-members`).catch(() => []),
+            apiFetch<ConsentPayload>(`/privacy/consents/${el.id}`).catch(() => ({
+              allowPhoto: false,
+              allowVoiceNote: false,
+              allowFamilySharing: true,
+              allowMemoryBook: false,
+              allowCircleGallery: false,
+              history: [],
+            })),
           ]);
           clMap[el.id] = cl;
           invMap[el.id] = inv;
+          conMap[el.id] = con;
         }),
       );
       setChecklistsByElder(clMap);
       setInvitesByElder(invMap);
+      setConsentsByElder(conMap);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load elder profiles.');
     } finally {
@@ -166,6 +187,30 @@ export default function RequesterEldersPage() {
     });
     setInviteDrafts((p) => ({ ...p, [elderId]: { fullName: '', email: '', relationship: 'Son / Daughter Abroad', accessLevel: 'VIEW_AND_CHECKLIST' } }));
     showToast({ title: 'Overseas Family Member Invited', tone: 'success' });
+    load();
+  };
+
+  const toggleConsent = async (elderId: string, field: keyof Omit<ConsentPayload, 'history'>, value: boolean) => {
+    const current = consentsByElder[elderId] || {
+      allowPhoto: false,
+      allowVoiceNote: false,
+      allowFamilySharing: true,
+      allowMemoryBook: false,
+      allowCircleGallery: false,
+    };
+    const next = { ...current, [field]: value };
+    await apiFetch(`/privacy/consents/${elderId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        allowPhoto: next.allowPhoto,
+        allowVoiceNote: next.allowVoiceNote,
+        allowFamilySharing: next.allowFamilySharing,
+        allowMemoryBook: next.allowMemoryBook,
+        allowCircleGallery: next.allowCircleGallery,
+        elderConfirmedVerbally: true,
+      }),
+    });
+    showToast({ title: 'DPDP Privacy Consent Saved', tone: 'success' });
     load();
   };
 
@@ -318,9 +363,19 @@ export default function RequesterEldersPage() {
                   </p>
                   <div className="flex flex-wrap gap-2 text-caption">
                     {(invitesByElder[elder.id] || []).map((inv) => (
-                      <span key={inv.id} className="border border-neutral-200 bg-neutral-50 px-2.5 py-1">
-                        {inv.fullName} ({inv.relationship}) · {inv.accessLevel}
-                      </span>
+                      <div key={inv.id} className="border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 flex items-center gap-2">
+                        <span>{inv.fullName} ({inv.relationship}) · {inv.accessLevel}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(`${window.location.origin}/family/${inv.id}`);
+                            showToast({ title: 'Overseas Family Link Copied', description: `/family/${inv.id}`, tone: 'info' });
+                          }}
+                          className="font-semibold text-primary-700 underline"
+                        >
+                          Copy Link
+                        </button>
+                      </div>
                     ))}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -378,6 +433,46 @@ export default function RequesterEldersPage() {
                       Invite Family Member
                     </Button>
                   </div>
+                </div>
+
+                <div className="space-y-3 border-t border-neutral-200 pt-4">
+                  <p className="font-semibold text-caption uppercase tracking-wider text-neutral-600">
+                    India DPDP Act Consent & Audit Trail (Draft — To Be Reviewed by Lawyer)
+                  </p>
+                  {(() => {
+                    const con = consentsByElder[elder.id];
+                    if (!con) return null;
+                    return (
+                      <div className="space-y-2 text-body-sm">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          {(
+                            [
+                              ['allowPhoto', 'Weekly Visit Photos'],
+                              ['allowVoiceNote', 'Short Voice Summary'],
+                              ['allowFamilySharing', 'Share With Named Overseas Family'],
+                              ['allowMemoryBook', 'Yearly Memory Book Stories'],
+                              ['allowCircleGallery', 'Sanidhyam Circle Photos'],
+                            ] as const
+                          ).map(([key, label]) => (
+                            <label key={key} className="flex items-center gap-2 border border-neutral-200 bg-neutral-50 px-3 py-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(con[key])}
+                                onChange={(e) => toggleConsent(elder.id, key, e.target.checked)}
+                                className="h-4 w-4 accent-primary-700"
+                              />
+                              <span className="text-caption font-medium">{label}</span>
+                            </label>
+                          ))}
+                        </div>
+                        {Array.isArray(con.history) && con.history.length > 0 && (
+                          <p className="text-caption text-neutral-500">
+                            Latest consent record: {new Date(con.history[con.history.length - 1].at).toLocaleString('en-IN')} ({con.history.length} revision{con.history.length > 1 ? 's' : ''})
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             );

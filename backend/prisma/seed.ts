@@ -338,6 +338,17 @@ async function main() {
       description: 'Warm festive visit with video-call setup for overseas family & Memory Book photo.',
       sortOrder: 7,
     },
+    {
+      code: 'HOSPITAL_TO_HOME_PACK',
+      name: 'Hospital-to-Home Transition Pack (14 Days)',
+      category: 'TRANSITION_PACK',
+      minPriceInr: 10000,
+      maxPriceInr: 10000,
+      defaultPriceInr: 10000,
+      unitLabel: '14-day pack (daily visits + nurse review)',
+      description: 'Post-discharge 14-day transition pack with daily companion visits and a Supervising Nurse clinical review.',
+      sortOrder: 8,
+    },
   ];
 
   for (const addon of reportAddons) {

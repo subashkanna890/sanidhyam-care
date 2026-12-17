@@ -564,9 +564,29 @@ export class PartnerService {
   ) {
     const shift = await this.prisma.shift.findUnique({
       where: { id: shiftId },
-      include: { careRequest: true, careLog: true, partner: { select: { fullName: true } } },
+      include: {
+        careRequest: { include: { elderProfile: { include: { consentRecord: true } } } },
+        careLog: true,
+        partner: { select: { fullName: true } },
+      },
     });
     if (!shift || shift.partnerId !== partnerId) throw new NotFoundException('Shift not found.');
+
+    if (shift.careRequest.elderProfileId) {
+      const consent = shift.careRequest.elderProfile?.consentRecord;
+      if (Array.isArray(dto.photoUrls) && dto.photoUrls.length > 0 && !consent?.allowPhoto) {
+        throw new BadRequestException({
+          code: 'ELDER_PHOTO_CONSENT_REQUIRED',
+          message: 'Visit photos require elder DPDP photo consent before attaching.',
+        });
+      }
+      if (dto.voiceSummaryUrl?.trim() && !consent?.allowVoiceNote) {
+        throw new BadRequestException({
+          code: 'ELDER_VOICE_CONSENT_REQUIRED',
+          message: 'Weekly voice summary references require elder DPDP voice consent before attaching.',
+        });
+      }
+    }
 
     const isPlan3NurseShift =
       shift.careRequest.planCode === 'HOME_NURSE_DAY' ||

@@ -383,6 +383,8 @@ export class AdminOpsService {
         }
         if (!prof?.nurseSignOffAt || !prof?.codeOfConductAcceptedAt) {
           conflicts.push('Pending Supervising Nurse sign-off and/or signed Code of Conduct');
+        } else if (Date.now() - prof.codeOfConductAcceptedAt.getTime() > 365 * 86400_000) {
+          conflicts.push('Annual Code of Conduct renewal overdue (> 12 months)');
         }
 
         const missingSkills = req.serviceTypes.filter(

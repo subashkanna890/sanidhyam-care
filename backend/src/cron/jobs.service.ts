@@ -245,8 +245,23 @@ export class JobsService {
       });
     }
 
+    // DPDP Act Photo Retention Enforcement (raw visit audio is never stored; prune expired photos beyond retentionDays)
+    const cfg = await this.settings.getAll();
+    const retentionDays = Math.max(30, cfg.retentionDays || 365);
+    const retentionCutoff = new Date(Date.now() - retentionDays * 86400_000);
+    const [prunedLogs, prunedReports] = await Promise.all([
+      this.prisma.careLog.updateMany({
+        where: { createdAt: { lt: retentionCutoff }, photoUrls: { isEmpty: false } },
+        data: { photoUrls: [] },
+      }),
+      this.prisma.weeklyReport.updateMany({
+        where: { createdAt: { lt: retentionCutoff }, photoUrls: { isEmpty: false } },
+        data: { photoUrls: [] },
+      }),
+    ]);
+
     this.logger.log(
-      `Daily summary check completed (${expiring.length} expiring docs, ${ninetyDue.length} 90-day reviews flagged).`,
+      `Daily summary check completed (${expiring.length} expiring docs, ${ninetyDue.length} 90-day reviews flagged, ${prunedLogs.count + prunedReports.count} photo sets purged per ${retentionDays}d DPDP retention).`,
     );
   }
 }

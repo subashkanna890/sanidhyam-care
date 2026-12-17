@@ -129,7 +129,7 @@ export default function AdminComplaintsPage() {
                 <div key={r.id} className="p-5 flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold">{r.rating} ★</span>
+                      <span className="font-semibold">{r.rating}/10</span>
                       <span className="text-caption text-neutral-600">
                         {r.requester.fullName} → {r.partner.fullName} ({r.reviewMonth})
                       </span>
