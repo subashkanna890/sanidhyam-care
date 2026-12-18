@@ -1,0 +1,62 @@
+{
+  "updatedAt": "2026-12-18T11:38:42.153Z",
+  "version": "v3",
+  "slides": {
+    "1": {
+      "source": "1-companion-tea.mp4",
+      "hasAudio": true,
+      "audioSource": "source",
+      "durationSec": 9.5,
+      "lufs": "-18.07 LUFS",
+      "truePeak": "-1.67 dBTP",
+      "video1080File": "hero-1-1080.v3.mp4",
+      "webm1080File": "hero-1-1080.v3.webm",
+      "video720File": "hero-1-720.v3.mp4",
+      "webm720File": "hero-1-720.v3.webm",
+      "posterUrl": "/images/hero-1.v2.webp",
+      "posterMobileUrl": "/images/hero-1-1280.v2.webp"
+    },
+    "2": {
+      "source": "2-doctor-nurse-visit.mp4",
+      "hasAudio": true,
+      "audioSource": "source",
+      "durationSec": 9.5,
+      "lufs": "-18.31 LUFS",
+      "truePeak": "-1.78 dBTP",
+      "video1080File": "hero-2-1080.v3.mp4",
+      "webm1080File": "hero-2-1080.v3.webm",
+      "video720File": "hero-2-720.v3.mp4",
+      "webm720File": "hero-2-720.v3.webm",
+      "posterUrl": "/images/hero-2.v2.webp",
+      "posterMobileUrl": "/images/hero-2-1280.v2.webp"
+    },
+    "3": {
+      "source": "3-home-nurse-care.mp4",
+      "hasAudio": true,
+      "audioSource": "source",
+      "durationSec": 9.5,
+      "lufs": "-18.25 LUFS",
+      "truePeak": "-5.30 dBTP",
+      "video1080File": "hero-3-1080.v3.mp4",
+      "webm1080File": "hero-3-1080.v3.webm",
+      "video720File": "hero-3-720.v3.mp4",
+      "webm720File": "hero-3-720.v3.webm",
+      "posterUrl": "/images/hero-3.v2.webp",
+      "posterMobileUrl": "/images/hero-3-1280.v2.webp"
+    },
+    "4": {
+      "source": "4-family-community.mp4",
+      "hasAudio": true,
+      "audioSource": "source",
+      "durationSec": 9.5,
+      "lufs": "-18.02 LUFS",
+      "truePeak": "-4.69 dBTP",
+      "video1080File": "hero-4-1080.v3.mp4",
+      "webm1080File": "hero-4-1080.v3.webm",
+      "video720File": "hero-4-720.v3.mp4",
+      "webm720File": "hero-4-720.v3.webm",
+      "posterUrl": "/images/hero-4.v2.webp",
+      "posterMobileUrl": "/images/hero-4-1280.v2.webp"
+    }
+  }
+}

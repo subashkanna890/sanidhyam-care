@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 const GENERATED_VISUALS = [
   {
     placement: 'Hero Slides 1–4',
-    files: '/videos/hero-1..4-{1080,720}.v2.{mp4,webm} & /images/hero-1..4{.v2,-1280.v2}.webp',
+    files: '/videos/hero-1..4-{1080,720}.v3.{mp4,webm} & /images/hero-1..4{.v2,-1280.v2}.webp',
     tool: 'Google Gemini / Veo generative video',
-    note: 'Fictional scenes illustrating senior care companionship, nursing check-ups, mobility support, and family video calls. Not real families, companions, or nurses.',
+    note: 'Fictional scenes with normalized ambient audio illustrating senior care companionship, nursing check-ups, mobility support, and family video calls. Not real families, companions, or nurses.',
   },
   {
     placement: 'Card Graphics (5 editorial illustrations)',

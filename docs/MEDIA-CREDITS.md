@@ -2,7 +2,7 @@
 
 All third-party photographs below are commercial-use Creative Commons works sourced from Wikimedia Commons and Openverse (Flickr) with attribution preserved below and on [`/credits`](https://sanidhyam.16-179-192-124.sslip.io/credits). Images were cropped (`4:3`, `1600x1200` and `800x600`), converted to WebP, and stripped of personal EXIF metadata.
 
-Original neutral editorial illustrations (5 SVG-derived `4:3` WebPs) were created in-house, and the 4 hero background videos (`/web/media-source/1..4*.mp4` -> `hero-1..4-1080.v2.{mp4,webm}` and `hero-1..4-720.v2.{mp4,webm}` plus `1920` / `1280` `.v2.webp` posters) were encoded directly from Sanidhyam's supplied Kerala senior-care clips as seamless `9.50s` `xfade` loops.
+Original neutral editorial illustrations (5 SVG-derived `4:3` WebPs) were created in-house, and the 4 hero background videos (`/web/media-source/1..4*.mp4` -> `hero-1..4-1080.v3.{mp4,webm}` and `hero-1..4-720.v3.{mp4,webm}` plus `1920` / `1280` `.v2.webp` posters) were encoded directly from Sanidhyam's supplied Kerala senior-care clips as seamless `9.50s` `xfade` loops with normalized `-18 LUFS` stereo `48 kHz` audio (`AAC-LC 128 kbps` in MP4, `Opus 128 kbps` in WebM) and `0.4s` fade/crossfade boundaries.
 
 ---
 
@@ -22,14 +22,14 @@ Original neutral editorial illustrations (5 SVG-derived `4:3` WebPs) were create
 
 ## 2. Hero Background Videos (Illustrative AI-Generated Visuals — `/web/public/videos/` + `/web/public/images/`)
 
-All four hero background videos were **AI-generated via Google Gemini / Veo generative video** and depict fictional scenarios and fictional characters; they do **not** show real Sanidhyam families, elders, companions, or nurses (see `/media-credits`). Real photographs and consented pilot videos will replace them after the Thiruvananthapuram pilot launches. Rebuild from `/web/media-source/` in one command via `npm run build:hero-videos`.
+All four hero background videos were **AI-generated via Google Gemini / Veo generative video** and depict fictional scenarios and fictional characters; they do **not** show real Sanidhyam families, elders, companions, or nurses (see `/media-credits`). Each clip includes its original ambient audio track normalized to ~`-18 LUFS` (`-1.5 dBTP` max true peak) with seamless `0.5s` `acrossfade` and `0.4s` fade-in/out boundaries. No separate background music track was needed (`ambient-N.mp3` fallback remains ready for future silent clips). Real photographs and consented pilot videos will replace them after the Thiruvananthapuram pilot launches. Rebuild from `/web/media-source/` in one command via `npm run build:hero-videos`.
 
 | Versioned Output Files | Source Clip | Tool & Usage Notice | Codec / Specs & Sizes |
 | :--- | :--- | :--- | :--- |
-| `hero-1-1080.v2.mp4`, `hero-1-720.v2.mp4`, `.v2.webm`, `hero-1{.v2,-1280.v2}.webp` | `1-companion-tea.mp4` (`1280x720`, `3.78 MB`) | AI-generated via Google Gemini / Veo (illustrative companion tea visit; fictional) | `1920x1080` (`5.90 MB`), `1280x720` (`1.94 MB`), `24fps`, `9.50s` |
-| `hero-2-1080.v2.mp4`, `hero-2-720.v2.mp4`, `.v2.webm`, `hero-2{.v2,-1280.v2}.webp` | `2-doctor-nurse-visit.mp4` (`1280x720`, `3.75 MB`) | AI-generated via Google Gemini / Veo (illustrative nurse BP check; fictional) | `1920x1080` (`5.68 MB`), `1280x720` (`1.88 MB`), `24fps`, `9.50s` |
-| `hero-3-1080.v2.mp4`, `hero-3-720.v2.mp4`, `.v2.webm`, `hero-3{.v2,-1280.v2}.webp` | `3-home-nurse-care.mp4` (`1280x720`, `3.83 MB`) | AI-generated via Google Gemini / Veo (illustrative indoor mobility support; fictional) | `1920x1080` (`5.76 MB`), `1280x720` (`1.88 MB`), `24fps`, `9.50s` |
-| `hero-4-1080.v2.mp4`, `hero-4-720.v2.mp4`, `.v2.webm`, `hero-4{.v2,-1280.v2}.webp` | `4-family-community.mp4` (`1280x720`, `3.87 MB`) | AI-generated via Google Gemini / Veo (illustrative family video call; fictional) | `1920x1080` (`6.12 MB`), `1280x720` (`1.96 MB`), `24fps`, `9.50s` |
+| `hero-1-1080.v3.mp4`, `hero-1-720.v3.mp4`, `.v3.webm`, `hero-1{.v2,-1280.v2}.webp` | `1-companion-tea.mp4` (`1280x720`, `3.78 MB`) | AI-generated via Google Gemini / Veo (illustrative companion tea visit; fictional) | `1920x1080` + `1280x720`, `24fps`, `9.50s`, AAC/Opus 48kHz stereo |
+| `hero-2-1080.v3.mp4`, `hero-2-720.v3.mp4`, `.v3.webm`, `hero-2{.v2,-1280.v2}.webp` | `2-doctor-nurse-visit.mp4` (`1280x720`, `3.75 MB`) | AI-generated via Google Gemini / Veo (illustrative nurse BP check; fictional) | `1920x1080` + `1280x720`, `24fps`, `9.50s`, AAC/Opus 48kHz stereo |
+| `hero-3-1080.v3.mp4`, `hero-3-720.v3.mp4`, `.v3.webm`, `hero-3{.v2,-1280.v2}.webp` | `3-home-nurse-care.mp4` (`1280x720`, `3.83 MB`) | AI-generated via Google Gemini / Veo (illustrative indoor mobility support; fictional) | `1920x1080` + `1280x720`, `24fps`, `9.50s`, AAC/Opus 48kHz stereo |
+| `hero-4-1080.v3.mp4`, `hero-4-720.v3.mp4`, `.v3.webm`, `hero-4{.v2,-1280.v2}.webp` | `4-family-community.mp4` (`1280x720`, `3.87 MB`) | AI-generated via Google Gemini / Veo (illustrative family video call; fictional) | `1920x1080` + `1280x720`, `24fps`, `9.50s`, AAC/Opus 48kHz stereo |
 
 ---
 

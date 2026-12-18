@@ -268,3 +268,22 @@ main {
     padding-top: 30px;
   }
 }
+
+@keyframes heroSoundWavePulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-sound-wave-1 {
+    animation: heroSoundWavePulse 1.6s ease-in-out infinite;
+  }
+  .hero-sound-wave-2 {
+    animation: heroSoundWavePulse 1.6s ease-in-out 0.35s infinite;
+  }
+}

@@ -15,6 +15,7 @@ import { HomeScrollAnimations } from '@/components/home/HomeScrollAnimations';
 
 const rawSlides = [
   {
+    slideNum: 1,
     id: 'companion-visits',
     eyebrow: 'Plan 1 · Companion Visits (₹6,500/mo)',
     headline: 'Trusted presence for your parents, right at home.',
@@ -22,12 +23,13 @@ const rawSlides = [
       'Same Sanidhyam Companion visiting twice a week—sharing tea, stories, hobbies, and warm reminders while you live abroad.',
     posterUrl: '/images/hero-1.v2.webp',
     posterMobileUrl: '/images/hero-1-1280.v2.webp',
-    video1080File: 'hero-1-1080.v2.mp4',
-    webm1080File: 'hero-1-1080.v2.webm',
-    video720File: 'hero-1-720.v2.mp4',
-    webm720File: 'hero-1-720.v2.webm',
+    video1080File: 'hero-1-1080.v3.mp4',
+    webm1080File: 'hero-1-1080.v3.webm',
+    video720File: 'hero-1-720.v3.mp4',
+    webm720File: 'hero-1-720.v3.webm',
   },
   {
+    slideNum: 2,
     id: 'customisable-care',
     eyebrow: 'Plan 2 · Customisable Care',
     headline: 'Companion warmth backed by visiting nurses & doctors.',
@@ -35,12 +37,13 @@ const rawSlides = [
       'Add scheduled doctor reviews, nurse BP/sugar visits, nutrition guidance, or yoga & physiotherapy sessions as needed.',
     posterUrl: '/images/hero-2.v2.webp',
     posterMobileUrl: '/images/hero-2-1280.v2.webp',
-    video1080File: 'hero-2-1080.v2.mp4',
-    webm1080File: 'hero-2-1080.v2.webm',
-    video720File: 'hero-2-720.v2.mp4',
-    webm720File: 'hero-2-720.v2.webm',
+    video1080File: 'hero-2-1080.v3.mp4',
+    webm1080File: 'hero-2-1080.v3.webm',
+    video720File: 'hero-2-720.v3.mp4',
+    webm720File: 'hero-2-720.v3.webm',
   },
   {
+    slideNum: 3,
     id: 'tea-companionship',
     eyebrow: 'Thiruvananthapuram Pilot · Mid-January 2027',
     headline: 'Warm tea, calm conversation, real presence.',
@@ -48,12 +51,13 @@ const rawSlides = [
       '15-family pilot launching in Thiruvananthapuram with police-verified nursing students trained and signed off before every home visit.',
     posterUrl: '/images/hero-3.v2.webp',
     posterMobileUrl: '/images/hero-3-1280.v2.webp',
-    video1080File: 'hero-3-1080.v2.mp4',
-    webm1080File: 'hero-3-1080.v2.webm',
-    video720File: 'hero-3-720.v2.mp4',
-    webm720File: 'hero-3-720.v2.webm',
+    video1080File: 'hero-3-1080.v3.mp4',
+    webm1080File: 'hero-3-1080.v3.webm',
+    video720File: 'hero-3-720.v3.mp4',
+    webm720File: 'hero-3-720.v3.webm',
   },
   {
+    slideNum: 4,
     id: 'weekly-nurse-report',
     eyebrow: 'Weekly Report & Strict Boundaries',
     headline: 'Weekly photo & voice updates, strict safety rules.',
@@ -61,21 +65,35 @@ const rawSlides = [
       'GPS check-in/out on every visit, nurse-written weekly family updates with elder consent, and zero touching of cash, OTPs, or medicines.',
     posterUrl: '/images/hero-4.v2.webp',
     posterMobileUrl: '/images/hero-4-1280.v2.webp',
-    video1080File: 'hero-4-1080.v2.mp4',
-    webm1080File: 'hero-4-1080.v2.webm',
-    video720File: 'hero-4-720.v2.mp4',
-    webm720File: 'hero-4-720.v2.webm',
+    video1080File: 'hero-4-1080.v3.mp4',
+    webm1080File: 'hero-4-1080.v3.webm',
+    video720File: 'hero-4-720.v3.mp4',
+    webm720File: 'hero-4-720.v3.webm',
   },
 ];
 
+interface HeroMediaManifest {
+  slides?: Record<string, { hasAudio?: boolean }>;
+}
+
 export default function HomePage() {
   const videosDir = path.join(process.cwd(), 'public', 'videos');
+  const manifestPath = path.join(process.cwd(), 'src', 'generated', 'hero-media-manifest.json');
+  let manifest: HeroMediaManifest = {};
+  if (fs.existsSync(manifestPath)) {
+    try {
+      manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as HeroMediaManifest;
+    } catch {
+      manifest = {};
+    }
+  }
   const mediaBase = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL || '/videos').replace(/\/+$/, '');
   const heroSlides: HeroSlideItem[] = rawSlides.map((slide) => {
     const has1080Mp4 = fs.existsSync(path.join(videosDir, slide.video1080File));
     const has1080Webm = fs.existsSync(path.join(videosDir, slide.webm1080File));
     const has720Mp4 = fs.existsSync(path.join(videosDir, slide.video720File));
     const has720Webm = fs.existsSync(path.join(videosDir, slide.webm720File));
+    const slideMeta = manifest.slides?.[String(slide.slideNum)];
     return {
       id: slide.id,
       eyebrow: slide.eyebrow,
@@ -88,6 +106,7 @@ export default function HomePage() {
       video720Url: has720Mp4 ? `${mediaBase}/${slide.video720File}` : undefined,
       video720WebmUrl: has720Webm ? `${mediaBase}/${slide.webm720File}` : undefined,
       hasVideo: has1080Mp4 || has1080Webm || has720Mp4 || has720Webm,
+      hasAudio: slideMeta?.hasAudio ?? true,
     };
   });
 
