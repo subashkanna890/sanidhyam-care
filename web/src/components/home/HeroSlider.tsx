@@ -11,8 +11,11 @@ export interface HeroSlideItem {
   headline: string;
   subtext: string;
   posterUrl: string;
+  posterMobileUrl?: string;
   videoUrl: string;
   videoWebmUrl?: string;
+  video720Url?: string;
+  video720WebmUrl?: string;
   hasVideo: boolean;
 }
 
@@ -27,6 +30,10 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
   const [warmSlides, setWarmSlides] = useState<number[]>([0]);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [saveData, setSaveData] = useState(false);
+  const [isSmallScreen, setIsSmallScreen] = useState(false);
+  const [readySlides, setReadySlides] = useState<Record<number, boolean>>({});
+  const [failedSlides, setFailedSlides] = useState<Record<number, boolean>>({});
+  const retriedRef = useRef<Record<number, boolean>>({});
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const copyGroupRef = useRef<HTMLDivElement | null>(null);
   const progressBarRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -36,10 +43,11 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
   useEffect(() => {
     setWarmSlides((prev) => (prev.includes(active) ? prev : [...prev, active]));
     if (posterOnly || slides.length <= 1) return;
+    // Start warming the next slide ~3 seconds before the 8s auto-advance
     const warmTimer = window.setTimeout(() => {
       const nextIdx = (active + 1) % slides.length;
       setWarmSlides((prev) => (prev.includes(nextIdx) ? prev : [...prev, nextIdx]));
-    }, 5500);
+    }, 5000);
     return () => window.clearTimeout(warmTimer);
   }, [active, posterOnly, slides.length]);
 
@@ -49,6 +57,11 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
     syncMotion();
     mq.addEventListener('change', syncMotion);
 
+    const screenMq = window.matchMedia('(max-width: 899px)');
+    const syncScreen = () => setIsSmallScreen(screenMq.matches);
+    syncScreen();
+    screenMq.addEventListener('change', syncScreen);
+
     const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
     const syncSaveData = () => setSaveData(Boolean(conn?.saveData));
     syncSaveData();
@@ -56,6 +69,7 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
 
     return () => {
       mq.removeEventListener('change', syncMotion);
+      screenMq.removeEventListener('change', syncScreen);
       conn?.removeEventListener?.('change', syncSaveData);
     };
   }, []);
@@ -77,7 +91,11 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
         video.muted = true;
         video.defaultMuted = true;
 
-        if (idx === active && !posterOnly && !document.hidden) {
+        if (video.readyState >= 2 && video.videoWidth > 0) {
+          setReadySlides((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+        }
+
+        if (idx === active && !posterOnly && !failedSlides[idx] && !document.hidden) {
           const attemptPlay = () => {
             video.muted = true;
             video.defaultMuted = true;
@@ -102,7 +120,10 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
           attemptPlay();
           if (video.readyState < 2) {
             const onCanPlay = () => {
-              if (video.paused && !posterOnly && !document.hidden) {
+              if (video.readyState >= 2 && video.videoWidth > 0) {
+                setReadySlides((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+              }
+              if (video.paused && !posterOnly && !failedSlides[idx] && !document.hidden) {
                 attemptPlay();
               }
             };
@@ -133,7 +154,28 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       cleanups.forEach((fn) => fn());
     };
-  }, [active, posterOnly]);
+  }, [active, posterOnly, failedSlides]);
+
+  const handleVideoError = (idx: number, slide: HeroSlideItem) => {
+    const video = videoRefs.current[idx];
+    console.error(`[HeroSlider] Video playback error on slide ${idx + 1} (${slide.videoUrl})`, video?.error ?? null);
+    if (!retriedRef.current[idx] && video) {
+      retriedRef.current[idx] = true;
+      try {
+        video.load();
+        if (idx === active && !posterOnly) {
+          video.muted = true;
+          video.play().catch(() => {
+            setFailedSlides((prev) => ({ ...prev, [idx]: true }));
+          });
+        }
+        return;
+      } catch {
+        // fall through to poster fallback
+      }
+    }
+    setFailedSlides((prev) => ({ ...prev, [idx]: true }));
+  };
 
   useEffect(() => {
     if (posterOnly) {
@@ -187,6 +229,10 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
       <div className="isolate absolute inset-0">
         {slides.map((slide, idx) => {
           const isVisible = idx === active;
+          const posterSrc = isSmallScreen && slide.posterMobileUrl ? slide.posterMobileUrl : slide.posterUrl;
+          const isVideoReady = Boolean(readySlides[idx]);
+          const hasError = Boolean(failedSlides[idx]);
+          const showPoster = posterOnly || hasError || !isVideoReady;
           return (
             <div
               key={slide.id}
@@ -195,6 +241,16 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
                 isVisible ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
               }`}
             >
+              {showPoster && (
+                /* Show high-res poster while video loads, on error fallback, or with Reduced Motion / Data Saver */
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={posterSrc}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 z-0 h-full w-full object-cover"
+                />
+              )}
               <video
                 ref={(el) => {
                   videoRefs.current[idx] = el;
@@ -204,28 +260,46 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
                 loop
                 playsInline
                 preload={posterOnly ? 'none' : idx === 0 ? 'auto' : warmSlides.includes(idx) ? 'metadata' : 'none'}
-                poster={slide.posterUrl}
+                poster={posterSrc}
+                onLoadedData={(e) => {
+                  const v = e.currentTarget;
+                  if (v.videoWidth > 0) {
+                    setReadySlides((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+                  }
+                }}
+                onPlaying={(e) => {
+                  const v = e.currentTarget;
+                  if (v.videoWidth > 0) {
+                    setReadySlides((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+                  }
+                }}
+                onError={() => handleVideoError(idx, slide)}
                 onEnded={() => {
                   if (!posterOnly && isVisible && slides.length > 1) {
                     setActive((prev) => (prev + 1) % slides.length);
                   }
                 }}
                 aria-hidden="true"
-                className="absolute inset-0 h-full w-full object-cover"
+                className={`absolute inset-0 z-[1] h-full w-full object-cover ${
+                  hasError || posterOnly ? 'hidden' : ''
+                }`}
               >
-                {slide.videoWebmUrl && <source src={slide.videoWebmUrl} type="video/webm" />}
-                <source src={slide.videoUrl} type="video/mp4" />
+                {slide.video720Url ? (
+                  <>
+                    <source media="(min-width: 900px)" src={slide.videoUrl} type="video/mp4" />
+                    {slide.videoWebmUrl && (
+                      <source media="(min-width: 900px)" src={slide.videoWebmUrl} type="video/webm" />
+                    )}
+                    <source src={slide.video720Url} type="video/mp4" />
+                    {slide.video720WebmUrl && <source src={slide.video720WebmUrl} type="video/webm" />}
+                  </>
+                ) : (
+                  <>
+                    <source src={slide.videoUrl} type="video/mp4" />
+                    {slide.videoWebmUrl && <source src={slide.videoWebmUrl} type="video/webm" />}
+                  </>
+                )}
               </video>
-              {posterOnly && (
-                /* Show static poster frame cleanly when reduced motion or Data Saver is enabled */
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={slide.posterUrl}
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-              )}
             </div>
           );
         })}
@@ -239,12 +313,12 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
           }}
         />
 
-        {/* Light left-to-right gradient behind hero copy (~35% black left fading to transparent right) */}
+        {/* Light left-to-right gradient behind hero copy (~34% black left fading out by 65% width) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-[2]"
           style={{
-            background: 'linear-gradient(to right, rgba(0, 0, 0, 0.35) 0%, transparent 60%)',
+            background: 'linear-gradient(to right, rgba(0, 0, 0, 0.34) 0%, transparent 65%)',
           }}
         />
       </div>

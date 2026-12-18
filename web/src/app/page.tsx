@@ -20,9 +20,12 @@ const rawSlides = [
     headline: 'Trusted presence for your parents, right at home.',
     subtext:
       'Same Sanidhyam Companion visiting twice a week—sharing tea, stories, hobbies, and warm reminders while you live abroad.',
-    posterUrl: '/images/hero-1.webp',
-    videoFile: 'hero-1.mp4',
-    webmFile: 'hero-1.webm',
+    posterUrl: '/images/hero-1.v2.webp',
+    posterMobileUrl: '/images/hero-1-1280.v2.webp',
+    video1080File: 'hero-1-1080.v2.mp4',
+    webm1080File: 'hero-1-1080.v2.webm',
+    video720File: 'hero-1-720.v2.mp4',
+    webm720File: 'hero-1-720.v2.webm',
   },
   {
     id: 'customisable-care',
@@ -30,9 +33,12 @@ const rawSlides = [
     headline: 'Companion warmth backed by visiting nurses & doctors.',
     subtext:
       'Add scheduled doctor reviews, nurse BP/sugar visits, nutrition guidance, or yoga & physiotherapy sessions as needed.',
-    posterUrl: '/images/hero-2.webp',
-    videoFile: 'hero-2.mp4',
-    webmFile: 'hero-2.webm',
+    posterUrl: '/images/hero-2.v2.webp',
+    posterMobileUrl: '/images/hero-2-1280.v2.webp',
+    video1080File: 'hero-2-1080.v2.mp4',
+    webm1080File: 'hero-2-1080.v2.webm',
+    video720File: 'hero-2-720.v2.mp4',
+    webm720File: 'hero-2-720.v2.webm',
   },
   {
     id: 'tea-companionship',
@@ -40,9 +46,12 @@ const rawSlides = [
     headline: 'Warm tea, calm conversation, real presence.',
     subtext:
       '15-family pilot launching in Thiruvananthapuram with police-verified nursing students trained and signed off before every home visit.',
-    posterUrl: '/images/hero-3.webp',
-    videoFile: 'hero-3.mp4',
-    webmFile: 'hero-3.webm',
+    posterUrl: '/images/hero-3.v2.webp',
+    posterMobileUrl: '/images/hero-3-1280.v2.webp',
+    video1080File: 'hero-3-1080.v2.mp4',
+    webm1080File: 'hero-3-1080.v2.webm',
+    video720File: 'hero-3-720.v2.mp4',
+    webm720File: 'hero-3-720.v2.webm',
   },
   {
     id: 'weekly-nurse-report',
@@ -50,26 +59,35 @@ const rawSlides = [
     headline: 'Weekly photo & voice updates, strict safety rules.',
     subtext:
       'GPS check-in/out on every visit, nurse-written weekly family updates with elder consent, and zero touching of cash, OTPs, or medicines.',
-    posterUrl: '/images/hero-4.webp',
-    videoFile: 'hero-4.mp4',
-    webmFile: 'hero-4.webm',
+    posterUrl: '/images/hero-4.v2.webp',
+    posterMobileUrl: '/images/hero-4-1280.v2.webp',
+    video1080File: 'hero-4-1080.v2.mp4',
+    webm1080File: 'hero-4-1080.v2.webm',
+    video720File: 'hero-4-720.v2.mp4',
+    webm720File: 'hero-4-720.v2.webm',
   },
 ];
 
 export default function HomePage() {
   const videosDir = path.join(process.cwd(), 'public', 'videos');
+  const mediaBase = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL || '/videos').replace(/\/+$/, '');
   const heroSlides: HeroSlideItem[] = rawSlides.map((slide) => {
-    const hasMp4 = fs.existsSync(path.join(videosDir, slide.videoFile));
-    const hasWebm = fs.existsSync(path.join(videosDir, slide.webmFile));
+    const has1080Mp4 = fs.existsSync(path.join(videosDir, slide.video1080File));
+    const has1080Webm = fs.existsSync(path.join(videosDir, slide.webm1080File));
+    const has720Mp4 = fs.existsSync(path.join(videosDir, slide.video720File));
+    const has720Webm = fs.existsSync(path.join(videosDir, slide.webm720File));
     return {
       id: slide.id,
       eyebrow: slide.eyebrow,
       headline: slide.headline,
       subtext: slide.subtext,
       posterUrl: slide.posterUrl,
-      videoUrl: `/videos/${slide.videoFile}`,
-      videoWebmUrl: hasWebm ? `/videos/${slide.webmFile}` : undefined,
-      hasVideo: hasMp4 || hasWebm,
+      posterMobileUrl: slide.posterMobileUrl,
+      videoUrl: `${mediaBase}/${slide.video1080File}`,
+      videoWebmUrl: has1080Webm ? `${mediaBase}/${slide.webm1080File}` : undefined,
+      video720Url: has720Mp4 ? `${mediaBase}/${slide.video720File}` : undefined,
+      video720WebmUrl: has720Webm ? `${mediaBase}/${slide.webm720File}` : undefined,
+      hasVideo: has1080Mp4 || has1080Webm || has720Mp4 || has720Webm,
     };
   });
 

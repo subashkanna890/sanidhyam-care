@@ -6,6 +6,7 @@
   "scripts": {
     "dev:web": "npm --prefix web run dev",
     "build:web": "npm --prefix web run build",
+    "check:media": "node scripts/check-media.mjs",
     "lint:web": "npm --prefix web run lint",
     "typecheck:web": "npm --prefix web run typecheck",
     "dev:backend": "npm --prefix backend run start:dev",
