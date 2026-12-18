@@ -16,55 +16,108 @@ export interface HeroSlideItem {
   hasVideo: boolean;
 }
 
+interface NetworkInformationLike {
+  saveData?: boolean;
+  addEventListener?: (type: 'change', listener: () => void) => void;
+  removeEventListener?: (type: 'change', listener: () => void) => void;
+}
+
 export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
   const [active, setActive] = useState(0);
+  const [warmSlides, setWarmSlides] = useState<number[]>([0]);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [saveData, setSaveData] = useState(false);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
-  const mediaLayerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const copyGroupRef = useRef<HTMLDivElement | null>(null);
   const progressBarRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  const posterOnly = reducedMotion || saveData;
+
+  useEffect(() => {
+    setWarmSlides((prev) => (prev.includes(active) ? prev : [...prev, active]));
+    if (posterOnly || slides.length <= 1) return;
+    const warmTimer = window.setTimeout(() => {
+      const nextIdx = (active + 1) % slides.length;
+      setWarmSlides((prev) => (prev.includes(nextIdx) ? prev : [...prev, nextIdx]));
+    }, 5500);
+    return () => window.clearTimeout(warmTimer);
+  }, [active, posterOnly, slides.length]);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const syncMotion = () => setReducedMotion(mq.matches);
     syncMotion();
     mq.addEventListener('change', syncMotion);
-    return () => mq.removeEventListener('change', syncMotion);
+
+    const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
+    const syncSaveData = () => setSaveData(Boolean(conn?.saveData));
+    syncSaveData();
+    conn?.addEventListener?.('change', syncSaveData);
+
+    return () => {
+      mq.removeEventListener('change', syncMotion);
+      conn?.removeEventListener?.('change', syncSaveData);
+    };
   }, []);
 
   useEffect(() => {
-    if (reducedMotion || slides.length <= 1) return;
+    if (posterOnly || slides.length <= 1) return;
     const timer = window.setTimeout(() => {
       setActive((prev) => (prev + 1) % slides.length);
     }, 8000);
     return () => window.clearTimeout(timer);
-  }, [active, reducedMotion, slides.length]);
+  }, [active, posterOnly, slides.length]);
 
   useEffect(() => {
-    let cleanupRetry: (() => void) | null = null;
+    const cleanups: Array<() => void> = [];
 
     const syncVideos = () => {
       videoRefs.current.forEach((video, idx) => {
         if (!video) return;
-        if (idx === active && !reducedMotion && !document.hidden) {
-          video.muted = true;
-          const playPromise = video.play();
-          if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(() => {
-              const retryPlay = () => {
-                video.muted = true;
-                video.play().catch(() => {});
-              };
-              window.addEventListener('pointerdown', retryPlay, { once: true });
-              window.addEventListener('keydown', retryPlay, { once: true });
-              cleanupRetry = () => {
-                window.removeEventListener('pointerdown', retryPlay);
-                window.removeEventListener('keydown', retryPlay);
-              };
-            });
+        video.muted = true;
+        video.defaultMuted = true;
+
+        if (idx === active && !posterOnly && !document.hidden) {
+          const attemptPlay = () => {
+            video.muted = true;
+            video.defaultMuted = true;
+            const playPromise = video.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(() => {
+                const retryPlay = () => {
+                  video.muted = true;
+                  video.defaultMuted = true;
+                  video.play().catch(() => {});
+                };
+                window.addEventListener('pointerdown', retryPlay, { once: true });
+                window.addEventListener('keydown', retryPlay, { once: true });
+                cleanups.push(() => {
+                  window.removeEventListener('pointerdown', retryPlay);
+                  window.removeEventListener('keydown', retryPlay);
+                });
+              });
+            }
+          };
+
+          attemptPlay();
+          if (video.readyState < 2) {
+            const onCanPlay = () => {
+              if (video.paused && !posterOnly && !document.hidden) {
+                attemptPlay();
+              }
+            };
+            video.addEventListener('canplay', onCanPlay, { once: true });
+            cleanups.push(() => video.removeEventListener('canplay', onCanPlay));
           }
         } else {
           video.pause();
+          try {
+            if (video.currentTime !== 0) {
+              video.currentTime = 0;
+            }
+          } catch {
+            // Ignore seek errors before metadata is ready
+          }
         }
       });
     };
@@ -78,12 +131,12 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
 
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      cleanupRetry?.();
+      cleanups.forEach((fn) => fn());
     };
-  }, [active, reducedMotion]);
+  }, [active, posterOnly]);
 
   useEffect(() => {
-    if (reducedMotion) {
+    if (posterOnly) {
       progressBarRefs.current.forEach((bar, idx) => {
         if (bar) gsap.set(bar, { scaleX: idx === active ? 1 : 0 });
       });
@@ -106,15 +159,6 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
         );
       }
 
-      const activeLayer = mediaLayerRefs.current[active];
-      if (activeLayer) {
-        gsap.fromTo(
-          activeLayer,
-          { scale: 1.0 },
-          { scale: 1.08, duration: 8, ease: 'none' },
-        );
-      }
-
       progressBarRefs.current.forEach((bar, idx) => {
         if (!bar) return;
         gsap.killTweensOf(bar);
@@ -131,7 +175,7 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
     });
 
     return () => ctx.revert();
-  }, [active, reducedMotion]);
+  }, [active, posterOnly]);
 
   return (
     <section
@@ -139,8 +183,8 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
       data-nav-theme="dark"
       className="hero-stage relative w-full overflow-hidden bg-black text-white flex flex-col"
     >
-      {/* Background slides with crossfade & compositor slow zoom */}
-      <div className="absolute inset-0">
+      {/* Background slides with 600ms crossfade */}
+      <div className="isolate absolute inset-0">
         {slides.map((slide, idx) => {
           const isVisible = idx === active;
           return (
@@ -148,56 +192,59 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
               key={slide.id}
               aria-hidden={!isVisible}
               className={`absolute inset-0 overflow-hidden transition-opacity duration-[600ms] ease-out ${
-                isVisible ? 'opacity-100 z-0' : 'opacity-0 -z-10 pointer-events-none'
+                isVisible ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
               }`}
             >
-              <div
+              <video
                 ref={(el) => {
-                  mediaLayerRefs.current[idx] = el;
+                  videoRefs.current[idx] = el;
                 }}
-                className="relative h-full w-full will-change-transform bg-neutral-950"
+                muted
+                autoPlay={!posterOnly && idx === 0}
+                loop
+                playsInline
+                preload={posterOnly ? 'none' : idx === 0 ? 'auto' : warmSlides.includes(idx) ? 'metadata' : 'none'}
+                poster={slide.posterUrl}
+                onEnded={() => {
+                  if (!posterOnly && isVisible && slides.length > 1) {
+                    setActive((prev) => (prev + 1) % slides.length);
+                  }
+                }}
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover"
               >
-                <video
-                  ref={(el) => {
-                    videoRefs.current[idx] = el;
-                  }}
-                  muted
-                  autoPlay={!reducedMotion && idx === 0}
-                  loop
-                  playsInline
-                  preload={idx === 0 ? 'auto' : 'metadata'}
-                  poster={slide.posterUrl}
-                  onEnded={() => {
-                    if (!reducedMotion && isVisible && slides.length > 1) {
-                      setActive((prev) => (prev + 1) % slides.length);
-                    }
-                  }}
+                {slide.videoWebmUrl && <source src={slide.videoWebmUrl} type="video/webm" />}
+                <source src={slide.videoUrl} type="video/mp4" />
+              </video>
+              {posterOnly && (
+                /* Show static poster frame cleanly when reduced motion or Data Saver is enabled */
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={slide.posterUrl}
+                  alt=""
                   aria-hidden="true"
                   className="absolute inset-0 h-full w-full object-cover"
-                >
-                  {slide.videoWebmUrl && <source src={slide.videoWebmUrl} type="video/webm" />}
-                  <source src={slide.videoUrl} type="video/mp4" />
-                </video>
-              </div>
+                />
+              )}
             </div>
           );
         })}
 
-        {/* Light top gradient for transparent navbar readability (no heavy tint or blur) */}
+        {/* Soft top gradient for transparent navbar readability (no heavy tint or blur) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[120px]"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-[120px]"
           style={{
             background: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0%, transparent 100%)',
           }}
         />
 
-        {/* Light left-to-right gradient behind hero copy for text legibility */}
+        {/* Light left-to-right gradient behind hero copy (~35% black left fading to transparent right) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10"
+          className="pointer-events-none absolute inset-0 z-[2]"
           style={{
-            background: 'linear-gradient(to right, rgba(0, 0, 0, 0.34) 0%, transparent 56%)',
+            background: 'linear-gradient(to right, rgba(0, 0, 0, 0.35) 0%, transparent 60%)',
           }}
         />
       </div>

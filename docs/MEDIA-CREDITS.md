@@ -2,7 +2,7 @@
 
 All third-party photographs below are commercial-use Creative Commons works sourced from Wikimedia Commons and Openverse (Flickr) with attribution preserved below and on [`/credits`](https://sanidhyam.16-179-192-124.sslip.io/credits). Images were cropped (`4:3`, `1600x1200` and `800x600`), converted to WebP, and stripped of personal EXIF metadata.
 
-Original neutral editorial illustrations (5 SVG-derived `4:3` WebPs) and neutral atmospheric hero background video placeholders (`4 x 10s` `1920x1080` MP4 + WebM + extracted WebP posters) were generated cleanly in-house so no unrelated non-Kerala media appears anywhere on the platform.
+Original neutral editorial illustrations (5 SVG-derived `4:3` WebPs) were created in-house, and the 4 hero background videos (`/web/media-source/1..4*.mp4` -> `hero-1..4.mp4` + VP9 `.webm` + extracted `1920x1080` `.webp` posters) were encoded directly from Sanidhyam's supplied Kerala senior-care clips.
 
 ---
 
@@ -20,16 +20,16 @@ Original neutral editorial illustrations (5 SVG-derived `4:3` WebPs) and neutral
 
 ---
 
-## 2. Hero Background Videos to Add (`/web/public/videos/` + `/web/public/images/`)
+## 2. Hero Background Videos (`/web/public/videos/` + `/web/public/images/`)
 
-Neutral deep-emerald atmospheric MP4 (`libx264`, `-an`, `-movflags +faststart`, `24fps`, `1920x1080`), VP9 WebM, and extracted WebP posters currently occupy these slots because commercial free-stock libraries returned `HTTP 403` (`pexels.com`, `pixabay.com`) or lacked genuine Kerala home elder-care footage (`mixkit.co`, `coverr.co`, `videvo.net`, `commons.wikimedia.org`). Replace these exact files with pilot shoots when ready:
+Encoded from `/web/media-source/` into muted H.264 MP4 (`libx264`, `-crf 26`, `24fps`, `-an`, `-movflags +faststart`, `yuv420p`), VP9 WebM, and `1920`-wide WebP posters sampled at `1.0s`:
 
-| Filename(s) | Length & Target Format | Subject |
-| :--- | :--- | :--- |
-| `hero-1.mp4`, `hero-1.webm`, `hero-1.webp` | `10–20s`, `1920x1080` H.264 MP4 (`3–5 MB`, `-an`) + VP9 WebM + extracted WebP poster | Plan 1 Companion Visits: young Sanidhyam Companion & elderly Kerala man/woman having tea and talking on a Kerala home verandah or living room |
-| `hero-2.mp4`, `hero-2.webm`, `hero-2.webp` | `10–20s`, `1920x1080` H.264 MP4 (`3–5 MB`, `-an`) + VP9 WebM + extracted WebP poster | Plan 2 Nurses & Doctors: doctor or nurse checking blood pressure or talking warmly with an elderly Kerala person at home |
-| `hero-3.mp4`, `hero-3.webm`, `hero-3.webp` | `10–20s`, `1920x1080` H.264 MP4 (`3–5 MB`, `-an`) + VP9 WebM + extracted WebP poster | Plan 3 Home Nurse: nurse assisting an elderly parent in Kerala to walk safely indoors, sit up, or eat at home |
-| `hero-4.mp4`, `hero-4.webm`, `hero-4.webp` | `10–20s`, `1920x1080` H.264 MP4 (`3–5 MB`, `-an`) + VP9 WebM + extracted WebP poster | Family & Community: elderly parent smiling on a video call with children abroad, or a small Kerala courtyard Sanidhyam Circle |
+| Output Files | Source Clip | Codec / Specs | Subject |
+| :--- | :--- | :--- | :--- |
+| `hero-1.mp4`, `hero-1.webm`, `hero-1.webp` | `1-companion-tea.mp4` | `1280x720`, `24fps`, `10.00s`, H.264 (`0.90 MB`) / VP9 (`1.08 MB`), `-an` | Plan 1 Companion Visits: companion and elder father in mundu over tea on a Kerala verandah |
+| `hero-2.mp4`, `hero-2.webm`, `hero-2.webp` | `2-doctor-nurse-visit.mp4` | `1280x720`, `24fps`, `10.00s`, H.264 (`0.87 MB`) / VP9 (`1.01 MB`), `-an` | Plan 2 Customisable Care: nurse checking BP for a Kerala grandmother in kasavu saree at home |
+| `hero-3.mp4`, `hero-3.webm`, `hero-3.webp` | `3-home-nurse-care.mp4` | `1280x720`, `24fps`, `10.00s`, H.264 (`0.92 MB`) / VP9 (`1.06 MB`), `-an` | Plan 3 / Home Care: nurse supporting an elder father in mundu walking with a walker indoors |
+| `hero-4.mp4`, `hero-4.webm`, `hero-4.webp` | `4-family-community.mp4` | `1280x720`, `24fps`, `10.00s`, H.264 (`0.90 MB`) / VP9 (`1.08 MB`), `-an` | Family & Community: companion and elder mother smiling together on a family video call on verandah |
 
 ---
 
