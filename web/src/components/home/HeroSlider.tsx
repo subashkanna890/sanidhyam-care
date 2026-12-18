@@ -54,6 +54,7 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
   const copyGroupRef = useRef<HTMLDivElement | null>(null);
   const progressBarRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const fadeCleanupsRef = useRef<Map<HTMLVideoElement, () => void>>(new Map());
+  const fadeTargetsRef = useRef<Map<HTMLVideoElement, number>>(new Map());
   const tooltipTimerRef = useRef<number | null>(null);
   const userWantsSoundRef = useRef(false);
 
@@ -72,12 +73,16 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
       cancel();
       fadeCleanupsRef.current.delete(video);
     }
+    fadeTargetsRef.current.delete(video);
   }, []);
 
   const fadeVolumeTo = useCallback(
     (video: HTMLVideoElement, targetVolume: number, durationMs: number, onComplete?: () => void) => {
-      cancelFadeFor(video);
       const clampTarget = Math.min(Math.max(targetVolume, 0), 1);
+      if (fadeCleanupsRef.current.has(video) && fadeTargetsRef.current.get(video) === clampTarget && !onComplete) {
+        return;
+      }
+      cancelFadeFor(video);
       const startVolume = Number.isFinite(video.volume) ? video.volume : 0;
 
       if (durationMs <= 0 || Math.abs(startVolume - clampTarget) < 0.01) {
@@ -99,6 +104,7 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
         stopped = true;
         if (rafId) cancelAnimationFrame(rafId);
         fadeCleanupsRef.current.delete(video);
+        fadeTargetsRef.current.delete(video);
         try {
           video.volume = clampTarget;
         } catch {
@@ -127,6 +133,7 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
         }
       };
 
+      fadeTargetsRef.current.set(video, clampTarget);
       fadeCleanupsRef.current.set(video, () => {
         stopped = true;
         if (rafId) cancelAnimationFrame(rafId);
@@ -325,7 +332,9 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
                   fadeVolumeTo(video, TARGET_VOLUME, FADE_DURATION_MS);
                 }
               })
-              .catch(() => {
+              .catch((err: unknown) => {
+                const errName = err instanceof DOMException ? err.name : '';
+                if (errName === 'AbortError') return;
                 // Autoplay policy blocked unmuted playback on slide change or resume
                 cancelFadeFor(video);
                 video.muted = true;
@@ -336,6 +345,7 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
                   // Ignore readonly volume
                 }
                 video.play().catch(() => {});
+                userWantsSoundRef.current = false;
                 setUserWantsSound(false);
                 showPolicyBlockedHint();
               });
@@ -456,6 +466,10 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
 
     if (next) {
       setPolicyBlockedTooltip(false);
+      userWantsSoundRef.current = true;
+      setUserWantsSound(true);
+      setSoundAnnouncement('Hero video sound turned on.');
+
       // Mute all non-active slides immediately
       videoRefs.current.forEach((vid, idx) => {
         if (!vid || idx === active) return;
@@ -477,18 +491,23 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
         }
 
         const p = activeVideo.play();
+        if (activeVideo.readyState >= 2 && !activeVideo.paused) {
+          fadeVolumeTo(activeVideo, TARGET_VOLUME, FADE_DURATION_MS);
+        }
         if (p && typeof p.then === 'function') {
           p.then(() => {
+            if (!userWantsSoundRef.current || document.hidden) return;
             if (activeVideo.muted) {
               // Browser silently re-muted despite click gesture
+              userWantsSoundRef.current = false;
               setUserWantsSound(false);
               showPolicyBlockedHint();
               return;
             }
-            setUserWantsSound(true);
-            setSoundAnnouncement('Hero video sound turned on.');
             fadeVolumeTo(activeVideo, TARGET_VOLUME, FADE_DURATION_MS);
-          }).catch(() => {
+          }).catch((err: unknown) => {
+            const errName = err instanceof DOMException ? err.name : '';
+            if (errName === 'AbortError') return;
             activeVideo.muted = true;
             activeVideo.defaultMuted = true;
             try {
@@ -497,20 +516,17 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
               // Ignore readonly volume
             }
             activeVideo.play().catch(() => {});
+            userWantsSoundRef.current = false;
             setUserWantsSound(false);
             showPolicyBlockedHint();
           });
         } else {
-          setUserWantsSound(true);
-          setSoundAnnouncement('Hero video sound turned on.');
           fadeVolumeTo(activeVideo, TARGET_VOLUME, FADE_DURATION_MS);
         }
-      } else {
-        setUserWantsSound(true);
-        setSoundAnnouncement('Hero video sound turned on.');
       }
     } else {
       setPolicyBlockedTooltip(false);
+      userWantsSoundRef.current = false;
       setUserWantsSound(false);
       setSoundAnnouncement('Hero video sound turned off.');
       if (activeVideo && !activeVideo.muted) {

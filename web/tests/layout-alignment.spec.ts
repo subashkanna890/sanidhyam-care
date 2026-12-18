@@ -71,6 +71,8 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => document.fonts.ready);
+      // Ensure Slide 0 is active even if initial font/video load exceeded 8s on cold run
+      await page.getByRole('tablist', { name: 'Hero slides' }).getByRole('tab').nth(0).click();
       await page.waitForTimeout(950);
 
       // Zero horizontal overflow
@@ -413,7 +415,11 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
         window.sessionStorage.removeItem('sanidhyam_hero_sound_pref');
       });
       await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(700);
+      await page.waitForFunction(() => {
+        const v0 = document.querySelectorAll('main section video')[0] as HTMLVideoElement | undefined;
+        return Boolean(v0 && v0.readyState >= 2 && v0.videoWidth > 0);
+      }, undefined, { timeout: 15000 });
+      await page.waitForTimeout(300);
 
       const soundBtn = page.locator('[data-hero-sound-btn]');
       const tablist = page.getByRole('tablist', { name: 'Hero slides' });
@@ -500,7 +506,12 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
 
       // Slide transition preserves sound on slide 2 while slide 1 pauses & mutes
       await tabs.nth(1).click();
-      await page.waitForTimeout(550);
+      await page.waitForFunction(() => {
+        const vids = document.querySelectorAll('main section video');
+        const v1 = vids[1] as HTMLVideoElement | undefined;
+        return Boolean(v1 && v1.readyState >= 2 && !v1.muted && !v1.paused);
+      }, undefined, { timeout: 12000 });
+      await page.waitForTimeout(450);
       const afterSlideChange = await page.evaluate(() => {
         const vids = document.querySelectorAll('main section video');
         const v0 = vids[0] as HTMLVideoElement | undefined;
