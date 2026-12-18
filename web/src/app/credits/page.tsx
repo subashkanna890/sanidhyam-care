@@ -91,7 +91,11 @@ export default function CreditsPage() {
             </h1>
             <p className="text-body-lg font-light text-neutral-300 max-w-[65ch]">
               Attribution and Creative Commons licenses for Kerala and South Indian photography used on Sanidhyam. Hero
-              background videos and neutral editorial illustrations are original Sanidhyam media assets.
+              background videos are illustrative AI-generated visuals (see{' '}
+              <Link href="/media-credits" className="text-secondary-400 underline hover:text-white">
+                Media Credits &amp; AI Disclosure
+              </Link>
+              ), and none depict real clients, companions, or testimonials.
             </p>
           </div>
         </section>

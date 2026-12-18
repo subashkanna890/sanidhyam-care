@@ -682,7 +682,7 @@ export function Footer() {
         </div>
 
         <div className="mt-16 flex flex-wrap items-center justify-between gap-6 border-t border-white/10 pt-8 text-[14px] text-neutral-400">
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span>© 2026 {brand.name}. All rights reserved.</span>
             <Link href="/privacy" className="hover:text-white transition-colors">
               Privacy Policy
@@ -692,6 +692,9 @@ export function Footer() {
             </Link>
             <Link href="/credits" className="hover:text-white transition-colors">
               Photo credits
+            </Link>
+            <Link href="/media-credits" className="hover:text-white transition-colors">
+              Hero videos are illustrative AI-generated visuals.
             </Link>
           </div>
 

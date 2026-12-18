@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
+    "build:hero-videos": "node scripts/build-hero-videos.mjs",
     "prebuild": "npm run check:media",
     "build": "next build",
     "start": "next start -p 3000",

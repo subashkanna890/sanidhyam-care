@@ -20,20 +20,22 @@ Original neutral editorial illustrations (5 SVG-derived `4:3` WebPs) were create
 
 ---
 
-## 2. Hero Background Videos (`/web/public/videos/` + `/web/public/images/`)
+## 2. Hero Background Videos (Illustrative AI-Generated Visuals — `/web/public/videos/` + `/web/public/images/`)
 
-Encoded from `/web/media-source/` into seamless `9.50s` `xfade`-looped muted H.264 High (`1920x1080` `-crf 18 -maxrate 10M` and `1280x720` `-crf 21 -maxrate 4M`, `24fps`, `-an`, `-movflags +faststart`, `bt709`), VP9 WebM (`-crf 30`), and `quality 90` WebP posters:
+All four hero background videos were **AI-generated via Google Gemini / Veo generative video** and depict fictional scenarios and fictional characters; they do **not** show real Sanidhyam families, elders, companions, or nurses (see `/media-credits`). Real photographs and consented pilot videos will replace them after the Thiruvananthapuram pilot launches. Rebuild from `/web/media-source/` in one command via `npm run build:hero-videos`.
 
-| Versioned Output Files | Source Clip | Codec / Specs & Sizes | Subject |
+| Versioned Output Files | Source Clip | Tool & Usage Notice | Codec / Specs & Sizes |
 | :--- | :--- | :--- | :--- |
-| `hero-1-1080.v2.mp4`, `hero-1-720.v2.mp4`, `.v2.webm`, `hero-1{.v2,-1280.v2}.webp` | `1-companion-tea.mp4` (`1280x720`, `3.78 MB`) | `1920x1080` (`5.90 MB`, `5207 kb/s`), `1280x720` (`1.94 MB`, `1714 kb/s`), `24fps`, `9.50s` | Plan 1 Companion Visits: companion and elder father in mundu over tea on a Kerala verandah |
-| `hero-2-1080.v2.mp4`, `hero-2-720.v2.mp4`, `.v2.webm`, `hero-2{.v2,-1280.v2}.webp` | `2-doctor-nurse-visit.mp4` (`1280x720`, `3.75 MB`) | `1920x1080` (`5.68 MB`, `5014 kb/s`), `1280x720` (`1.88 MB`, `1652 kb/s`), `24fps`, `9.50s` | Plan 2 Customisable Care: nurse checking BP for a Kerala grandmother in kasavu saree at home |
-| `hero-3-1080.v2.mp4`, `hero-3-720.v2.mp4`, `.v2.webm`, `hero-3{.v2,-1280.v2}.webp` | `3-home-nurse-care.mp4` (`1280x720`, `3.83 MB`) | `1920x1080` (`5.76 MB`, `5084 kb/s`), `1280x720` (`1.88 MB`, `1657 kb/s`), `24fps`, `9.50s` | Plan 3 / Home Care: nurse supporting an elder father in mundu walking with a walker indoors |
-| `hero-4-1080.v2.mp4`, `hero-4-720.v2.mp4`, `.v2.webm`, `hero-4{.v2,-1280.v2}.webp` | `4-family-community.mp4` (`1280x720`, `3.87 MB`) | `1920x1080` (`6.12 MB`, `5403 kb/s`), `1280x720` (`1.96 MB`, `1730 kb/s`), `24fps`, `9.50s` | Family & Community: companion and elder mother smiling together on a family video call on verandah |
+| `hero-1-1080.v2.mp4`, `hero-1-720.v2.mp4`, `.v2.webm`, `hero-1{.v2,-1280.v2}.webp` | `1-companion-tea.mp4` (`1280x720`, `3.78 MB`) | AI-generated via Google Gemini / Veo (illustrative companion tea visit; fictional) | `1920x1080` (`5.90 MB`), `1280x720` (`1.94 MB`), `24fps`, `9.50s` |
+| `hero-2-1080.v2.mp4`, `hero-2-720.v2.mp4`, `.v2.webm`, `hero-2{.v2,-1280.v2}.webp` | `2-doctor-nurse-visit.mp4` (`1280x720`, `3.75 MB`) | AI-generated via Google Gemini / Veo (illustrative nurse BP check; fictional) | `1920x1080` (`5.68 MB`), `1280x720` (`1.88 MB`), `24fps`, `9.50s` |
+| `hero-3-1080.v2.mp4`, `hero-3-720.v2.mp4`, `.v2.webm`, `hero-3{.v2,-1280.v2}.webp` | `3-home-nurse-care.mp4` (`1280x720`, `3.83 MB`) | AI-generated via Google Gemini / Veo (illustrative indoor mobility support; fictional) | `1920x1080` (`5.76 MB`), `1280x720` (`1.88 MB`), `24fps`, `9.50s` |
+| `hero-4-1080.v2.mp4`, `hero-4-720.v2.mp4`, `.v2.webm`, `hero-4{.v2,-1280.v2}.webp` | `4-family-community.mp4` (`1280x720`, `3.87 MB`) | AI-generated via Google Gemini / Veo (illustrative family video call; fictional) | `1920x1080` (`6.12 MB`), `1280x720` (`1.96 MB`), `24fps`, `9.50s` |
 
 ---
 
-## 3. Card Photos Needed (Currently Neutral Editorial Illustrations, `1600x1200` + `800x600` `4:3` WebP)
+## 3. In-House Card Illustrations & Photos Needed (`1600x1200` + `800x600` `4:3` WebP)
+
+Generated in-house by Sanidhyam using **hand-authored SVG vector diagrams rendered to WebP via headless Chromium** (non-photographic schematics depicting zero real individuals or clients; ready to replace with consented Kerala pilot photography):
 
 | Filename | Slot | Dimensions | Desired Kerala Photograph Subject |
 | :--- | :--- | :--- | :--- |

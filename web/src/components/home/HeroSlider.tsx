@@ -399,6 +399,19 @@ export function HeroSlider({ slides }: { slides: HeroSlideItem[] }) {
         </div>
       </div>
 
+      {/* Persistent bottom-left AI-generated video disclosure (visible on all slides & viewports, zero overlap) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[22px] sm:bottom-[56px] z-30">
+        <div className="site-container flex items-center">
+          <p
+            data-hero-disclosure
+            className="text-[12px] leading-none font-normal tracking-wide text-white/80"
+            style={{ textShadow: '0 1px 8px rgba(0, 0, 0, 0.55)' }}
+          >
+            Illustrative AI-generated video
+          </p>
+        </div>
+      </div>
+
       {/* Progress lines anchored on the right gutter line */}
       <div className="pointer-events-none absolute inset-x-0 bottom-[56px] z-30">
         <div className="site-container flex justify-end">

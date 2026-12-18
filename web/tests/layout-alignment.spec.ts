@@ -25,6 +25,8 @@ const PUBLIC_ROUTES = [
   '/faq',
   '/privacy',
   '/terms',
+  '/credits',
+  '/media-credits',
   '/login',
   '/signup',
   '/nonexistent-page-404',
@@ -310,6 +312,83 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
       await page.waitForTimeout(350);
       await footerEl.screenshot({
         path: path.join(SCREENSHOTS_DIR, `after-footer-${vp.name}.png`),
+        animations: 'disabled',
+      });
+    }
+
+    expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join('; ')}`).toEqual([]);
+  });
+
+  test('Hero AI disclosure, footer link, /media-credits, and sitemap.xml render cleanly at 1440px and 390px', async ({ page, request }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain('/media-credits');
+    expect(sitemapXml).toContain('/credits');
+
+    for (const vp of [
+      { name: '1440x900', width: 1440, height: 900 },
+      { name: '390x844', width: 390, height: 844 },
+    ] as const) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+
+      const tabs = page.getByRole('tablist', { name: 'Hero slides' }).getByRole('tab');
+      for (let s = 0; s < 4; s += 1) {
+        if (s > 0) {
+          await tabs.nth(s).click();
+          await page.waitForTimeout(350);
+        }
+        const label = page.locator('[data-hero-disclosure]');
+        await expect(label).toBeVisible();
+        const labelText = (await label.textContent())?.trim();
+        expect(labelText).toBe('Illustrative AI-generated video');
+
+        const labelStyle = await label.evaluate((el) => {
+          const cs = getComputedStyle(el);
+          return { fontSize: cs.fontSize, color: cs.color, textShadow: cs.textShadow };
+        });
+        expect(labelStyle.fontSize).toBe('12px');
+        expect(labelStyle.textShadow).not.toBe('none');
+
+        const discBox = await mustBox(label, `disclosure ${vp.name} slide ${s}`);
+        const ctaBox = await mustBox(
+          page.locator('main section').first().locator('[data-hero-line]').nth(3),
+          `cta ${vp.name} slide ${s}`,
+        );
+        const tablistBox = await mustBox(page.getByRole('tablist', { name: 'Hero slides' }), `tablist ${vp.name}`);
+        const headerBox = await mustBox(page.locator('header').first(), `header ${vp.name}`);
+
+        expect(intersects(discBox, ctaBox), `Disclosure overlapped CTA on ${vp.name} slide ${s}`).toBe(false);
+        expect(intersects(discBox, tablistBox), `Disclosure overlapped progress lines on ${vp.name} slide ${s}`).toBe(false);
+        expect(intersects(discBox, headerBox), `Disclosure overlapped header on ${vp.name} slide ${s}`).toBe(false);
+        expect(discBox.y + discBox.height).toBeLessThanOrEqual(vp.height);
+      }
+
+      const footerLink = page.locator('footer a[href="/media-credits"]');
+      await footerLink.scrollIntoViewIfNeeded();
+      await expect(footerLink).toBeVisible();
+      expect((await footerLink.textContent())?.trim()).toBe('Hero videos are illustrative AI-generated visuals.');
+
+      await footerLink.click();
+      await page.waitForURL('**/media-credits');
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(350);
+
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `/media-credits overflow at ${vp.name}`).toBeLessThanOrEqual(0);
+      await expect(page.locator('main')).toContainText('Thiruvananthapuram pilot');
+      await expect(page.locator('main')).toContainText('written consent');
+
+      await page.screenshot({
+        path: path.join(SCREENSHOTS_DIR, `after-media-credits-${vp.name}.png`),
         animations: 'disabled',
       });
     }
