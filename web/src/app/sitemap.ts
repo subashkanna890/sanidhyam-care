@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { blogPosts, serviceCategories } from '@sanidhyam/shared';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sanidhyam.16-179-192-124.sslip.io').replace(/\/+$/, '');
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sanidhyam.52-63-170-216.sslip.io').replace(/\/+$/, '');
   const now = new Date();
 
   const staticRoutes = [
