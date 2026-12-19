@@ -579,4 +579,107 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
 
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join('; ')}`).toEqual([]);
   });
+
+  test('MenuOverlay closes on nav/back/forward, never blanks across 50 rapid hovers, scrolls on 1366x650, and locks html scroll', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    // Desktop 1366x650 & 1440x900
+    for (const vp of [
+      { name: '1366x650', width: 1366, height: 650 },
+      { name: '1440x900', width: 1440, height: 900 },
+    ] as const) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => document.fonts.ready);
+
+      // Open overlay & assert html scroll lock
+      await page.locator('header button[aria-label="Open navigation menu"]').click();
+      await page.waitForTimeout(350);
+
+      const lockState = await page.evaluate(() => ({
+        hasClass: document.documentElement.classList.contains('nav-scroll-locked'),
+        htmlOverflow: getComputedStyle(document.documentElement).overflowY,
+      }));
+      expect(lockState.hasClass).toBe(true);
+      expect(lockState.htmlOverflow).toBe('hidden');
+
+      const navLinks = page.locator('[role="dialog"] nav[aria-label="Full menu links"] ul a');
+      const labels = ['Services', 'How it Works', 'About', 'Blog', 'Careers', 'Contact'];
+
+      // 50 random rapid hovers — left panel must never go blank or invisible
+      for (let i = 0; i < 50; i += 1) {
+        const label = labels[(i * 7 + 3) % labels.length];
+        await navLinks.filter({ hasText: label }).hover();
+        await page.waitForTimeout(i % 5 === 0 ? 110 : 25);
+        const panelOk = await page.evaluate(() => {
+          const body = document.querySelector('[data-menu-panel-body]');
+          if (!body) return false;
+          const op = parseFloat(getComputedStyle(body).opacity);
+          return (body.textContent?.trim().length ?? 0) > 20 && op > 0;
+        });
+        expect(panelOk, `Left panel blank/hidden on hover #${i} (${label}) at ${vp.name}`).toBe(true);
+      }
+
+      // Verify every panel's last element can be scrolled into view cleanly without overlapping right-hand Login/Sign up
+      for (const label of labels) {
+        await navLinks.filter({ hasText: label }).hover();
+        await page.waitForTimeout(180);
+        const panelChecks = await page.evaluate(() => {
+          const scrollBox = document.querySelector('[data-menu-left-panel]') as HTMLElement | null;
+          const body = document.querySelector('[data-menu-panel-body]') as HTMLElement | null;
+          if (!scrollBox || !body) return { ok: false };
+          scrollBox.scrollTop = scrollBox.scrollHeight;
+          const cta = body.querySelector('a:last-of-type');
+          const boxRect = scrollBox.getBoundingClientRect();
+          const ctaRect = cta?.getBoundingClientRect();
+          return {
+            ok: Boolean(cta && ctaRect && ctaRect.bottom <= boxRect.bottom + 2 && ctaRect.top >= boxRect.top - 2),
+          };
+        });
+        expect(panelChecks.ok, `Last element not reachable inside left scroll area for ${label} at ${vp.name}`).toBe(true);
+      }
+
+      if (vp.name === '1366x650') {
+        await navLinks.filter({ hasText: 'How it Works' }).hover();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'after-menu-howitworks-1366x650.png') });
+      }
+
+      // Click menu item -> closes overlay and navigates
+      await navLinks.filter({ hasText: 'How it Works' }).click();
+      await page.waitForURL('**/how-it-works', { timeout: 10000 });
+      await page.waitForTimeout(350);
+      await expect(page.locator('[role="dialog"][aria-label="Site navigation menu"]')).toHaveCount(0);
+
+      const unlocked = await page.evaluate(() => !document.documentElement.classList.contains('nav-scroll-locked'));
+      expect(unlocked).toBe(true);
+
+      // Browser Back & Forward -> overlay stays closed
+      await page.goBack();
+      await page.waitForURL(/\/$/);
+      await page.waitForTimeout(300);
+      await expect(page.locator('[role="dialog"][aria-label="Site navigation menu"]')).toHaveCount(0);
+
+      await page.goForward();
+      await page.waitForURL('**/how-it-works');
+      await page.waitForTimeout(300);
+      await expect(page.locator('[role="dialog"][aria-label="Site navigation menu"]')).toHaveCount(0);
+    }
+
+    // Mobile 390x844
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.locator('header button[aria-label="Open navigation menu"]').click();
+    await page.waitForTimeout(350);
+    const mobileLock = await page.evaluate(() => document.documentElement.classList.contains('nav-scroll-locked'));
+    expect(mobileLock).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(350);
+    await expect(page.locator('[role="dialog"][aria-label="Site navigation menu"]')).toHaveCount(0);
+
+    expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join('; ')}`).toEqual([]);
+  });
 });

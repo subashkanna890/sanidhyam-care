@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
   Check,
   ChevronDown,
@@ -223,6 +224,28 @@ const navLinks = [
 
 type ActivePanel = 'none' | 'menu' | 'phone' | 'search' | 'account';
 
+function NavRouteCloseWatcher({ onRouteChange }: { onRouteChange: () => void }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const routeKey = `${pathname ?? ''}?${searchParams?.toString() ?? ''}`;
+  const prevRouteRef = useRef(routeKey);
+
+  useEffect(() => {
+    if (prevRouteRef.current !== routeKey) {
+      prevRouteRef.current = routeKey;
+      onRouteChange();
+    }
+  }, [routeKey, onRouteChange]);
+
+  useEffect(() => {
+    const onPopState = () => onRouteChange();
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [onRouteChange]);
+
+  return null;
+}
+
 export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' }) {
   const [navTheme, setNavTheme] = useState<'dark' | 'light'>(variant === 'overlay' ? 'dark' : 'light');
   const [activePanel, setActivePanel] = useState<ActivePanel>('none');
@@ -312,32 +335,34 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
     };
   }, [variant]);
 
-  // Body scroll lock + scrollbar compensation + Lenis pause when any panel/popover is open
+  // Root HTML + body scroll lock with scrollbar-width compensation when any panel/popover is open
   useEffect(() => {
     const locked = activePanel !== 'none';
+    const rootEl = document.documentElement;
     const headerEl = headerRef.current;
 
-    if (locked) {
-      const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-      document.body.style.overflow = 'hidden';
-      document.body.style.paddingRight = scrollbarWidth > 0 ? `${scrollbarWidth}px` : '';
-      if (headerEl && scrollbarWidth > 0) {
-        headerEl.style.paddingRight = `${scrollbarWidth}px`;
-      }
-      window.dispatchEvent(new CustomEvent('sanidhyam:scroll-lock', { detail: { locked: true } }));
-    } else {
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
-      if (headerEl) headerEl.style.paddingRight = '';
-      window.dispatchEvent(new CustomEvent('sanidhyam:scroll-lock', { detail: { locked: false } }));
-    }
-
-    return () => {
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
+    const unlock = () => {
+      rootEl.classList.remove('nav-scroll-locked');
+      rootEl.style.paddingRight = '';
       if (headerEl) headerEl.style.paddingRight = '';
       window.dispatchEvent(new CustomEvent('sanidhyam:scroll-lock', { detail: { locked: false } }));
     };
+
+    if (locked) {
+      const scrollbarWidth = Math.max(0, window.innerWidth - rootEl.clientWidth);
+      rootEl.classList.add('nav-scroll-locked');
+      if (scrollbarWidth > 0) {
+        rootEl.style.paddingRight = `${scrollbarWidth}px`;
+        if (headerEl) {
+          headerEl.style.paddingRight = `${scrollbarWidth}px`;
+        }
+      }
+      window.dispatchEvent(new CustomEvent('sanidhyam:scroll-lock', { detail: { locked: true } }));
+    } else {
+      unlock();
+    }
+
+    return unlock;
   }, [activePanel]);
 
   // Return focus to the trigger button when closing an overlay/popover
@@ -516,6 +541,10 @@ export function Navbar({ variant = 'light' }: { variant?: 'light' | 'overlay' })
       </header>
 
       <SearchOverlay open={searchOpen} onClose={closePanel} />
+
+      <Suspense fallback={null}>
+        <NavRouteCloseWatcher onRouteChange={closePanel} />
+      </Suspense>
 
       <MenuOverlay
         open={menuOpen}

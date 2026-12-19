@@ -64,6 +64,11 @@ html {
   font-size: 16px;
 }
 
+html.nav-scroll-locked,
+html.nav-scroll-locked body {
+  overflow: hidden !important;
+}
+
 body {
   background-color: var(--cn-bg);
   color: var(--cn-text-primary);
@@ -179,12 +184,86 @@ main {
 
 @keyframes wacPanelIn {
   from {
-    opacity: 0;
+    opacity: 0.05;
     transform: translateY(12px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+.menu-panel-enter {
+  will-change: opacity, transform;
+  animation: wacPanelIn 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.menu-overlay-desktop {
+  padding-top: 96px;
+  padding-bottom: 48px;
+}
+
+.menu-left-scroll {
+  max-height: calc(100dvh - 144px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+
+.menu-left-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.menu-left-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.menu-left-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.24);
+  border-radius: 9999px;
+}
+
+.menu-item-link {
+  font-size: 40px;
+  line-height: 1.5;
+}
+
+.menu-panel-heading {
+  font-size: 44px;
+  line-height: 1.08;
+}
+
+@media (min-width: 1280px) {
+  .menu-panel-heading {
+    font-size: 56px;
+  }
+}
+
+@media (max-height: 700px) {
+  .menu-overlay-desktop {
+    padding-top: 72px;
+    padding-bottom: 28px;
+  }
+  .menu-left-scroll {
+    max-height: calc(100dvh - 100px);
+  }
+  .menu-item-link {
+    font-size: 32px;
+    line-height: 1.32;
+  }
+  .menu-panel-heading {
+    font-size: 44px;
+    line-height: 1.08;
+  }
+  .menu-panel-body {
+    gap: 1rem;
+  }
+  .menu-panel-body > * + * {
+    margin-top: 1rem !important;
+  }
+  .menu-step-item {
+    padding-block: 0.625rem !important;
   }
 }
 

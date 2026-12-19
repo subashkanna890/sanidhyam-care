@@ -44,11 +44,11 @@ const rawSlides = [
   },
   {
     slideNum: 3,
-    id: 'tea-companionship',
-    eyebrow: 'Thiruvananthapuram Pilot · Mid-January 2027',
-    headline: 'Warm tea, calm conversation, real presence.',
+    id: 'home-nurse-care',
+    eyebrow: 'Plan 3 · Home Nurse Assistance',
+    headline: 'Supervised nurse care, steady at every step.',
     subtext:
-      '15-family pilot launching in Thiruvananthapuram with police-verified nursing students trained and signed off before every home visit.',
+      '15-family Thiruvananthapuram pilot launching mid-January 2027—police-verified nursing students signed off for daily support and recovery.',
     posterUrl: '/images/hero-3.v2.webp',
     posterMobileUrl: '/images/hero-3-1280.v2.webp',
     video1080File: 'hero-3-1080.v3.mp4',

@@ -63,14 +63,14 @@ function MenuPanelContent({
 
   const headingClass = compact
     ? 'font-display text-[26px] font-extralight leading-[1.15] tracking-[-0.02em] text-white'
-    : 'font-display text-[44px] xl:text-[56px] font-extralight leading-[1.08] tracking-[-0.02em] text-white';
+    : 'menu-panel-heading font-display font-extralight tracking-[-0.02em] text-white';
 
   const ctaClass =
     'group inline-flex min-h-[48px] items-center gap-3 rounded-none border border-white px-7 py-3.5 text-[15px] font-normal text-white transition-colors duration-200 hover:bg-white hover:text-black';
 
   if (activeKey === 'services') {
     return (
-      <div className={compact ? 'space-y-5' : 'space-y-8'}>
+      <div className={compact ? 'space-y-5' : 'menu-panel-body space-y-8'}>
         <div className="space-y-3">
           {!compact && <h2 className={headingClass}>Our Services &amp; Plans</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
@@ -105,7 +105,7 @@ function MenuPanelContent({
 
   if (activeKey === 'how-it-works') {
     return (
-      <div className={compact ? 'space-y-5' : 'space-y-8'}>
+      <div className={compact ? 'space-y-5' : 'menu-panel-body space-y-8'}>
         <div className="space-y-3">
           {!compact && <h2 className={headingClass}>How It Works</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
@@ -116,7 +116,7 @@ function MenuPanelContent({
 
         <ol className="divide-y divide-white/15 border-t border-white/15">
           {howItWorksSteps.map((item) => (
-            <li key={item.step} className="flex items-start gap-5 py-4">
+            <li key={item.step} className="menu-step-item flex items-start gap-5 py-4">
               <span className="font-display text-[15px] font-light tracking-[0.08em] text-secondary-400 pt-0.5 shrink-0">
                 {item.step}
               </span>
@@ -138,7 +138,7 @@ function MenuPanelContent({
 
   if (activeKey === 'about') {
     return (
-      <div className={compact ? 'space-y-5' : 'space-y-8'}>
+      <div className={compact ? 'space-y-5' : 'menu-panel-body space-y-8'}>
         <div className="space-y-3">
           {!compact && <h2 className={headingClass}>About Sanidhyam</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
@@ -169,7 +169,7 @@ function MenuPanelContent({
 
   if (activeKey === 'blog') {
     return (
-      <div className={compact ? 'space-y-5' : 'space-y-8'}>
+      <div className={compact ? 'space-y-5' : 'menu-panel-body space-y-8'}>
         <div className="space-y-3">
           {!compact && <h2 className={headingClass}>Insights</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
@@ -206,7 +206,7 @@ function MenuPanelContent({
 
   if (activeKey === 'careers') {
     return (
-      <div className={compact ? 'space-y-5' : 'space-y-8'}>
+      <div className={compact ? 'space-y-5' : 'menu-panel-body space-y-8'}>
         <div className="space-y-3">
           {!compact && <h2 className={headingClass}>Become a Sanidhyam Companion.</h2>}
           <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
@@ -238,7 +238,7 @@ function MenuPanelContent({
   }
 
   return (
-    <div className={compact ? 'space-y-5' : 'space-y-8'}>
+    <div className={compact ? 'space-y-5' : 'menu-panel-body space-y-8'}>
       <div className="space-y-3">
         {!compact && <h2 className={headingClass}>Talk to Our Thiruvananthapuram Desk</h2>}
         <p className="max-w-[520px] text-[16px] leading-[1.6] text-[#A8A8A8]">
@@ -316,26 +316,69 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
   const [activeKey, setActiveKey] = useState<MenuKey>('services');
   const [mobileExpanded, setMobileExpanded] = useState<MenuKey | null>('services');
   const dialogRef = useRef<HTMLDivElement>(null);
+  const leftScrollRef = useRef<HTMLDivElement>(null);
+  const hoverIntentRef = useRef<number | null>(null);
   const firstDesktopLinkRef = useRef<HTMLAnchorElement>(null);
   const firstMobileBtnRef = useRef<HTMLButtonElement>(null);
 
+  const clearHoverIntent = () => {
+    if (hoverIntentRef.current !== null) {
+      window.clearTimeout(hoverIntentRef.current);
+      hoverIntentRef.current = null;
+    }
+  };
+
+  const handleMenuHoverStart = (key: MenuKey) => {
+    clearHoverIntent();
+    hoverIntentRef.current = window.setTimeout(() => {
+      hoverIntentRef.current = null;
+      setActiveKey(key);
+    }, 80);
+  };
+
+  const handleNavigate = () => {
+    clearHoverIntent();
+    onClose();
+  };
+
   useEffect(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+    let closeTimer = 0;
+
     if (open) {
       setRendered(true);
       setActiveKey('services');
       setMobileExpanded('services');
-      const raf1 = requestAnimationFrame(() => {
-        const raf2 = requestAnimationFrame(() => setVisible(true));
-        return () => cancelAnimationFrame(raf2);
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setVisible(true));
       });
-      return () => cancelAnimationFrame(raf1);
+    } else {
+      clearHoverIntent();
+      setVisible(false);
+      closeTimer = window.setTimeout(() => setRendered(false), 260);
     }
-    setVisible(false);
-    const timer = window.setTimeout(() => setRendered(false), 300);
-    return () => window.clearTimeout(timer);
+
+    return () => {
+      if (raf1) cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+      if (closeTimer) window.clearTimeout(closeTimer);
+    };
   }, [open]);
 
-  // Focus first item on open & trap focus inside the overlay while open
+  // Cleanup pending hover timer on unmount
+  useEffect(() => {
+    return () => clearHoverIntent();
+  }, []);
+
+  // Reset scroll to top when switching desktop left preview panel
+  useEffect(() => {
+    if (leftScrollRef.current) {
+      leftScrollRef.current.scrollTop = 0;
+    }
+  }, [activeKey]);
+
+  // Focus first item on open & trap focus strictly inside overlay while open
   useEffect(() => {
     if (!open || !rendered) return;
     const focusTimer = window.setTimeout(() => {
@@ -352,10 +395,15 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
         dialogRef.current.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
         ),
-      ).filter((el) => el.offsetParent !== null);
+      ).filter((el) => el.getClientRects().length > 0 && el.closest('[aria-hidden="true"]') === null);
       if (focusables.length === 0) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
+      if (!dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+        return;
+      }
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
@@ -381,17 +429,17 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
       aria-modal="true"
       aria-label="Site navigation menu"
       className={cn(
-        'fixed inset-0 z-[70] h-screen w-screen overflow-y-auto bg-black text-white transition-opacity ease-out motion-reduce:transition-opacity',
-        visible ? 'opacity-100 duration-[400ms]' : 'opacity-0 duration-[300ms] pointer-events-none',
+        'fixed inset-0 z-[70] h-[100dvh] w-screen overflow-y-auto lg:overflow-hidden overscroll-contain bg-black text-white transition-opacity ease-out motion-reduce:transition-opacity',
+        visible ? 'opacity-100 duration-[300ms]' : 'opacity-0 duration-[260ms] pointer-events-none',
       )}
     >
-      {/* Subtle bottom-right blurred radial glow in Sanidhyam deep green #13463F with faint amber hint */}
+      {/* Soft bottom-right radial glow in Sanidhyam deep green #13463F with faint amber hint (zero heavy blur filter thrash) */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
         <div
-          className="absolute -bottom-32 -right-32 h-[640px] w-[640px] rounded-full opacity-90 blur-[160px]"
+          className="absolute -bottom-36 -right-36 h-[720px] w-[720px] rounded-full opacity-95"
           style={{
             background:
-              'radial-gradient(circle, rgba(246,180,68,0.16) 0%, rgba(19,70,63,0.72) 40%, rgba(19,70,63,0.0) 75%)',
+              'radial-gradient(circle, rgba(246,180,68,0.12) 0%, rgba(19,70,63,0.48) 32%, rgba(19,70,63,0.16) 55%, rgba(0,0,0,0) 74%)',
           }}
         />
       </div>
@@ -400,7 +448,7 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
       <button
         type="button"
         aria-label="Close navigation menu"
-        onClick={onClose}
+        onClick={handleNavigate}
         className="group fixed right-6 top-6 lg:right-8 lg:top-8 z-20 inline-flex h-12 w-12 items-center justify-center rounded-full text-white transition-[transform,opacity,background-color] duration-200 hover:bg-white/[0.12] hover:opacity-80 motion-reduce:transform-none"
       >
         <X
@@ -410,47 +458,54 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
         />
       </button>
 
-      {/* Desktop two-column layout */}
-      <div className="site-container relative z-10 hidden lg:flex min-h-screen items-center py-20">
-        <div className="flex w-full items-center justify-between gap-12">
-          {/* LEFT column (~55% width): active panel content */}
-          <div
-            className={cn(
-              'w-[56%] pr-8 transition-[opacity,transform] ease-out motion-reduce:transform-none motion-reduce:transition-opacity',
-              visible
-                ? 'opacity-100 translate-y-0 duration-300 delay-150'
-                : 'opacity-0 translate-y-3 duration-200 delay-0',
-            )}
-          >
-            <div key={activeKey} className="animate-[wacPanelIn_300ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none">
-              <MenuPanelContent activeKey={activeKey} onNavigate={onClose} />
+      {/* Desktop two-column fixed-height layout (separate columns so left scroll never shifts right menu list) */}
+      <div className="site-container menu-overlay-desktop relative z-10 hidden lg:flex h-full items-center">
+        <div className="flex h-full w-full items-center justify-between gap-12 min-h-0">
+          {/* LEFT column (~56% width): fixed max-height internal scroll + fade bottom edge */}
+          <div className="w-[56%] h-full min-h-0 flex flex-col justify-center">
+            <div ref={leftScrollRef} data-menu-left-panel className="menu-left-scroll relative pr-6">
+              <div
+                key={activeKey}
+                data-menu-panel-body
+                className="menu-panel-enter motion-reduce:animate-none pb-6"
+              >
+                <MenuPanelContent activeKey={activeKey} onNavigate={handleNavigate} />
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none sticky bottom-0 h-6 bg-gradient-to-t from-black to-transparent"
+              />
             </div>
           </div>
 
-          {/* RIGHT column (starts at ~66% of width, left-aligned menu list) */}
-          <nav aria-label="Full menu links" className="w-[34%] flex flex-col justify-center">
-            <ul className="flex flex-col space-y-2">
+          {/* RIGHT column (~34% width): vertically centered independent menu list + fixed Login/Sign up row */}
+          <nav aria-label="Full menu links" className="w-[34%] h-full shrink-0 flex flex-col justify-center">
+            <ul className="flex flex-col space-y-1.5">
               {menuItems.map((item, idx) => {
                 const isActive = activeKey === item.key;
                 return (
                   <li
                     key={item.key}
                     style={{
-                      transitionDelay: visible ? `${idx * 70}ms` : '0ms',
+                      transitionDelay: visible ? `${idx * 45}ms` : '0ms',
                     }}
                     className={cn(
                       'transition-[opacity,transform] ease-out motion-reduce:transform-none',
-                      visible ? 'opacity-100 translate-x-0 duration-[400ms]' : 'opacity-0 translate-x-6 duration-[250ms]',
+                      visible ? 'opacity-100 translate-x-0 duration-[300ms]' : 'opacity-0 translate-x-6 duration-[200ms]',
                     )}
                   >
                     <Link
                       ref={idx === 0 ? firstDesktopLinkRef : undefined}
                       href={item.href}
-                      onMouseEnter={() => setActiveKey(item.key)}
-                      onFocus={() => setActiveKey(item.key)}
-                      onClick={onClose}
+                      onMouseEnter={() => handleMenuHoverStart(item.key)}
+                      onMouseLeave={clearHoverIntent}
+                      onFocus={() => {
+                        clearHoverIntent();
+                        setActiveKey(item.key);
+                      }}
+                      onClick={handleNavigate}
                       className={cn(
-                        'inline-block font-display text-[40px] font-extralight leading-[1.6] tracking-[-0.015em] transition-colors duration-200',
+                        'menu-item-link inline-block font-display font-extralight tracking-[-0.015em] transition-colors duration-200',
                         isActive ? 'text-white' : 'text-[#8C8C8C] hover:text-white',
                       )}
                     >
@@ -461,17 +516,17 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
               })}
             </ul>
 
-            <div className="mt-8 flex items-center gap-6 border-t border-white/15 pt-6 text-[16px]">
+            <div className="mt-6 flex items-center gap-6 border-t border-white/15 pt-5 text-[16px]">
               <Link
                 href="/login"
-                onClick={onClose}
+                onClick={handleNavigate}
                 className="text-white transition-colors duration-200 hover:text-secondary-400"
               >
                 Login
               </Link>
               <Link
                 href="/signup"
-                onClick={onClose}
+                onClick={handleNavigate}
                 className="text-white transition-colors duration-200 hover:text-secondary-400"
               >
                 Sign up
@@ -482,12 +537,15 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
       </div>
 
       {/* Mobile accordion layout (< 1024px) */}
-      <div className="site-container relative z-10 flex lg:hidden min-h-screen flex-col justify-between pt-24 pb-10">
+      <div className="site-container relative z-10 flex lg:hidden min-h-full flex-col justify-between pt-24 pb-10">
         <div className="space-y-2">
           {onOpenSearch && (
             <button
               type="button"
-              onClick={onOpenSearch}
+              onClick={() => {
+                clearHoverIntent();
+                onOpenSearch();
+              }}
               className="mb-6 flex w-full min-h-[48px] items-center gap-3 border-b border-white/20 pb-3 text-left text-[16px] text-neutral-300 hover:text-white"
             >
               <Search className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
@@ -521,8 +579,8 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
                     />
                   </button>
                   {expanded && (
-                    <div className="pt-3 pb-6 animate-[wacPanelIn_250ms_ease-out_both] motion-reduce:animate-none">
-                      <MenuPanelContent activeKey={item.key} onNavigate={onClose} compact />
+                    <div className="pt-3 pb-6 menu-panel-enter motion-reduce:animate-none">
+                      <MenuPanelContent activeKey={item.key} onNavigate={handleNavigate} compact />
                     </div>
                   )}
                 </div>
@@ -534,14 +592,14 @@ export function MenuOverlay({ open, onClose, onOpenSearch }: MenuOverlayProps) {
         <div className="mt-10 grid grid-cols-2 gap-3 border-t border-white/15 pt-6">
           <Link
             href="/login"
-            onClick={onClose}
+            onClick={handleNavigate}
             className="inline-flex min-h-[48px] items-center justify-center rounded-none border border-white px-5 py-3 text-[15px] text-white transition-colors hover:bg-white hover:text-black"
           >
             Login
           </Link>
           <Link
             href="/signup"
-            onClick={onClose}
+            onClick={handleNavigate}
             className="inline-flex min-h-[48px] items-center justify-center rounded-none border border-white px-5 py-3 text-[15px] text-white transition-colors hover:bg-white hover:text-black"
           >
             Sign up

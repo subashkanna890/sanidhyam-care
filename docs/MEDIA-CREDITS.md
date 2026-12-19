@@ -26,10 +26,10 @@ All four hero background videos were **AI-generated via Google Gemini / Veo gene
 
 | Versioned Output Files | Source Clip | Tool & Usage Notice | Codec / Specs & Sizes |
 | :--- | :--- | :--- | :--- |
-| `hero-1-1080.v3.mp4`, `hero-1-720.v3.mp4`, `.v3.webm`, `hero-1{.v2,-1280.v2}.webp` | `1-companion-tea.mp4` (`1280x720`, `3.78 MB`) | AI-generated via Google Gemini / Veo (illustrative companion tea visit; fictional) | `1920x1080` + `1280x720`, `24fps`, `9.50s`, AAC/Opus 48kHz stereo |
-| `hero-2-1080.v3.mp4`, `hero-2-720.v3.mp4`, `.v3.webm`, `hero-2{.v2,-1280.v2}.webp` | `2-doctor-nurse-visit.mp4` (`1280x720`, `3.75 MB`) | AI-generated via Google Gemini / Veo (illustrative nurse BP check; fictional) | `1920x1080` + `1280x720`, `24fps`, `9.50s`, AAC/Opus 48kHz stereo |
-| `hero-3-1080.v3.mp4`, `hero-3-720.v3.mp4`, `.v3.webm`, `hero-3{.v2,-1280.v2}.webp` | `3-home-nurse-care.mp4` (`1280x720`, `3.83 MB`) | AI-generated via Google Gemini / Veo (illustrative indoor mobility support; fictional) | `1920x1080` + `1280x720`, `24fps`, `9.50s`, AAC/Opus 48kHz stereo |
-| `hero-4-1080.v3.mp4`, `hero-4-720.v3.mp4`, `.v3.webm`, `hero-4{.v2,-1280.v2}.webp` | `4-family-community.mp4` (`1280x720`, `3.87 MB`) | AI-generated via Google Gemini / Veo (illustrative family video call; fictional) | `1920x1080` + `1280x720`, `24fps`, `9.50s`, AAC/Opus 48kHz stereo |
+| `hero-1-1080.v3.mp4`, `hero-1-720.v3.mp4`, `.v3.webm`, `hero-1{.v2,-1280.v2}.webp` | `1-companion-tea.mp4` (`848x480`, `7.49 MB`) | AI-generated via Google Gemini / Veo (illustrative companion tea visit; fictional) | `1920x1086` + `1280x724`, `24fps`, `10.00s`, AAC/Opus 48kHz stereo |
+| `hero-2-1080.v3.mp4`, `hero-2-720.v3.mp4`, `.v3.webm`, `hero-2{.v2,-1280.v2}.webp` | `2-doctor-nurse-visit.mp4` (`848x480`, `5.81 MB`) | AI-generated via Google Gemini / Veo (illustrative nurse BP check; fictional) | `1920x1086` + `1280x724`, `24fps`, `10.00s`, AAC/Opus 48kHz stereo |
+| `hero-3-1080.v3.mp4`, `hero-3-720.v3.mp4`, `.v3.webm`, `hero-3{.v2,-1280.v2}.webp` | `3-home-nurse-care.mp4` (`848x480`, `5.43 MB`) | AI-generated via Google Gemini / Veo (illustrative indoor mobility support; fictional) | `1920x1086` + `1280x724`, `24fps`, `10.00s`, AAC/Opus 48kHz stereo |
+| `hero-4-1080.v3.mp4`, `hero-4-720.v3.mp4`, `.v3.webm`, `hero-4{.v2,-1280.v2}.webp` | `4-family-community.mp4` (`1280x720`, `11.08 MB`) | AI-generated via Google Gemini / Veo (illustrative family video call; fictional) | `1920x1080` + `1280x720`, `24fps`, `9.50s`, AAC/Opus 48kHz stereo |
 
 ---
 

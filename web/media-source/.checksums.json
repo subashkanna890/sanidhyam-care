@@ -1,14 +1,14 @@
 {
-  "updatedAt": "2026-12-18T11:38:42.150Z",
+  "updatedAt": "2026-12-19T09:40:59.871Z",
   "checksums": {
     "__scriptVersion": "v3-audio-loudnorm-loop",
-    "1-companion-tea.mp4": "4f73ce0c55d5d867d54cff8617689516cd121376d2f524fa8db3cc77e9d0fe9e",
+    "1-companion-tea.mp4": "fe9bb06d883d06cbf693f9ef0c469ef8b3d39efb5e206a4364f2fabc81d23273",
     "ambient-1.mp3": "none",
-    "2-doctor-nurse-visit.mp4": "4f988b8a0190f9f966327543e6b6f46aa4fd1d0053570390035c4380004a7f68",
+    "2-doctor-nurse-visit.mp4": "4d4a39820ff10a170bbe5ab850b0872204a8eee8bb175a5748a895767574bde7",
     "ambient-2.mp3": "none",
-    "3-home-nurse-care.mp4": "c815fb038ea9065a2a6159a6304eab072bdeb92c0c9a687c712b14dfd5622c2f",
+    "3-home-nurse-care.mp4": "3e689ab9a37b70ed018719345bac8ed6316de47847b654cc04b50c0bf7d2debd",
     "ambient-3.mp3": "none",
-    "4-family-community.mp4": "da5a0980f7394587ef580f70bc085b91e5bcd2d97dd97b51177a077a16cd7a50",
+    "4-family-community.mp4": "bdf0a71b8f102323c4ff4abb3ee443539a32012f3764ad58e88a9efe935ea71f",
     "ambient-4.mp3": "none"
   }
 }
