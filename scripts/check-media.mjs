@@ -35,16 +35,8 @@ for (const file of files) {
   }
 }
 
-// Explicit hero versioned files checked via Next.js HeroSlides (template literals in page.tsx)
-const HERO_SLIDES = [1, 2, 3, 4];
-for (const n of HERO_SLIDES) {
-  mediaPaths.add(`/videos/hero-${n}-1080.v3.mp4`);
-  mediaPaths.add(`/videos/hero-${n}-1080.v3.webm`);
-  mediaPaths.add(`/videos/hero-${n}-720.v3.mp4`);
-  mediaPaths.add(`/videos/hero-${n}-720.v3.webm`);
-  mediaPaths.add(`/images/hero-${n}.v2.webp`);
-  mediaPaths.add(`/images/hero-${n}-1280.v2.webp`);
-}
+// Hero background videos were removed; verify remaining public/brand/image assets.
+const HERO_SLIDES = [];
 
 let missing = 0;
 let checked = 0;

@@ -321,7 +321,7 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join('; ')}`).toEqual([]);
   });
 
-  test('Hero AI disclosure, footer link, /media-credits, and sitemap.xml render cleanly at 1440px and 390px', async ({ page, request }) => {
+  test('Hero renders clean gradient backdrop with zero background videos or sound controls', async ({ page, request }) => {
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -340,241 +340,23 @@ test.describe('Sanidhyam Hero & Site-Wide Layout Alignment', () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(400);
+
+      const hero = page.locator('main section').first();
+      expect(await hero.locator('video').count(), `hero must have 0 videos at ${vp.name}`).toBe(0);
+      expect(await hero.locator('img').count(), `hero must have 0 poster imgs at ${vp.name}`).toBe(0);
+      expect(await page.locator('[data-hero-sound-btn]').count()).toBe(0);
+      expect(await page.locator('[data-hero-disclosure]').count()).toBe(0);
 
       const tabs = page.getByRole('tablist', { name: 'Hero slides' }).getByRole('tab');
-      for (let s = 0; s < 4; s += 1) {
-        if (s > 0) {
-          await tabs.nth(s).click();
-          await page.waitForTimeout(350);
-        }
-        const label = page.locator('[data-hero-disclosure]');
-        await expect(label).toBeVisible();
-        const labelText = (await label.textContent())?.trim();
-        expect(labelText).toBe('Illustrative AI-generated video');
-
-        const labelStyle = await label.evaluate((el) => {
-          const cs = getComputedStyle(el);
-          return { fontSize: cs.fontSize, color: cs.color, textShadow: cs.textShadow };
-        });
-        expect(labelStyle.fontSize).toBe('12px');
-        expect(labelStyle.textShadow).not.toBe('none');
-
-        const discBox = await mustBox(label, `disclosure ${vp.name} slide ${s}`);
-        const ctaBox = await mustBox(
-          page.locator('main section').first().locator('[data-hero-line]').nth(3),
-          `cta ${vp.name} slide ${s}`,
-        );
-        const tablistBox = await mustBox(page.getByRole('tablist', { name: 'Hero slides' }), `tablist ${vp.name}`);
-        const headerBox = await mustBox(page.locator('header').first(), `header ${vp.name}`);
-
-        expect(intersects(discBox, ctaBox), `Disclosure overlapped CTA on ${vp.name} slide ${s}`).toBe(false);
-        expect(intersects(discBox, tablistBox), `Disclosure overlapped progress lines on ${vp.name} slide ${s}`).toBe(false);
-        expect(intersects(discBox, headerBox), `Disclosure overlapped header on ${vp.name} slide ${s}`).toBe(false);
-        expect(discBox.y + discBox.height).toBeLessThanOrEqual(vp.height);
-      }
-
-      const footerLink = page.locator('footer a[href="/media-credits"]');
-      await footerLink.scrollIntoViewIfNeeded();
-      await expect(footerLink).toBeVisible();
-      expect((await footerLink.textContent())?.trim()).toBe('Hero videos are illustrative AI-generated visuals.');
-
-      await footerLink.click();
-      await page.waitForURL('**/media-credits');
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(350);
-
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow, `/media-credits overflow at ${vp.name}`).toBeLessThanOrEqual(0);
-      await expect(page.locator('main')).toContainText('Thiruvananthapuram pilot');
-      await expect(page.locator('main')).toContainText('written consent');
-
-      await page.screenshot({
-        path: path.join(SCREENSHOTS_DIR, `after-media-credits-${vp.name}.png`),
-        animations: 'disabled',
-      });
-    }
-
-    expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join('; ')}`).toEqual([]);
-  });
-
-  test('Hero sound button starts muted, toggles with 300ms fade, persists across slides, and pauses on interrupts', async ({ page }) => {
-    const consoleErrors: string[] = [];
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
-    });
-
-    for (const vp of [
-      { name: '1440x900', width: 1440, height: 900, saveShot: true },
-      { name: '1366x650', width: 1366, height: 650, saveShot: false },
-      { name: '390x844', width: 390, height: 844, saveShot: true },
-    ] as const) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.evaluate(() => {
-        window.sessionStorage.removeItem('sanidhyam_hero_sound_pref');
-      });
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForFunction(() => {
-        const v0 = document.querySelectorAll('main section video')[0] as HTMLVideoElement | undefined;
-        return Boolean(v0 && v0.readyState >= 2 && v0.videoWidth > 0);
-      }, undefined, { timeout: 15000 });
-      await page.waitForTimeout(300);
-
-      const soundBtn = page.locator('[data-hero-sound-btn]');
-      const tablist = page.getByRole('tablist', { name: 'Hero slides' });
-      const disclosure = page.locator('[data-hero-disclosure]');
-      const header = page.locator('header').first();
-
-      // Starts muted on every load
-      await expect(soundBtn).toBeVisible();
-      await expect(soundBtn).toHaveAttribute('aria-pressed', 'false');
-      await expect(soundBtn).toHaveAttribute('aria-label', 'Turn video sound on');
-
-      const initState = await page.evaluate(() => {
-        const v0 = document.querySelectorAll('main section video')[0] as HTMLVideoElement | undefined;
-        return v0 ? { muted: v0.muted, paused: v0.paused } : null;
-      });
-      expect(initState?.muted).toBe(true);
-
-      // Geometry and zero overlap checks on all slides
-      const tabs = tablist.getByRole('tab');
+      expect(await tabs.count()).toBe(4);
       for (let s = 0; s < 4; s += 1) {
         if (s > 0) {
           await tabs.nth(s).click();
           await page.waitForTimeout(300);
         }
-        await expect(soundBtn).toBeVisible();
-        const sBox = await mustBox(soundBtn, `soundBtn ${vp.name} slide ${s}`);
-        const tBox = await mustBox(tablist, `tablist ${vp.name} slide ${s}`);
-        const dBox = await mustBox(disclosure, `disclosure ${vp.name} slide ${s}`);
-        const hBox = await mustBox(header, `header ${vp.name} slide ${s}`);
-        const cBox = await mustBox(
-          page.locator('main section').first().locator('[data-hero-line]').nth(3),
-          `cta ${vp.name} slide ${s}`,
-        );
-
-        expect(sBox.width).toBeGreaterThanOrEqual(44);
-        expect(sBox.height).toBeGreaterThanOrEqual(44);
-        expect(intersects(sBox, tBox), `Sound btn overlaps tablist (${vp.name} s${s})`).toBe(false);
-        expect(intersects(sBox, dBox), `Sound btn overlaps disclosure (${vp.name} s${s})`).toBe(false);
-        expect(intersects(sBox, hBox), `Sound btn overlaps header (${vp.name} s${s})`).toBe(false);
-        expect(intersects(sBox, cBox), `Sound btn overlaps CTA (${vp.name} s${s})`).toBe(false);
-
-        const gapAboveTablist = tBox.y - (sBox.y + sBox.height);
-        expect(gapAboveTablist, `Expected ~28px gap above progress lines (${vp.name})`).toBeGreaterThanOrEqual(24);
-        expect(gapAboveTablist, `Expected ~28px gap above progress lines (${vp.name})`).toBeLessThanOrEqual(32);
-
-        const rightEdgeDelta = Math.abs(sBox.x + sBox.width - (tBox.x + tBox.width));
-        expect(rightEdgeDelta, `Right gutter alignment (${vp.name})`).toBeLessThanOrEqual(2);
+        await expect(hero.locator('[data-hero-line]').nth(1)).toBeVisible();
       }
-
-      // Reset to slide 0 and verify toggle, fade-in, slide carry-over, overlays, and scroll pause
-      await tabs.nth(0).click();
-      await page.waitForTimeout(350);
-
-      if (vp.saveShot) {
-        await page.screenshot({
-          path: path.join(SCREENSHOTS_DIR, `after-hero-sound-muted-${vp.name}.png`),
-        });
-      }
-
-      await soundBtn.click();
-      await page.waitForTimeout(450);
-
-      await expect(soundBtn).toHaveAttribute('aria-pressed', 'true');
-      await expect(soundBtn).toHaveAttribute('aria-label', 'Turn video sound off');
-      const unmutedSlide0 = await page.evaluate(() => {
-        const v0 = document.querySelectorAll('main section video')[0] as HTMLVideoElement | undefined;
-        return {
-          muted: v0?.muted,
-          paused: v0?.paused,
-          volume: v0?.volume,
-          pref: window.sessionStorage.getItem('sanidhyam_hero_sound_pref'),
-        };
-      });
-      expect(unmutedSlide0.muted).toBe(false);
-      expect(unmutedSlide0.paused).toBe(false);
-      expect(unmutedSlide0.volume ?? 0).toBeGreaterThan(0.5);
-      expect(unmutedSlide0.pref).toBe('on');
-
-      if (vp.saveShot) {
-        await page.screenshot({
-          path: path.join(SCREENSHOTS_DIR, `after-hero-sound-unmuted-${vp.name}.png`),
-        });
-      }
-
-      // Slide transition preserves sound on slide 2 while slide 1 pauses & mutes
-      await tabs.nth(1).click();
-      await page.waitForFunction(() => {
-        const vids = document.querySelectorAll('main section video');
-        const v1 = vids[1] as HTMLVideoElement | undefined;
-        return Boolean(v1 && v1.readyState >= 2 && !v1.muted && !v1.paused);
-      }, undefined, { timeout: 12000 });
-      await page.waitForTimeout(450);
-      const afterSlideChange = await page.evaluate(() => {
-        const vids = document.querySelectorAll('main section video');
-        const v0 = vids[0] as HTMLVideoElement | undefined;
-        const v1 = vids[1] as HTMLVideoElement | undefined;
-        return {
-          v0Muted: v0?.muted,
-          v0Paused: v0?.paused,
-          v1Muted: v1?.muted,
-          v1Paused: v1?.paused,
-          v1Vol: v1?.volume,
-        };
-      });
-      expect(afterSlideChange.v0Muted).toBe(true);
-      expect(afterSlideChange.v0Paused).toBe(true);
-      expect(afterSlideChange.v1Muted).toBe(false);
-      expect(afterSlideChange.v1Vol ?? 0).toBeGreaterThan(0.4);
-
-      // Opening menu overlay pauses & mutes video, closing resumes
-      await page.locator('header button[aria-label*="menu" i], header button[aria-controls*="menu" i]').first().click();
-      await page.waitForTimeout(450);
-      const whileMenuOpen = await page.evaluate(() => {
-        const v1 = document.querySelectorAll('main section video')[1] as HTMLVideoElement | undefined;
-        return { muted: v1?.muted, paused: v1?.paused };
-      });
-      expect(whileMenuOpen.muted).toBe(true);
-      expect(whileMenuOpen.paused).toBe(true);
-
-      await page.keyboard.press('Escape');
-      await page.waitForTimeout(500);
-      const afterMenuClose = await page.evaluate(() => {
-        const v1 = document.querySelectorAll('main section video')[1] as HTMLVideoElement | undefined;
-        return { muted: v1?.muted, paused: v1?.paused };
-      });
-      expect(afterMenuClose.muted).toBe(false);
-
-      // Scrolling hero out of view pauses & mutes, scrolling back resumes
-      await page.evaluate(() => window.scrollTo({ top: 1400, behavior: 'instant' }));
-      await page.waitForTimeout(500);
-      const whileScrolledAway = await page.evaluate(() => {
-        const v1 = document.querySelectorAll('main section video')[1] as HTMLVideoElement | undefined;
-        return { muted: v1?.muted, paused: v1?.paused };
-      });
-      expect(whileScrolledAway.muted).toBe(true);
-      expect(whileScrolledAway.paused).toBe(true);
-
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await page.waitForTimeout(500);
-      const afterScrollBack = await page.evaluate(() => {
-        const v1 = document.querySelectorAll('main section video')[1] as HTMLVideoElement | undefined;
-        return { muted: v1?.muted, paused: v1?.paused };
-      });
-      expect(afterScrollBack.muted).toBe(false);
-
-      // Reload still starts muted even with sessionStorage set to 'on'
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(450);
-      await expect(soundBtn).toHaveAttribute('aria-pressed', 'false');
-      await expect(soundBtn).toHaveAttribute('data-session-pref', 'on');
-      const afterReloadMuted = await page.evaluate(() => {
-        const v0 = document.querySelectorAll('main section video')[0] as HTMLVideoElement | undefined;
-        return v0?.muted;
-      });
-      expect(afterReloadMuted).toBe(true);
     }
 
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join('; ')}`).toEqual([]);
